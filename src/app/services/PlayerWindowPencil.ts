@@ -1,6 +1,7 @@
 import { setIcon } from 'obsidian';
 import { t } from '../i18n';
 import { MAP_COLOR_SWATCHES } from '../packages/components/toolbar/mapColorSwatches';
+import type { PencilState } from '../tableStream/streamProtocol';
 import { animatePanelIn } from '../ui/panelMotion';
 
 /** The inks the table draws in, of the Draw tool's own swatches: ones that read on most maps and tell players apart. */
@@ -27,6 +28,8 @@ export class PlayerWindowPencil {
   private readonly dots = new Map<string, HTMLButtonElement>();
   private on = false;
   private ink = TABLE_INKS[0] ?? '#ffffff';
+  /** Whether the GM offered the pencil when it was last looked at: a change of it is told on. */
+  private offered = false;
 
   constructor(layer: HTMLElement, private readonly inputs: PlayerWindowPencilInputs) {
     this.root = layer.createDiv({ cls: PENCIL_CLASS });
@@ -41,7 +44,9 @@ export class PlayerWindowPencil {
       dot.addEventListener('click', () => this.pick(ink));
       this.dots.set(ink, dot);
     }
-    this.refresh();
+    this.offered = this.inputs.allowed();
+    this.root.hidden = !this.offered;
+    this.draw(false);
   }
 
   /** Whether presses on the bare map draw. */
@@ -54,28 +59,36 @@ export class PlayerWindowPencil {
     return this.ink;
   }
 
+  /** The pencil as another screen that shows it draws it (a stream of the picture has a pencil of its own). */
+  state(): PencilState {
+    return { allowed: this.inputs.allowed(), on: this.drawing(), ink: this.ink, inks: TABLE_INKS };
+  }
+
   /** Follows the GM's leave: without it the pencil is gone and off. */
   refresh(): void {
     const allowed = this.inputs.allowed();
-    if (!allowed && this.on) {
-      this.on = false;
-      this.inputs.changed();
-    }
+    const changed = allowed !== this.offered || (!allowed && this.on);
+    this.offered = allowed;
+    if (!allowed) this.on = false;
     this.root.hidden = !allowed;
     this.draw(false);
+    if (changed) this.inputs.changed();
   }
 
   destroy(): void {
     this.root.remove();
   }
 
-  private set(on: boolean): void {
+  /** Switches drawing on or off, as a tap on the pencil does; it stays off without the GM's leave. */
+  set(on: boolean): void {
     this.on = on && this.inputs.allowed();
     this.draw(this.on);
     this.inputs.changed();
   }
 
-  private pick(ink: string): void {
+  /** Draws in `ink` from now on, where it is one of the table's inks. */
+  pick(ink: string): void {
+    if (!TABLE_INKS.includes(ink)) return;
     this.ink = ink;
     this.draw(false);
     this.inputs.changed();

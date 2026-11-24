@@ -31,6 +31,7 @@ import { keepPlayerWindowAwake } from './playerWindowThrottling';
 import { PlayerMirrorFallback } from './playerMirrorFallback';
 import { isDesktopApp } from '../platform/desktopOnly';
 import { PlayerWindowPencil } from './PlayerWindowPencil';
+import type { PencilState, PicturePoint } from '../tableStream/streamProtocol';
 import { PlayerWindowTouch } from './PlayerWindowTouch';
 
 /** Scopes the rules in `player-window.scss` to the popout document. */
@@ -45,6 +46,9 @@ function getStyleNodeKey(node: Element): string {
 
 /** What stands in for a map view that closed: it renders nothing, and players keep the frame they hold. */
 const CLOSED_SOURCE: PlayerFrameSource = { withPlayerSafeFrame: () => undefined };
+
+/** Pointers of a stream of the picture are numbered from here, clear of the window's own. */
+const STREAM_POINTER_BASE = 1_000_000;
 
 /**
  * Shows a DM map view's scene in a popout window for players.
@@ -87,6 +91,7 @@ export class PlayerWindowService {
   /** The screen the picture is drawn for while it is streamed elsewhere; null draws it for the window. */
   private streamScreen: Screen | null = null;
   private readonly mirroredListeners = new Set<(canvas: HTMLCanvasElement) => void>();
+  private readonly pencilListeners = new Set<() => void>();
   /** Steps the mirror from the main window while the player window gets no display frames (another virtual desktop). */
   private mirrorFallback: PlayerMirrorFallback | null = null;
   /** Identifies the running frame loop; a newer loop ends older ones. */
@@ -672,7 +677,10 @@ export class PlayerWindowService {
       this.pencil?.destroy();
       const pencil = new PlayerWindowPencil(overlayLayer, {
         allowed: () => playerWindowStore.getState().tableDrawing && this.canDrawOnTable(),
-        changed: () => this.touch?.refresh(),
+        changed: () => {
+          this.touch?.refresh();
+          for (const listener of this.pencilListeners) listener();
+        },
       });
       this.pencil = pencil;
       this.touch = new PlayerWindowTouch(canvas, overlayLayer, {
@@ -849,6 +857,58 @@ export class PlayerWindowService {
   /** Has the players' picture brought onto their canvas again, though nothing in it changed. */
   public requestStreamFrame(): void {
     this.mirror?.markStale();
+  }
+
+  /**
+   * A finger on a stream of the picture: it does what a press on the player window does. Its
+   * places are shares of the picture, which is the frame players are shown now; while they see no
+   * live frame a finger takes nothing, and one that held something loses it.
+   */
+  public streamPointer(kind: 'down' | 'move' | 'up' | 'cancel', id: number, places: readonly PicturePoint[]): void {
+    const pointers = this.touch?.pointers;
+    if (!pointers) return;
+    const pointer = STREAM_POINTER_BASE + id;
+    const source = this.streamSource;
+    const frame = source?.store ? this.liveFrameOf(source.store) : null;
+    if (kind === 'cancel' || frame === null || !(frame.scale > 0)) {
+      pointers.up(pointer, null);
+      return;
+    }
+    const width = frame.width / frame.resolution;
+    const height = frame.height / frame.resolution;
+    const world = places.map(({ x, y }) => ({ x: frame.centerX + ((x - 0.5) * width) / frame.scale, y: frame.centerY + ((y - 0.5) * height) / frame.scale }));
+    const last = world[world.length - 1];
+    if (last === undefined) return;
+    // The stream shows the frame point for point, so one pixel of its glass is one point of the frame
+    if (kind === 'down') pointers.down(pointer, last, 1 / frame.scale);
+    else if (kind === 'move') pointers.move(pointer, world);
+    else pointers.up(pointer, last);
+  }
+
+  /** The stream ended: its fingers are lost, and what they held goes back. */
+  public cancelStreamPointers(): void {
+    this.touch?.pointers.cancelAll((pointer) => pointer >= STREAM_POINTER_BASE);
+  }
+
+  /** The players' pencil as a stream's page draws it; null while the window has none. */
+  public pencilState(): PencilState | null {
+    return this.pencil?.state() ?? null;
+  }
+
+  /** Hears of every change of the players' pencil, until the returned function is called. */
+  public onPencilChange(listener: () => void): () => void {
+    this.pencilListeners.add(listener);
+    return () => void this.pencilListeners.delete(listener);
+  }
+
+  /** The pencil was tapped on a stream's page. */
+  public setPencil(on: boolean): void {
+    this.pencil?.set(on);
+  }
+
+  /** An ink was picked on a stream's page. */
+  public pickPencilInk(ink: string): void {
+    this.pencil?.pick(ink);
   }
 
   /**

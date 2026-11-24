@@ -1,7 +1,7 @@
 import type { Screen } from '../types/playerFrame';
 import { HalfEncoders, halvesEncodable } from './halfEncoders';
 import type { StreamHttpModule } from './nodeModules';
-import { encodeStreamFrame, parsePageNote, STREAM_CODEC, STREAM_HALF, STREAM_SCREEN, type StreamNote } from './streamProtocol';
+import { encodeStreamFrame, parsePageNote, STREAM_CODEC, STREAM_HALF, STREAM_SCREEN, type PencilState, type PicturePoint, type StreamNote } from './streamProtocol';
 import { tablePageHtml } from './tablePage';
 import { TableStreamServer, type StreamClient, type StreamClientHandler } from './TableStreamServer';
 
@@ -30,6 +30,15 @@ export interface StreamedWindow {
   onMirrored(listener: (canvas: HTMLCanvasElement) => void): () => void;
   /** Has the picture brought onto the canvas again, though nothing in it changed. */
   requestStreamFrame(): void;
+  /** A finger on the page's picture, its places as shares of the picture. */
+  streamPointer(kind: 'down' | 'move' | 'up' | 'cancel', id: number, places: readonly PicturePoint[]): void;
+  /** The page is gone: its fingers are lost. */
+  cancelStreamPointers(): void;
+  /** The players' pencil, which the page shows too; null while the window has none. */
+  pencilState(): PencilState | null;
+  onPencilChange(listener: () => void): () => void;
+  setPencil(on: boolean): void;
+  pickPencilInk(ink: string): void;
 }
 
 export interface TableStreamDeps {
@@ -122,7 +131,13 @@ export class TableStream {
     this.streamed = streamed;
     streamed.setStreamScreen(STREAM_SCREEN);
     this.tell({ t: 'status', text: 'The player window is open. Waiting for its first picture.' });
-    this.stopHearing = streamed.onMirrored((canvas) => this.frame(canvas));
+    const stopFrames = streamed.onMirrored((canvas) => this.frame(canvas));
+    const stopPencil = streamed.onPencilChange(() => this.tellPencil());
+    this.stopHearing = () => {
+      stopFrames();
+      stopPencil();
+    };
+    this.tellPencil();
     streamed.requestStreamFrame();
   }
 
@@ -131,6 +146,7 @@ export class TableStream {
     this.timer = undefined;
     this.stopHearing?.();
     this.stopHearing = null;
+    this.streamed?.cancelStreamPointers();
     this.streamed?.setStreamScreen(null);
     this.streamed = null;
     this.encoders?.close();
@@ -151,6 +167,12 @@ export class TableStream {
     } else if (note.t === 'run') {
       this.running = true;
       this.streamed?.requestStreamFrame();
+    } else if (note.t === 'pointer') {
+      this.streamed?.streamPointer(note.kind, note.id, note.places);
+    } else if (note.t === 'pencil') {
+      this.streamed?.setPencil(note.on);
+    } else if (note.t === 'ink') {
+      this.streamed?.pickPencilInk(note.ink);
     } else if (note.t === 'error') {
       console.warn('[Atlas] The table page could not decode the stream:', note.message);
     } else {
@@ -233,6 +255,11 @@ export class TableStream {
     this.lastShown = this.n;
     this.lastShownAt = this.deps.now();
     this.sentAt.clear();
+  }
+
+  private tellPencil(): void {
+    const state = this.streamed?.pencilState();
+    if (state) this.tell({ t: 'pencil', ...state });
   }
 
   private tell(note: StreamNote): void {

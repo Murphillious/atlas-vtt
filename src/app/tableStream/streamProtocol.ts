@@ -34,7 +34,27 @@ export type StreamNote =
   /** How long a frame took from the Mac's canvas to the page's, in milliseconds. */
   | { readonly t: 'delay'; readonly ms: number }
   /** Why no picture comes, in words for whoever stands at the board. */
-  | { readonly t: 'status'; readonly text: string };
+  | { readonly t: 'status'; readonly text: string }
+  /** The players' pencil: whether the GM offers it, whether it is on, its ink and the inks to choose from. */
+  | ({ readonly t: 'pencil' } & PencilState);
+
+/** The players' pencil as every screen that shows it draws it. */
+export interface PencilState {
+  readonly allowed: boolean;
+  readonly on: boolean;
+  readonly ink: string;
+  readonly inks: readonly string[];
+}
+
+/** A place on the picture as a share of its width and height: (0, 0) its top left, (1, 1) its bottom right. */
+export interface PicturePoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Fingers a page may have down at once, and the places one message may name. */
+export const MAX_PAGE_POINTERS = 16;
+export const MAX_POINTER_PLACES = 32;
 
 /** What the page tells the stream. */
 export type PageNote =
@@ -44,7 +64,12 @@ export type PageNote =
   | { readonly t: 'key' }
   /** The page measures the stream: frames come as fast as they can be shown, whether or not the picture changes. */
   | { readonly t: 'run' }
-  | { readonly t: 'error'; readonly message: string };
+  | { readonly t: 'error'; readonly message: string }
+  /** A finger on the picture: it came down, moved through `places`, let go at the last of them, or was lost. */
+  | { readonly t: 'pointer'; readonly kind: 'down' | 'move' | 'up' | 'cancel'; readonly id: number; readonly places: readonly PicturePoint[] }
+  /** The pencil on the page was tapped on or off, or an ink was picked. */
+  | { readonly t: 'pencil'; readonly on: boolean }
+  | { readonly t: 'ink'; readonly ink: string };
 
 /**
  * A frame as one binary message: a byte 1, the frame number (4 bytes, big-endian), a byte that is
@@ -96,5 +121,27 @@ export function parsePageNote(text: string): PageNote | null {
   if (value.t === 'run') return { t: 'run' };
   if (value.t === 'shown' && 'n' in value && typeof value.n === 'number' && Number.isInteger(value.n) && value.n >= 0) return { t: 'shown', n: value.n };
   if (value.t === 'error' && 'message' in value && typeof value.message === 'string') return { t: 'error', message: value.message.slice(0, 500) };
+  if (value.t === 'pencil' && 'on' in value && typeof value.on === 'boolean') return { t: 'pencil', on: value.on };
+  if (value.t === 'ink' && 'ink' in value && typeof value.ink === 'string' && /^#[0-9a-f]{6}$/.test(value.ink)) return { t: 'ink', ink: value.ink };
+  if (value.t === 'p') return pointerNote(value);
   return null;
+}
+
+const POINTER_KINDS = { d: 'down', m: 'move', u: 'up', c: 'cancel' } as const;
+
+/**
+ * A pointer's note, written short since a moving finger sends many: `k` its kind by its first
+ * letter, `id` which finger, `pts` its places as x and y in turn. A place may lie a little
+ * outside the picture, where a finger slid off its edge; further out is no place on it.
+ */
+function pointerNote(value: object): PageNote | null {
+  const kind = 'k' in value && typeof value.k === 'string' && Object.hasOwn(POINTER_KINDS, value.k) ? POINTER_KINDS[value.k as keyof typeof POINTER_KINDS] : null;
+  const id = 'id' in value && typeof value.id === 'number' && Number.isInteger(value.id) && value.id >= 0 && value.id < MAX_PAGE_POINTERS ? value.id : null;
+  const pts = 'pts' in value && Array.isArray(value.pts) ? (value.pts as unknown[]) : [];
+  if (kind === null || id === null || pts.length % 2 !== 0 || pts.length > 2 * MAX_POINTER_PLACES) return null;
+  if (!pts.every((part) => typeof part === 'number' && part >= -0.5 && part <= 1.5)) return null;
+  if (kind !== 'cancel' && pts.length === 0) return null;
+  const places: PicturePoint[] = [];
+  for (let index = 0; index < pts.length; index += 2) places.push({ x: pts[index] as number, y: pts[index + 1] as number });
+  return { t: 'pointer', kind, id, places };
 }

@@ -106,3 +106,42 @@ describe('a frame with a half left out', () => {
     expect(decodeStreamFrame(encodeStreamFrame(frame).buffer as ArrayBuffer)).toEqual(frame);
   });
 });
+
+describe('a finger a table page tells of', () => {
+  it('is read with its kind, its number and its places on the picture', () => {
+    expect(parsePageNote('{"t":"p","k":"d","id":0,"pts":[0.25,0.5]}')).toEqual({ t: 'pointer', kind: 'down', id: 0, places: [{ x: 0.25, y: 0.5 }] });
+    expect(parsePageNote('{"t":"p","k":"m","id":3,"pts":[0.1,0.2,0.3,0.4]}')).toEqual({ t: 'pointer', kind: 'move', id: 3, places: [{ x: 0.1, y: 0.2 }, { x: 0.3, y: 0.4 }] });
+    expect(parsePageNote('{"t":"p","k":"u","id":1,"pts":[1.02,-0.01]}')).toMatchObject({ kind: 'up', places: [{ x: 1.02, y: -0.01 }] });
+    expect(parsePageNote('{"t":"p","k":"c","id":1,"pts":[]}')).toEqual({ t: 'pointer', kind: 'cancel', id: 1, places: [] });
+  });
+
+  it('is nothing where its note is not what a page sends', () => {
+    const places = (count: number): string => JSON.stringify(Array.from({ length: count }, () => 0.5));
+    for (const text of [
+      '{"t":"p","k":"x","id":0,"pts":[0,0]}',
+      '{"t":"p","k":"constructor","id":0,"pts":[0,0]}',
+      '{"t":"p","k":"d","id":-1,"pts":[0,0]}',
+      '{"t":"p","k":"d","id":16,"pts":[0,0]}',
+      '{"t":"p","k":"d","id":0.5,"pts":[0,0]}',
+      '{"t":"p","k":"d","id":0,"pts":[0]}',
+      '{"t":"p","k":"d","id":0,"pts":[]}',
+      '{"t":"p","k":"d","id":0}',
+      '{"t":"p","k":"m","id":0,"pts":[0,"1"]}',
+      '{"t":"p","k":"m","id":0,"pts":[0,null]}',
+      '{"t":"p","k":"m","id":0,"pts":[9,0]}',
+      '{"t":"p","k":"m","id":0,"pts":[0,-3]}',
+      `{"t":"p","k":"m","id":0,"pts":${places(66)}}`,
+    ]) {
+      expect(parsePageNote(text), text).toBeNull();
+    }
+    expect(parsePageNote(`{"t":"p","k":"m","id":0,"pts":${places(64)}}`)).toMatchObject({ kind: 'move' });
+  });
+});
+
+describe('the pencil a table page taps', () => {
+  it('is read as on, off or an ink, and nothing else', () => {
+    expect(parsePageNote('{"t":"pencil","on":true}')).toEqual({ t: 'pencil', on: true });
+    expect(parsePageNote('{"t":"ink","ink":"#e93147"}')).toEqual({ t: 'ink', ink: '#e93147' });
+    for (const text of ['{"t":"pencil"}', '{"t":"pencil","on":"yes"}', '{"t":"ink","ink":"red"}', '{"t":"ink","ink":"#E93147ff"}', '{"t":"ink"}']) expect(parsePageNote(text)).toBeNull();
+  });
+});

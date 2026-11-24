@@ -10,8 +10,10 @@ interface PageParts {
 
 /**
  * The table's page, as it runs in the board's browser: takes the stream's frames from the socket,
- * decodes the two halves with a hardware decoder each and draws them side by side as one picture.
- * A tap makes it full screen. A line of numbers at the top says how the stream fares.
+ * decodes the two halves with a hardware decoder each and shows them side by side as one picture.
+ * Every finger on it is told to Atlas, where it moves a token or draws a line; the players' pencil
+ * stands in a corner while the GM offers it. A first touch makes the page full screen. A line of
+ * numbers at the top says how the stream fares; a double tap on it hides it.
  *
  * Self-contained: `tablePageHtml` writes this function's own text into the page, so it names
  * nothing outside itself but what it is handed (`parts`) and the browser.
@@ -119,7 +121,7 @@ export function tablePage(parts: PageParts): void {
 
   socket.addEventListener('message', (event: MessageEvent<unknown>) => {
     if (typeof event.data === 'string') {
-      const note = JSON.parse(event.data) as { t?: string; codec?: string; width?: number; height?: number; ms?: number; text?: string };
+      const note = JSON.parse(event.data) as { t?: string; codec?: string; width?: number; height?: number; ms?: number; text?: string; allowed?: boolean; on?: boolean; ink?: string; inks?: string[] };
       if (note.t === 'config' && note.codec !== undefined && note.width !== undefined && note.height !== undefined) {
         config = { codec: note.codec, codedWidth: note.width, codedHeight: note.height, hardwareAcceleration: 'prefer-hardware', optimizeForLatency: true };
         needsKey = true;
@@ -127,6 +129,7 @@ export function tablePage(parts: PageParts): void {
         if (asked.has('run')) tell({ t: 'run' });
       } else if (note.t === 'delay' && note.ms !== undefined) delay = note.ms;
       else if (note.t === 'status' && note.text !== undefined) say(note.text);
+      else if (note.t === 'pencil') drawPencil(note.allowed === true, note.on === true, note.ink ?? '', note.inks ?? []);
       return;
     }
     const frame = event.data instanceof ArrayBuffer ? parts.decodeStreamFrame(event.data) : null;
@@ -175,10 +178,78 @@ export function tablePage(parts: PageParts): void {
     showTime = 0;
   }, 1000);
 
-  document.addEventListener('pointerup', () => {
+  // The pencil: the GM offers it, players tap it on and off and pick its ink. Atlas holds its state and says how to draw it.
+  const pencil = document.querySelector<HTMLElement>('#pencil');
+  const pen = document.querySelector<HTMLElement>('#pen');
+  const inkButtons = [...document.querySelectorAll<HTMLElement>('.ink')];
+  let pencilOn = false;
+  function drawPencil(allowed: boolean, on: boolean, ink: string, inks: readonly string[]): void {
+    if (!pencil || !pen) return;
+    pencilOn = on;
+    pencil.hidden = !allowed;
+    pen.setAttribute('aria-pressed', String(on));
+    inkButtons.forEach((button, index) => {
+      const own = inks[index];
+      button.hidden = !on || own === undefined;
+      button.dataset.ink = own ?? '';
+      button.style.background = own ?? '';
+      button.setAttribute('aria-pressed', String(own === ink));
+    });
+  }
+  pen?.addEventListener('click', () => tell({ t: 'pencil', on: !pencilOn }));
+  for (const button of inkButtons) button.addEventListener('click', () => tell({ t: 'ink', ink: button.dataset.ink ?? '' }));
+
+  // Fingers: each is told to Atlas by its place on the picture, as a share of its width and height.
+  const glass = document.querySelector<HTMLElement>('#glass');
+  /** The fingers that are down, by the browser's id, each with the small number Atlas knows it by and the places it moved through since they were last told. */
+  const fingers = new Map<number, { id: number; places: number[] }>();
+  const share = (event: PointerEvent): [number, number] => [event.clientX / window.innerWidth, event.clientY / window.innerHeight];
+  const round = (places: number[]): number[] => places.map((part) => Math.round(part * 100000) / 100000);
+  const flush = (): void => {
+    for (const finger of fingers.values()) {
+      if (finger.places.length === 0) continue;
+      tell({ t: 'p', k: 'm', id: finger.id, pts: round(finger.places.slice(-64)) });
+      finger.places = [];
+    }
+  };
+  let flushing = false;
+  glass?.addEventListener('pointerdown', (event) => {
+    const taken = new Set([...fingers.values()].map((finger) => finger.id));
+    let id = 0;
+    while (taken.has(id)) id += 1;
+    if (id >= 16) return;
+    event.preventDefault();
+    glass.setPointerCapture(event.pointerId);
+    fingers.set(event.pointerId, { id, places: [] });
+    tell({ t: 'p', k: 'd', id, pts: round(share(event)) });
+  });
+  glass?.addEventListener('pointermove', (event) => {
+    const finger = fingers.get(event.pointerId);
+    if (finger === undefined) return;
+    // Every place the browser saw since its last event, so a fast line keeps its curve
+    const seen = event.getCoalescedEvents();
+    for (const one of seen.length > 0 ? seen : [event]) finger.places.push(...share(one));
+    if (flushing) return;
+    flushing = true;
+    window.requestAnimationFrame(() => {
+      flushing = false;
+      flush();
+    });
+  });
+  const lift = (event: PointerEvent, kind: 'u' | 'c'): void => {
+    const finger = fingers.get(event.pointerId);
+    if (finger === undefined) return;
+    flush();
+    fingers.delete(event.pointerId);
+    tell({ t: 'p', k: kind, id: finger.id, pts: kind === 'u' ? round(share(event)) : [] });
+  };
+  glass?.addEventListener('pointerup', (event) => {
+    lift(event, 'u');
+    // A browser goes full screen only as a finger lifts, never as it lands
     if (document.fullscreenElement === null) void document.documentElement.requestFullscreen().catch(() => undefined);
   });
-  document.addEventListener('dblclick', () => status.toggleAttribute('hidden'));
+  glass?.addEventListener('pointercancel', (event) => lift(event, 'c'));
+  status.addEventListener('dblclick', () => status.toggleAttribute('hidden'));
 }
 
 /**
@@ -199,14 +270,30 @@ export function tablePageHtml(): string {
   video { position: fixed; top: 0; width: 50vw; height: 100vh; object-fit: fill; }
   video.left { left: 0; }
   video.right { left: 50vw; }
-  #status { position: fixed; z-index: 1; top: 8px; left: 8px; padding: 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.6); color: #fff; font: 14px system-ui, sans-serif; }
-  #status[hidden] { display: none; }
+  #status { position: fixed; z-index: 2; top: 8px; left: 8px; padding: 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.6); color: #fff; font: 14px system-ui, sans-serif; }
+  #status[hidden], #pencil[hidden], #pencil [hidden] { display: none; }
+  #glass { position: fixed; inset: 0; z-index: 1; touch-action: none; }
+  #pencil { position: fixed; z-index: 2; left: 16px; bottom: 16px; display: flex; gap: 8px; padding: 8px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.2); background: #1e1e1e; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
+  #pencil button { width: 44px; height: 44px; padding: 0; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.35); touch-action: manipulation; }
+  #pen { display: flex; align-items: center; justify-content: center; background: transparent; color: #bbb; border-color: transparent; }
+  #pen svg { width: 22px; height: 22px; }
+  #pen[aria-pressed="true"] { background: #6c4fd3; color: #fff; }
+  .ink[aria-pressed="true"] { outline: 2px solid #8f73f0; outline-offset: 1px; }
 </style>
 </head>
 <body>
 <canvas width="16" height="9"></canvas>
 <video class="left" muted autoplay playsinline hidden></video>
 <video class="right" muted autoplay playsinline hidden></video>
+<div id="glass"></div>
+<div id="pencil" hidden>
+  <button id="pen" type="button" aria-label="Draw on the map" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
+  <button class="ink" type="button" aria-label="Ink" hidden></button>
+  <button class="ink" type="button" aria-label="Ink" hidden></button>
+  <button class="ink" type="button" aria-label="Ink" hidden></button>
+  <button class="ink" type="button" aria-label="Ink" hidden></button>
+  <button class="ink" type="button" aria-label="Ink" hidden></button>
+</div>
 <div id="status">Connecting</div>
 <script>
 (${tablePage.toString()})({ framePairs: ${framePairs.toString()}, decodeStreamFrame: ${decodeStreamFrame.toString()} });
