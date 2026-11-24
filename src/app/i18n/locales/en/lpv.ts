@@ -30,4 +30,6 @@ export const lpv = {
   'lpv.initiativeMaxCards': 'Cards shown in initiative',
   'lpv.initiativeMaxCardsAll': 'All',
   'lpv.showWidgets': 'Show widgets',
+  'lpv.touchMovesTokens': 'Touch moves tokens',
+  'lpv.touchMovesTokensHint': 'On a touch screen, a finger on the player window drags any token players can see; a mouse does the same. Tokens stop at walls on lit scenes. While this is on, move the window by the strip at its top instead of by its map.',
 } as const satisfies Record<string, Message>;

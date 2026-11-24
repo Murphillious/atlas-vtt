@@ -37,6 +37,19 @@ it('updates every supported setting and follows settings changed elsewhere', () 
   expect(screen.getByText('Note previews are not shared with the player window.')).toBeTruthy();
 });
 
+it('offers Touch moves tokens for the player window, off until the GM switches it on, and says what it does', () => {
+  context.settings = new SettingsService({} as never);
+  const settings = context.settings as SettingsService;
+  render(<PlayerViewSettingsPanel />);
+  const toggle = screen.getByRole('switch', { name: 'Touch moves tokens' });
+  expect(toggle.getAttribute('aria-checked')).toBe('false');
+  expect(screen.getByText(/a finger on the player window drags any token players can see/)).toBeTruthy();
+  fireEvent.click(toggle);
+  expect(settings.getLocalPlayerViewSettings().touchMovesTokens).toBe(true);
+  act(() => settings.setLocalPlayerViewSettings({ touchMovesTokens: false }));
+  expect(toggle.getAttribute('aria-checked')).toBe('false');
+});
+
 it('offers the cursor switch only while online play is switched on, in a section of its own', () => {
   context.settings = new SettingsService({} as never);
   const settings = context.settings as SettingsService;

@@ -5,6 +5,7 @@ import type { ViewAtlasState } from '../storeFactory';
 import type { AtlasSettings } from './SettingsService';
 import type { FramePiece, PlayerFrame, Screen } from '../types/playerFrame';
 import type { PlayerRollSources } from './playerRollSource';
+import type { TableStore } from './PlayerWindowDrags';
 import { PlayerFrameDemand, type DemandRegions } from './playerFrameDemand';
 import { drawTvSetup, tableTvPlayerFrame, type TableTv, type TvSetupScreen } from './tableTvFrame';
 import type { PlayerBadgeNumbers } from '../pixi/token-renderer/PlayerBadgeNumbers';
@@ -77,6 +78,14 @@ export interface PlayerFrameSource extends DemandRegions {
   release?(): void;
   /** Grid cell size in world units, for showing cells at a real-world size; undefined when the scene opts out. */
   getGridSize?(): number | undefined;
+  /** The view's store as the GM writes it, for tokens moved from the player window; without it none are. */
+  tableStore?: TableStore;
+  /** The token players see under a world point in their frame, for a press on the player window; without it a press finds none. */
+  playerTokenAt?(worldX: number, worldY: number): string | null;
+  /** Measures the drags under way on the player window, as the GM's own drag is measured: where each token was taken from, by token id. */
+  showTableDrags?(starts: ReadonlyMap<string, { readonly x: number; readonly y: number }>): void;
+  /** The map's size in world pixels, which tokens moved from the player window stay inside; null while it is unknown. */
+  getMapSize?(): { width: number; height: number } | null;
 }
 
 /**

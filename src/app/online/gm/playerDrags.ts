@@ -52,7 +52,7 @@ const loaded = (state: MoveState): boolean => state.mapLoaded && !state.isMapLoa
 export class PlayerDrags {
   private readonly store: MoveStore;
   private readonly ports: PlayerDragPorts;
-  private readonly rate = new MoveRate(DRAG_BURST, DRAGS_PER_SECOND);
+  private readonly rate: MoveRate;
   /** The drags under way, by GM token id. */
   private readonly live = new Map<string, LiveDrag>();
   /** Drags the GM took over, by player and token: the rest of that drag, and its drop, are not taken. */
@@ -65,9 +65,11 @@ export class PlayerDrags {
   private writing = false;
   private idle: number | undefined;
 
-  constructor(store: MoveStore, ports: PlayerDragPorts) {
+  /** `rate` is how many drag messages a sender may send: a player's page by default, more for pointers on the GM's own machine. */
+  constructor(store: MoveStore, ports: PlayerDragPorts, rate = new MoveRate(DRAG_BURST, DRAGS_PER_SECOND)) {
     this.store = store;
     this.ports = ports;
+    this.rate = rate;
   }
 
   /** Whether the GM is pressing or dragging tokens: the players' drags then wait. */

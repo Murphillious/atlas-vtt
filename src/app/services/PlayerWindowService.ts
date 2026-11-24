@@ -30,6 +30,7 @@ import { watchPlayerWindowDisplay } from './playerWindowDisplay';
 import { keepPlayerWindowAwake } from './playerWindowThrottling';
 import { PlayerMirrorFallback } from './playerMirrorFallback';
 import { isDesktopApp } from '../platform/desktopOnly';
+import { PlayerWindowTouch } from './PlayerWindowTouch';
 
 /** Scopes the rules in `player-window.scss` to the popout document. */
 const PLAYER_WINDOW_BODY_CLASS = 'atlas-player-window';
@@ -79,6 +80,8 @@ export class PlayerWindowService {
   private isCleaningUp = false;
   /** Brings frames of the presented scene into the window; exists while frames are being mirrored. */
   private mirror: PlayerFrameMirror | null = null;
+  /** Presses on the window's map that move tokens, while the player view's setting lets them. */
+  private touch: PlayerWindowTouch | null = null;
   /** Steps the mirror from the main window while the player window gets no display frames (another virtual desktop). */
   private mirrorFallback: PlayerMirrorFallback | null = null;
   /** Identifies the running frame loop; a newer loop ends older ones. */
@@ -634,6 +637,13 @@ export class PlayerWindowService {
       const playerWindow = this.playerWindow;
       playerWindow.addEventListener('resize', applyTurn);
       this.sceneOverlays.forEach((overlay) => overlay.mount(overlayLayer));
+      this.touch?.destroy();
+      this.touch = new PlayerWindowTouch(canvas, overlayLayer, {
+        enabled: () => this.settingsService.getLocalPlayerViewSettings().touchMovesTokens,
+        source: () => this.streamSource,
+        frame: (source) => (source.store ? this.liveFrameOf(source.store) : null),
+        turnDegrees: () => this.tableTv()?.rotation ?? 0,
+      });
       this.settingsUnsubscribe?.();
       // Player view settings decide which layers players see
       // So do the rules the scene plays by: which resources they see
@@ -644,6 +654,7 @@ export class PlayerWindowService {
       const unsubscribeSettings = this.settingsService.onChange(() => {
         this.mirror?.markStale();
         applyTurn();
+        this.touch?.refresh();
       });
       this.settingsUnsubscribe = () => {
         unsubscribeSettings();
@@ -825,6 +836,8 @@ export class PlayerWindowService {
     this.mirror = null;
     this.mirrorFallback?.stop();
     this.mirrorFallback = null;
+    this.touch?.destroy();
+    this.touch = null;
 
     if (this.animationFrame) {
       this.playerWindow?.cancelAnimationFrame(this.animationFrame);

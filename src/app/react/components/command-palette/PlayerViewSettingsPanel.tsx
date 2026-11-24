@@ -74,6 +74,7 @@ export function PlayerViewSettingsPanel(): React.ReactElement {
                 value={switches.view4k.value}
                 onToggle={switches.view4k.onToggle}
               />
+              {renderSwitch(switches.touchMovesTokens)}
               <SettingRow label={t('lpv.notePreviews')} hint={t('lpv.notePreviewsHint')}>{null}</SettingRow>
               <Button variant="default" size="sm" className="atlas-command-palette-cta" onClick={() => void openPlayerWindow(app)}>
                 <MonitorUp />

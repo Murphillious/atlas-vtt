@@ -32,7 +32,7 @@ describe('the player window\'s drag regions', () => {
     curtain.remove();
     obsidian.remove();
     plugin.remove();
-    document.body.classList.remove('is-frameless', 'atlas-player-window', 'atlas-player-window--curtain');
+    document.body.classList.remove('is-frameless', 'atlas-player-window', 'atlas-player-window--curtain', 'atlas-player-window--touch');
   });
 
   it('leaves the window draggable under the curtain, lifted or down', () => {
@@ -40,6 +40,20 @@ describe('the player window\'s drag regions', () => {
     expect(regionOf(curtain)).toBe('none');
     document.body.classList.add('atlas-player-window--curtain');
     expect(regionOf(curtain)).toBe('none');
+  });
+
+  it('takes the map out of the drag region while presses on it move tokens, and leaves the title bar in it', () => {
+    const canvas = appContainer.appendChild(document.createElement('canvas'));
+    canvas.id = 'atlas-player-canvas';
+    const titleBar = appContainer.appendChild(document.createElement('div'));
+    titleBar.id = 'atlas-player-titlebar';
+    expect(regionOf(canvas)).toBe('drag');
+    document.body.classList.add('atlas-player-window--touch');
+    expect(regionOf(canvas)).toBe('no-drag');
+    expect(getComputedStyle(canvas).touchAction).toBe('none');
+    expect(regionOf(titleBar)).toBe('drag');
+    document.body.classList.remove('atlas-player-window--touch');
+    expect(regionOf(canvas)).toBe('drag');
   });
 
   it('keeps what players press out of the drag region', () => {

@@ -9,6 +9,7 @@ import { HIDDEN_TOKEN_ALPHA, gmTokenLayers, type HideableLayer, type LayerVisibi
 import type { TokenPerception } from '../vision/tokenPerception';
 import { TokenExit } from './token-renderer/TokenExit';
 import { NOTHING_SEEN, PlayerSightTokens, seenByPlayers, seenTokens } from './token-renderer/PlayerSightTokens';
+import { topTokenAt, type TokenDisc } from './playerTokenAt';
 import { PlayersViewWatch } from './token-renderer/PlayersViewWatch';
 import { TurnMarkers } from './token-renderer/turnMarker/TurnMarkers';
 import { ShownBadgeNumbers, type PlayerBadgeNumbers } from './token-renderer/PlayerBadgeNumbers';
@@ -34,6 +35,7 @@ import { InteractionController } from './token-renderer/InteractionController';
 import { DragRuler, type DragRulerPath } from './token-renderer/DragRuler';
 import { tokenMovement, type TokenMovement } from './token-renderer/tokenMovement';
 import { DragRulerView } from './token-renderer/DragRulerView';
+import { TableDragRulers } from './token-renderer/TableDragRulers';
 import { DEFAULT_DRAG_DISTANCE, showsDragDistance } from '../measure/dragDistance';
 import { SyncService } from './token-renderer/SyncService';
 import { tokenSyncState } from './token-renderer/tokenSyncState';
@@ -132,6 +134,8 @@ export class TokenRenderer {
   private uiManager: UIManager;
   private interactionController: InteractionController;
   private dragRuler: DragRuler;
+  /** The rulers of the tokens dragged on the player window. */
+  private tableDragRulers: TableDragRulers;
   private readonly movement: TokenMovement;
   private syncService: SyncService;
   
@@ -358,15 +362,11 @@ export class TokenRenderer {
 
     const movement = tokenMovement(this.obsApp, this.collectionSync.movement, this.collectionSync.measurement);
     this.movement = movement;
-    this.dragRuler = new DragRuler(
-      new DragRulerView(this.viewport, this.tokenContainer),
-      this.gridSystem,
-      this.store,
-      this.collectionSync.measurement,
-      (id) => this.tokenSprites[id]?.visible ?? false,
-      () => showsDragDistance(SettingsService.forApp(this.obsApp)?.getDragDistance() ?? DEFAULT_DRAG_DISTANCE, this.store.getState().initiative.isActive),
-      movement,
-    );
+    const tokenVisible = (id: string): boolean => this.tokenSprites[id]?.visible ?? false;
+    const dragDistanceShown = (): boolean => showsDragDistance(SettingsService.forApp(this.obsApp)?.getDragDistance() ?? DEFAULT_DRAG_DISTANCE, this.store.getState().initiative.isActive);
+    const rulerOf = (keyWaypoints: boolean): DragRuler => new DragRuler(new DragRulerView(this.viewport, this.tokenContainer), this.gridSystem, this.store, this.collectionSync.measurement, tokenVisible, dragDistanceShown, movement, keyWaypoints);
+    this.dragRuler = rulerOf(true);
+    this.tableDragRulers = new TableDragRulers(() => rulerOf(false), this.store);
     this.interactionController.setDragRuler(this.dragRuler);
     this.interactionController.setTokenMovement(movement);
 
@@ -849,6 +849,7 @@ export class TokenRenderer {
     if (!this.showsGmView()) this.mapFeatureHandlers?.leave();
     this.syncCanvasTurn();
     this.dragRuler.refreshVisibility();
+    this.tableDragRulers.refreshVisibility();
     this.notifyPlayersView();
   }
 
@@ -1360,6 +1361,7 @@ export class TokenRenderer {
     // Destroy interaction controller
     this.interactionController.destroyAll();
     this.dragRuler.destroy();
+    this.tableDragRulers.destroy();
     this.glide.destroy();
     this.playerSight.destroy();
     this.turnMarkers.destroy();
@@ -1529,6 +1531,25 @@ export class TokenRenderer {
     return seenByPlayers(mapTokens(levelObjects(this.store.getState())), this.playerFramePerception(lighting));
   }
 
+  /**
+   * The token players see under a world point in their frame, the one on top of a pile; null where
+   * they see none. Read from where the store has the tokens, not from what the GM's canvas shows:
+   * a hidden token the GM sees faintly is none, and one the GM's own view has scrolled away from is.
+   */
+  public playerTokenAt(worldX: number, worldY: number, lighting?: TokenPerception): string | null {
+    const tokens = mapTokens(levelObjects(this.store.getState()));
+    const seen = this.playersSeeInFrame(lighting);
+    const gridSize = this.gridSystem.getOptions().size;
+    const drawOrder = this.tokenContainer.children;
+    const discs: TokenDisc[] = [];
+    for (const [id, tokenGroup] of Object.entries(this.tokenSprites)) {
+      const token = tokens[id];
+      if (!tokenGroup || !token || !seen(id)) continue;
+      discs.push({ id, x: token.x, y: token.y, radius: computeTokenPixelSize(gridSize, token.size || 1) / 2, order: drawOrder.indexOf(tokenGroup) });
+    }
+    return topTokenAt(discs, worldX, worldY);
+  }
+
   /** The same by the canvas's own sight while it shows the players' view (session view, the peek, the palette's player mode); null in the GM view. */
   public playersSeeOnCanvas(): TokenSeen | null {
     const shows = this.playerSight.showsPlayers() || this.isInPlayerMode();
@@ -1551,7 +1572,7 @@ export class TokenRenderer {
     this.playerBadges.pass(this.playerSight.sightIsCurrent() ? seenByPlayers(mapTokens(levelObjects(state)), perception) : NOTHING_SEEN);
     // Players learn of the turn only where their initiative list shows it
     const turnShown = settings.showInitiative && state.initiativeTrackerOpen;
-    return [...this.playerSight.frameLayers(perception), ...this.uiManager.getPlayerViewLayers(settings, isSeen), ...this.dragRuler.getPlayerViewLayers(isSeen), ...this.exit.playerViewLayers(),
+    return [...this.playerSight.frameLayers(perception), ...this.uiManager.getPlayerViewLayers(settings, isSeen), ...this.dragRuler.getPlayerViewLayers(isSeen), ...this.tableDragRulers.getPlayerViewLayers(isSeen), ...this.exit.playerViewLayers(),
       ...this.turnMarkers.playerLayers(seenByPlayers(mapTokens(levelObjects(state)), perception), turnShown), ...this.hiddenTurnLayers()];
   }
 
@@ -1575,14 +1596,19 @@ export class TokenRenderer {
     return this.interactionController.tokenActions(tokenId, at);
   }
 
-  /** What the ruler of the drag under way measures, or null while it shows none. */
   /** How the map's tokens move: its movement rules and each token's speed, as the drag ruler reads them. */
   public tokenMovement(): TokenMovement {
     return this.movement;
   }
 
+  /** What the ruler of the drag under way measures, or null while it shows none. */
   public dragRulerPath(): DragRulerPath | null {
     return this.dragRuler.path();
+  }
+
+  /** Measures the drags under way on the player window: where each token was taken from, by token id. */
+  public showTableDrags(starts: ReadonlyMap<string, Point>): void {
+    this.tableDragRulers.show(starts);
   }
 
   /** Tokens and their bars, nameplates and badges as the GM view shows them, whatever view the canvas is in: for a picture of the scene. */

@@ -68,6 +68,8 @@ export interface PlayerViewSwitches {
   initiative: PlayerViewSwitch[];
   /** Rendering up to 4K, on this device: the player window only. */
   view4k: PlayerViewSwitch;
+  /** Whether presses on the player window's map move tokens: the player window only. */
+  touchMovesTokens: PlayerViewSwitch;
   /**
    * One per resource of the rules the open scene plays by, bars and wheels alike; none for a map
    * that plays by no rules. The player window shows the wheels they see at rest, as it cannot hover or select.
@@ -138,6 +140,7 @@ export function usePlayerViewSwitches(explicit?: SettingsService): PlayerViewSwi
     online: onlinePlay ? [...ONLINE_SWITCHES.map(switchOf), movesOnTurnSwitch] : [],
     initiative: INITIATIVE_SWITCHES.map(switchOf),
     view4k: { id: 'view4k', label: t('lpv.view4k'), value: view4k, onToggle: () => settings?.setPlayerView4k(!view4k) },
+    touchMovesTokens: switchOf({ key: 'touchMovesTokens', label: t('lpv.touchMovesTokens'), hint: t('lpv.touchMovesTokensHint') }),
     resources: source.kind === 'none' ? [] : slottedResources(resources).map(({ definition: resource, slot }) => ({
       id: `resource:${resource.key}`,
       label: resourceToggleLabel(resource, slot),

@@ -1091,6 +1091,23 @@ export class PixiRendererOrchestrator { // Renamed class
     return shownRollTokens(this.store.getState(), mapPath, tokens.getTokenSprites(), () => tokens.playerFramePerception(this.lighting?.playerSight()), tokenIds);
   }
 
+  /** The token a players' frame shows under a world point, by the perception `withPlayerSafeFrame` composes; null where it shows none. */
+  public playerTokenAt(worldX: number, worldY: number): string | null {
+    const tokens = this.tokenRenderer;
+    if (!tokens || this._isDestroyed) return null;
+    return tokens.playerTokenAt(worldX, worldY, this.lighting?.playerSight());
+  }
+
+  /** Measures the drags under way on the player window (`TokenRenderer.showTableDrags`). */
+  public showTableDrags(starts: ReadonlyMap<string, { readonly x: number; readonly y: number }>): void {
+    if (!this._isDestroyed) this.tokenRenderer?.showTableDrags(starts);
+  }
+
+  /** The map image's size in world pixels, which players' tokens stay inside; null while it is unknown. */
+  public mapSize(): { width: number; height: number } | null {
+    return this.mapImage?.imageSize ?? null;
+  }
+
   /** Whether the canvas shows the token, so it may be selected; none is shown while there is no token renderer. */
   public canvasShowsToken(tokenId: string): boolean {
     return this.tokenRenderer?.showsToken(tokenId) ?? false;

@@ -69,6 +69,28 @@ body.atlas-player-window {
     height: 100vw;
   }
 
+  // Presses on the map move tokens (`PlayerWindowTouch`): the map is no drag region then, so they
+  // reach the page, and a finger on it neither scrolls nor zooms. The window still moves by its
+  // title bar, whose region comes after the canvas'.
+  &.atlas-player-window--touch {
+    #atlas-player-canvas {
+      -webkit-app-region: no-drag;
+    }
+
+    #atlas-player-canvas,
+    .atlas-player-overlays {
+      touch-action: none;
+    }
+
+    // A finger the system takes for a mouse leaves its cursor where it lifted
+    &.atlas-player-window--idle {
+      #atlas-player-canvas,
+      .atlas-player-overlays {
+        cursor: none;
+      }
+    }
+  }
+
   // Only the loading message shows until the first frame is mirrored.
   &:not(.atlas-player-window--live) {
     #atlas-player-canvas {

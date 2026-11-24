@@ -63,6 +63,8 @@ export class DragRuler {
     private readonly tokenVisible: (tokenId: string) => boolean = () => true,
     private readonly shown: () => boolean = () => true,
     private readonly movement: Pick<TokenMovement, 'rules' | 'speedOf'> | null = null,
+    /** Whether Space adds a waypoint: the GM's own drag has a keyboard, a drag on the player window has none. */
+    private readonly keyWaypoints = true,
   ) {}
 
   /** Starts measuring a drag of `tokenId`, which started at `origin`. */
@@ -70,6 +72,7 @@ export class DragRuler {
     this.end();
     this.tokenId = tokenId;
     this.waypoints = [this.snap(origin)];
+    if (!this.keyWaypoints) return;
     this.keyWindow = activeWindow;
     this.keyWindow.addEventListener('keydown', this.onKeyDown, true);
   }

@@ -9,6 +9,7 @@ import { playerWindowStore } from '../stores/playerWindowStore';
 import type { SceneTab } from '../types/sceneTabTypes';
 import { t, tPlatform } from '../i18n';
 import type { PlayerFrameSource } from './PlayerFrameMirror';
+import { isTableStore } from './PlayerWindowDrags';
 import { viewportCamera } from './playerFrame';
 import { PlayerWindowService } from './PlayerWindowService';
 import { presentedSceneOf, readPresentedScene, type PresentedScene, type PresentedSceneStore } from './presentedScene';
@@ -364,6 +365,7 @@ export function frameSourceOf(view: AtlasView): PlayerFrameSource | null {
   if (!renderer || !app || !canvas?.instanceOf(HTMLCanvasElement)) return null;
   // The view's own ticker and the shared one its map image loads tesserae on
   const clocks = new TickerRelay([app.ticker, Ticker.shared]);
+  const tableStore: unknown = view.atlasStore;
   return {
     store: view.atlasStore,
     ...playerOverlaySources(view, renderer),
@@ -389,6 +391,10 @@ export function frameSourceOf(view: AtlasView): PlayerFrameSource | null {
     canRender: () => renderer.canRenderPlayerFrame() && showsPresentedLevel(view),
     release: () => renderer.releasePlayerFrame(),
     addDemandRegion: (region) => renderer.addMapDemandRegion(region),
+    ...(isTableStore(tableStore) ? { tableStore } : {}),
+    playerTokenAt: (worldX, worldY) => renderer.playerTokenAt(worldX, worldY),
+    showTableDrags: (starts) => renderer.showTableDrags(starts),
+    getMapSize: () => renderer.mapSize(),
   };
 }
 
