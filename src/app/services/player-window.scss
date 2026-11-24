@@ -1,4 +1,5 @@
 @use '../../../styles/tokens' as *;
+@use '../../../styles/mixins' as *;
 @use './player-overlays' as *;
 
 // Popout window that shows the presented scene to players.
@@ -205,6 +206,75 @@ body.atlas-player-window {
     svg {
       width: 16px;
       height: 16px;
+    }
+  }
+
+  // Bottom left: the pause badge holds the top left corner, the widgets the top right.
+  // The players' own control, so its buttons are a finger wide.
+  .atlas-player-pencil {
+    $button: 44px;
+
+    @include atlas-elevated-surface;
+    @include atlas-panel-radius($surface-radius);
+    position: absolute;
+    bottom: 1rem;
+    left: 1rem;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    gap: $spacing-s;
+    padding: $spacing-s;
+    pointer-events: auto;
+    -webkit-app-region: no-drag;
+    touch-action: manipulation;
+
+    &[hidden],
+    [hidden] {
+      display: none;
+    }
+
+    &__inks {
+      display: flex;
+      gap: $spacing-s;
+    }
+
+    &__toggle,
+    &__ink {
+      @include atlas-panel-inset-radius($spacing-s);
+        width: $button;
+      height: $button;
+      padding: 0;
+      border: $border-width-m solid transparent;
+      box-shadow: none;
+      cursor: pointer;
+    }
+
+    &__toggle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      color: var(--text-muted);
+
+      svg {
+        width: 22px;
+        height: 22px;
+      }
+
+      &[aria-pressed='true'] {
+        @include atlas-accent-fill;
+      }
+    }
+
+    &__ink {
+      background: var(--atlas-player-pencil-ink);
+      // Reads on a light and a dark surface alike, white and black ink included
+      border-color: color-mix(in oklch, var(--mono-100) 35%, transparent);
+
+      &[aria-pressed='true'] {
+        outline: $border-width-l solid var(--interactive-accent);
+        outline-offset: $border-width-m;
+      }
     }
   }
 }

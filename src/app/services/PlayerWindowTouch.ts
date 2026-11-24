@@ -1,8 +1,11 @@
+import { STEADY_SLACK } from '../annotations/penStroke';
 import { movedPast } from '../input/longPress';
+import type { DrawLook } from '../online/protocol/draw';
 import type { PlayerFrame } from '../types/playerFrame';
 import { followPointer, type PointerFollow } from '../utils/pointerDrag';
 import type { PlayerFrameSource } from './PlayerFrameMirror';
 import { PlayerWindowDrags, type TableStore } from './PlayerWindowDrags';
+import { PlayerWindowStrokes } from './PlayerWindowStrokes';
 import { playerWindowWorldPoint, type Point } from './playerWindowPoint';
 
 /** On the window's body while presses on it move tokens: its map takes them instead of moving the window. */
@@ -20,14 +23,22 @@ export interface PlayerWindowTouchInputs {
   frame(source: PlayerFrameSource): PlayerFrame | null;
   /** How far the table TV turns the canvas, in degrees clockwise. */
   turnDegrees(): number;
+  /** Whether a press on the bare map draws a line (the GM allows it and the window's pencil is on). */
+  drawing(): boolean;
+  /** The ink a line is drawn in. */
+  look(): DrawLook;
 }
+
+/** A place in the window, as pointer events name it. */
+type ClientPoint = Pick<PointerEvent, 'clientX' | 'clientY'>;
 
 /**
  * Presses on the player window's map: one on a token players see takes it, and the token follows
  * that pointer (a finger, a pen, or the mouse a system makes of either) until it lets go
  * (`PlayerWindowDrags`). Several pointers move several tokens at once. A press beside every token
- * does nothing: the window pans, zooms and selects nothing, which stay the GM's. A pointer that is
- * lost, a window that loses its focus and a picture that is held meanwhile put the token back.
+ * draws a line while the window's pencil is on (`PlayerWindowStrokes`) and does nothing otherwise:
+ * the window pans, zooms and selects nothing, which stay the GM's. A pointer that is lost, a window
+ * that loses its focus and a picture that is held meanwhile put the token back and drop the line.
  */
 export class PlayerWindowTouch {
   private readonly win: Window;
@@ -35,6 +46,7 @@ export class PlayerWindowTouch {
   private drags: PlayerWindowDrags | null = null;
   private dragsStore: TableStore | null = null;
   private dragsSource: PlayerFrameSource | null = null;
+  private strokes: PlayerWindowStrokes | null = null;
   private idle: number | undefined;
 
   private readonly body: HTMLElement;
@@ -58,6 +70,7 @@ export class PlayerWindowTouch {
   refresh(): void {
     const enabled = this.inputs.enabled();
     this.body.classList.toggle(PLAYER_WINDOW_TOUCH_CLASS, enabled);
+    if (!this.inputs.drawing()) this.dropStrokes();
     if (enabled) return;
     this.dropAll();
     this.wake(false);
@@ -71,6 +84,7 @@ export class PlayerWindowTouch {
     this.dropAll();
     this.drags?.stop();
     this.drags = null;
+    this.strokes = null;
     this.dragsStore = null;
     this.dragsSource = null;
     this.wake(false);
@@ -85,7 +99,11 @@ export class PlayerWindowTouch {
     if (!source || !store) return;
     const at = this.worldOf(event, source);
     const tokenId = at === null ? null : source.playerTokenAt?.(at.x, at.y) ?? null;
-    if (at === null || tokenId === null) return;
+    if (at === null) return;
+    if (tokenId === null) {
+      if (this.inputs.drawing()) this.draw(event, at, store, source);
+      return;
+    }
     const drags = this.dragsOf(store, source);
     const pointer = event.pointerId;
     if (!drags.press(pointer, tokenId, at)) return;
@@ -110,6 +128,38 @@ export class PlayerWindowTouch {
     this.follows.set(pointer, follow);
   };
 
+  /** A press on the bare map with the pencil on: a line follows that pointer until it lets go. */
+  private draw(event: PointerEvent, at: Point, store: TableStore, source: PlayerFrameSource): void {
+    const beside = this.worldOf({ clientX: event.clientX + 1, clientY: event.clientY }, source);
+    if (beside === null) return;
+    const strokes = this.strokesOf(store, source);
+    const pointer = event.pointerId;
+    // The line trails the finger by the same few pixels of glass at any zoom
+    const slack = STEADY_SLACK * Math.hypot(beside.x - at.x, beside.y - at.y);
+    if (!strokes.press(pointer, at, this.inputs.look(), slack)) return;
+    event.preventDefault();
+    const pressed = { x: event.clientX, y: event.clientY };
+    // A tap that never leaves its place draws nothing
+    let dragging = false;
+    const follow = followPointer(this.canvas, event, {
+      move: (moved) => {
+        dragging ||= movedPast(pressed, { x: moved.clientX, y: moved.clientY });
+        if (!dragging) return;
+        // Every place the system saw between two frames, so a fast line keeps its curve
+        const seen = moved.getCoalescedEvents?.() ?? [];
+        const places = (seen.length > 0 ? seen : [moved]).flatMap((one) => this.worldOf(one, source) ?? []);
+        strokes.move(pointer, places);
+      },
+      end: (_ended, lost) => {
+        this.follows.delete(pointer);
+        if (lost || !dragging) strokes.cancel(pointer);
+        else strokes.release(pointer);
+      },
+    });
+    follow.capture();
+    this.follows.set(pointer, follow);
+  }
+
   private readonly onHover = (): void => {
     if (this.inputs.enabled()) this.wake(true);
   };
@@ -117,7 +167,7 @@ export class PlayerWindowTouch {
   private readonly onBlur = (): void => this.dropAll();
 
   /** The place on the map under a pointer, through the frame players see now; null while they see no live frame of `source`. */
-  private worldOf(event: PointerEvent, source: PlayerFrameSource): Point | null {
+  private worldOf(event: ClientPoint, source: PlayerFrameSource): Point | null {
     if (this.inputs.source() !== source) return null;
     const frame = this.inputs.frame(source);
     if (frame === null) return null;
@@ -133,6 +183,11 @@ export class PlayerWindowTouch {
     if (this.drags !== null && this.dragsStore === store) return this.drags;
     this.drags?.stop();
     this.dragsStore = store;
+    this.strokes?.cancelAll();
+    this.strokes = new PlayerWindowStrokes(store, {
+      mapSize: () => this.dragsSource?.getMapSize?.() ?? null,
+      show: (strokes) => this.dragsSource?.showTableStrokes?.(strokes),
+    });
     this.drags = new PlayerWindowDrags(store, {
       mapSize: () => this.dragsSource?.getMapSize?.() ?? null,
       showRulers: (starts) => this.dragsSource?.showTableDrags?.(starts),
@@ -143,11 +198,25 @@ export class PlayerWindowTouch {
     return this.drags;
   }
 
-  /** Stops following every pointer and puts what they held back. */
+  /** The lines of the scene the window shows; they share the drags' store, and are made with them. */
+  private strokesOf(store: TableStore, source: PlayerFrameSource): PlayerWindowStrokes {
+    this.dragsOf(store, source);
+    if (this.strokes === null) throw new Error('the player window has no strokes for its scene');
+    return this.strokes;
+  }
+
+  /** Stops following every pointer, puts what they held back and drops the lines under way. */
   private dropAll(): void {
     for (const follow of this.follows.values()) follow.stop();
     this.follows.clear();
     this.drags?.cancelAll();
+    this.strokes?.cancelAll();
+  }
+
+  /** Drawing ended while a line was under way: the line goes, and its pointer is followed no longer. Drags stay. */
+  private dropStrokes(): void {
+    if (this.strokes?.active !== true) return;
+    this.dropAll();
   }
 
   /** Shows the cursor, and while `rest` hides it again once it has rested. */

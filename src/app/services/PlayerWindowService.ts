@@ -30,6 +30,7 @@ import { watchPlayerWindowDisplay } from './playerWindowDisplay';
 import { keepPlayerWindowAwake } from './playerWindowThrottling';
 import { PlayerMirrorFallback } from './playerMirrorFallback';
 import { isDesktopApp } from '../platform/desktopOnly';
+import { PlayerWindowPencil } from './PlayerWindowPencil';
 import { PlayerWindowTouch } from './PlayerWindowTouch';
 
 /** Scopes the rules in `player-window.scss` to the popout document. */
@@ -82,6 +83,7 @@ export class PlayerWindowService {
   private mirror: PlayerFrameMirror | null = null;
   /** Presses on the window's map that move tokens, while the player view's setting lets them. */
   private touch: PlayerWindowTouch | null = null;
+  private pencil: PlayerWindowPencil | null = null;
   /** Steps the mirror from the main window while the player window gets no display frames (another virtual desktop). */
   private mirrorFallback: PlayerMirrorFallback | null = null;
   /** Identifies the running frame loop; a newer loop ends older ones. */
@@ -113,6 +115,32 @@ export class PlayerWindowService {
 
   public static getInstance(): PlayerWindowService | null {
     return PlayerWindowService.instance;
+  }
+
+  /** Whether drawing on the player window can be offered: its lines come from presses, which the window takes only while touch moves tokens. */
+  public canDrawOnTable(): boolean {
+    return this.settingsService.getLocalPlayerViewSettings().touchMovesTokens;
+  }
+
+  /** Lets players draw on the player window, or stops it, and returns whether they may now. The GM is told why where they cannot. */
+  public toggleTableDrawing(): boolean {
+    const on = !playerWindowStore.getState().tableDrawing;
+    if (on && !this.canDrawOnTable()) {
+      showNotice(t('player.tableDrawingNeedsTouch'));
+      return false;
+    }
+    this.setTableDrawing(on);
+    showNotice(t(on ? 'player.tableDrawingOn' : 'player.tableDrawingOff'));
+    return on;
+  }
+
+  /** Shows the window's pencil or takes it away, with any line under way; kept in the window's session. */
+  public setTableDrawing(on: boolean): void {
+    if (playerWindowStore.getState().tableDrawing === on) return;
+    playerWindowStore.setState({ tableDrawing: on });
+    this.playerView?.updateSession({ tableDrawing: on });
+    this.pencil?.refresh();
+    this.touch?.refresh();
   }
 
   /**
@@ -497,7 +525,7 @@ export class PlayerWindowService {
     this.sceneFade.cancel();
     this.pinFrozenCamera();
     this.mirror?.markStale();
-    playerWindowStore.setState({ shownTabId: scene.tabId, curtain: this.curtained });
+    playerWindowStore.setState({ shownTabId: scene.tabId, curtain: this.curtained, tableDrawing: view.getState().tableDrawing === true });
     view.updateSession({ tabId: scene.tabId, filePath: scene.filePath, levelId: scene.levelId });
     // Bind now: the popout may still be loading, and the DM can switch tabs before it has
     this.destroySceneOverlays();
@@ -638,7 +666,15 @@ export class PlayerWindowService {
       playerWindow.addEventListener('resize', applyTurn);
       this.sceneOverlays.forEach((overlay) => overlay.mount(overlayLayer));
       this.touch?.destroy();
+      this.pencil?.destroy();
+      const pencil = new PlayerWindowPencil(overlayLayer, {
+        allowed: () => playerWindowStore.getState().tableDrawing && this.canDrawOnTable(),
+        changed: () => this.touch?.refresh(),
+      });
+      this.pencil = pencil;
       this.touch = new PlayerWindowTouch(canvas, overlayLayer, {
+        drawing: () => pencil.drawing(),
+        look: () => ({ colour: pencil.colour(), size: 'm' }),
         enabled: () => this.settingsService.getLocalPlayerViewSettings().touchMovesTokens,
         source: () => this.streamSource,
         frame: (source) => (source.store ? this.liveFrameOf(source.store) : null),
@@ -654,6 +690,7 @@ export class PlayerWindowService {
       const unsubscribeSettings = this.settingsService.onChange(() => {
         this.mirror?.markStale();
         applyTurn();
+        this.pencil?.refresh();
         this.touch?.refresh();
       });
       this.settingsUnsubscribe = () => {
@@ -838,6 +875,8 @@ export class PlayerWindowService {
     this.mirrorFallback = null;
     this.touch?.destroy();
     this.touch = null;
+    this.pencil?.destroy();
+    this.pencil = null;
 
     if (this.animationFrame) {
       this.playerWindow?.cancelAnimationFrame(this.animationFrame);

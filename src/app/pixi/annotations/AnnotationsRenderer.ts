@@ -1,3 +1,5 @@
+import type { LiveDrawing } from '../../annotations/madeDrawing';
+import { TableStrokes } from './TableStrokes';
 import { openShapeOf } from '../utils/openShape';
 import { Container, type FederatedPointerEvent } from 'pixi.js';
 import type { Viewport } from 'pixi-viewport';
@@ -126,6 +128,7 @@ export class AnnotationsRenderer {
   private readonly host: DrawToolHost;
   private readonly input: DrawInput;
   private readonly clicks: ClickPlacing;
+  private readonly tableStrokes: TableStrokes;
   private readonly placing: DrawPlacing;
   private readonly barMenus: BarMenuPress;
   private readonly texts: MapTexts;
@@ -244,6 +247,7 @@ export class AnnotationsRenderer {
       constrains: (held) => switchApplies(store.getState(), 'drawConstrain', held),
     }, undefined, openShapeOf(store));
     this.clicks = new ClickPlacing(viewport, this.host.clicks);
+    this.tableStrokes = new TableStrokes(() => this.layer.layerOf('above', false), () => zoomOf(viewport));
 
     const state = store.getState();
     this.read(state);
@@ -289,6 +293,12 @@ export class AnnotationsRenderer {
   barFrame(): Frame | null {
     const tool = this.store.getState().activeTool;
     return tool === 'move' || tool === 'select' ? this.selecting.framedFrame() : null;
+  }
+
+  /** The lines being drawn on the player window, by pointer: shown where drawings players see lie, to the GM and the players alike. */
+  showTableStrokes(strokes: ReadonlyMap<number, LiveDrawing>): void {
+    this.tableStrokes.show(strokes);
+    this.options.requestRender?.();
   }
 
   /** What a players' frame changes for its one render: what only the GM sees is left out, the handles and the hover with it. */
@@ -361,6 +371,7 @@ export class AnnotationsRenderer {
     this.watch(false);
     this.input.destroy();
     this.clicks.destroy();
+    this.tableStrokes.destroy();
     this.barMenus.destroy();
     // Before what shows the pointer goes: a drag that ends here still tells it.
     this.selecting.destroy();

@@ -1,3 +1,4 @@
+import type { LiveDrawing } from './annotations/madeDrawing';
 import { FingerSettings } from './input/fingerUse';
 import { openEmptyMapMenu } from './selection/emptyMapMenu';
 import { SelectionBarSource } from './pixi/selection/selectionBarSource';
@@ -1096,6 +1097,11 @@ export class PixiRendererOrchestrator { // Renamed class
     const tokens = this.tokenRenderer;
     if (!tokens || this._isDestroyed) return null;
     return tokens.playerTokenAt(worldX, worldY, this.lighting?.playerSight());
+  }
+
+  /** Shows the lines being drawn on the player window (`AnnotationsRenderer.showTableStrokes`). */
+  public showTableStrokes(strokes: ReadonlyMap<number, LiveDrawing>): void {
+    if (!this._isDestroyed) this.getAnnotations()?.showTableStrokes(strokes);
   }
 
   /** Measures the drags under way on the player window (`TokenRenderer.showTableDrags`). */

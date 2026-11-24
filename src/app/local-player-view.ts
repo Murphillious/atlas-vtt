@@ -44,6 +44,8 @@ export interface LocalPlayerSession extends Record<string, unknown> {
   levelId?: string | undefined;
   /** Whether the curtain was down: a restored window comes back black until the GM lifts it. */
   curtain?: boolean;
+  /** Whether the GM let players draw on the window: a restored window offers its pencil again. */
+  tableDrawing?: boolean;
 }
 
 /** A real workspace leaf lets Obsidian restore the presentation and window geometry. */
@@ -75,6 +77,7 @@ export class LocalPlayerView extends ItemView {
     if (camera) this.session.camera = camera;
     if ('levelId' in state && typeof state.levelId === 'string' && state.levelId !== '') this.session.levelId = state.levelId;
     if ('curtain' in state && state.curtain === true) this.session.curtain = true;
+    if ('tableDrawing' in state && state.tableDrawing === true) this.session.tableDrawing = true;
     if ('frames' in state && isRecord(state.frames)) {
       this.session.frames = Object.fromEntries(Object.entries(state.frames).flatMap(([map, framed]): Array<[string, PlayerCameraState]> => {
         const camera = readPlayerCamera(framed);

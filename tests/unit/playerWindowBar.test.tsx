@@ -8,7 +8,7 @@ import { playerWindowStore, resetPlayerWindowStore } from '../../src/app/stores/
 
 const context = vi.hoisted(() => ({
   settings: null as unknown,
-  service: { getWindow: vi.fn<() => Window | null>(), setCurtain: vi.fn(), toggleCameraFreeze: vi.fn(), isTrueScale: vi.fn(() => false), destroy: vi.fn() },
+  service: { getWindow: vi.fn<() => Window | null>(), setCurtain: vi.fn(), toggleCameraFreeze: vi.fn(), toggleTableDrawing: vi.fn(), isTrueScale: vi.fn(() => false), destroy: vi.fn() },
   closeImageDisplay: vi.fn(),
   fullScreen: { available: false, set: vi.fn(async () => undefined) },
 }));
@@ -138,5 +138,20 @@ describe('the player window bar', () => {
     expect(leave.classList.contains('is-active')).toBe(true);
     fireEvent.click(leave);
     expect(context.fullScreen.set).toHaveBeenLastCalledWith(false);
+  });
+
+  it('lets players draw on the window only while touch moves tokens', () => {
+    const settings = context.settings as SettingsService;
+    const { unmount } = render(<PlayerWindowBar view={null} />);
+    expect(screen.getByRole('button', { name: 'Drawing on the player window needs Touch moves tokens' }).getAttribute('aria-disabled')).toBe('true');
+    unmount();
+
+    settings.setLocalPlayerViewSettings({ touchMovesTokens: true });
+    render(<PlayerWindowBar view={null} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Let players draw on the player window' }));
+    expect(context.service.toggleTableDrawing).toHaveBeenCalledTimes(1);
+
+    act(() => playerWindowStore.setState({ tableDrawing: true }));
+    expect(screen.getByRole('button', { name: 'Stop drawing on the player window' })).toBeTruthy();
   });
 });

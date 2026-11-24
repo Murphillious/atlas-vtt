@@ -17,6 +17,7 @@ import {
   Grid,
   Settings,
   Pause,
+  Pencil,
   MonitorUp,
   MonitorPlay,
   AppWindow,
@@ -123,6 +124,7 @@ export function CommandPalette({ isOpen, onClose, toolbarRef, onCustomizeToolbar
   const ui = useAtlasUI();
   const { app, view } = ui;
   const isPlayerWindowFrozen = useStore(playerWindowStore, (s) => s.isFrozen);
+  const isTableDrawing = useStore(playerWindowStore, (s) => s.tableDrawing);
   const isPlayerMode = view?.isInPlayerMode?.() ?? false;
   const setPlayerMode = (mode: boolean): void => view?.setPlayerMode?.(mode);
 
@@ -408,6 +410,22 @@ export function CommandPalette({ isOpen, onClose, toolbarRef, onCustomizeToolbar
       },
       isToggle: true,
       isActive: isPlayerWindowFrozen,
+    },
+    {
+      id: "table-drawing",
+      icon: <Pencil />,
+      label: t('palette.tableDrawing'),
+      section: "mode",
+      action: () => {
+        const service = PlayerWindowService.getInstance();
+        if (service?.isWindowOpen()) {
+          service.toggleTableDrawing();
+        } else {
+          showNotice(t('palette.noPlayerWindow'));
+        }
+      },
+      isToggle: true,
+      isActive: isTableDrawing,
     },
     {
       id: "open-player-window",

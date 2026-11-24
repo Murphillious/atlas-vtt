@@ -13,6 +13,7 @@ export const palette = {
   'palette.footer.select': 'to select',
   'palette.footer.switchTabs': 'to switch tabs',
   'palette.freezePlayerCamera': 'Pause Player View',
+  'palette.tableDrawing': 'Table Drawing',
   'palette.gridAppearance': 'Grid appearance',
   'palette.gridSettings': 'Grid settings',
   'palette.playerViewSettings': 'Player view settings',

@@ -1,3 +1,4 @@
+import type { LiveDrawing } from '../annotations/madeDrawing';
 import type { EventEmitter } from '../utils/typedEmitter';
 import type { StoreApi } from 'zustand';
 import type { PlayerCameraState } from '../local-player-view';
@@ -84,6 +85,8 @@ export interface PlayerFrameSource extends DemandRegions {
   playerTokenAt?(worldX: number, worldY: number): string | null;
   /** Measures the drags under way on the player window, as the GM's own drag is measured: where each token was taken from, by token id. */
   showTableDrags?(starts: ReadonlyMap<string, { readonly x: number; readonly y: number }>): void;
+  /** Shows the lines being drawn on the player window, by pointer, on the GM's map and in the players' frame. */
+  showTableStrokes?(strokes: ReadonlyMap<number, LiveDrawing>): void;
   /** The map's size in world pixels, which tokens moved from the player window stay inside; null while it is unknown. */
   getMapSize?(): { width: number; height: number } | null;
 }

@@ -19,6 +19,8 @@ export interface PlayerWindowState {
   curtain: boolean;
   /** Whether the player window shows an image handed out to players (`ImageDisplayService`). */
   imageShown: boolean;
+  /** Whether the GM lets players draw on the player window itself: its pencil shows while this is on (`PlayerWindowService.setTableDrawing`). */
+  tableDrawing: boolean;
 }
 
 export type PlayerWindowStore = StoreApi<PlayerWindowState>;
@@ -31,6 +33,7 @@ const INITIAL_STATE: PlayerWindowState = {
   secondDisplay: false,
   curtain: false,
   imageShown: false,
+  tableDrawing: false,
 };
 
 /**

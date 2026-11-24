@@ -23,6 +23,8 @@ interface Glass {
   readonly touch: PlayerWindowTouch;
   readonly tokenAt: ReturnType<typeof vi.fn<(x: number, y: number) => string | null>>;
   enabled: boolean;
+  /** Whether the window's pencil is on. */
+  drawing: boolean;
   frame: PlayerFrame | null;
   turn: number;
   place(): [number, number];
@@ -60,6 +62,7 @@ function glass(): Glass {
   const table: Glass = {
     store, canvas, overlays, tokenAt,
     enabled: true,
+    drawing: false,
     frame: FRAME,
     turn: 0,
     touch: null as never,
@@ -74,6 +77,8 @@ function glass(): Glass {
     source: () => source,
     frame: () => table.frame,
     turnDegrees: () => table.turn,
+    drawing: () => table.drawing,
+    look: () => ({ colour: '#e93147', size: 'm' }),
   });
   return Object.assign(table, { touch });
 }
@@ -249,5 +254,45 @@ describe('presses on the player window\'s map', () => {
     expect(document.body.classList.contains(PLAYER_WINDOW_TOUCH_CLASS)).toBe(false);
     drag(g, OGRE, [{ x: 300, y: 300 }]);
     expect(g.place()).toEqual([OGRE.x, OGRE.y]);
+  });
+
+  it('draw a line on the bare map while the pencil is on, and still move the token under them', () => {
+    const g = make();
+    g.drawing = true;
+    drag(g, { x: 500, y: 500 }, [{ x: 560, y: 520 }, { x: 640, y: 600 }], { pointerId: 3 });
+    const drawings = Object.values(g.store.getState().objects.drawings);
+    expect(drawings).toHaveLength(1);
+    expect(drawings[0]).toMatchObject({ type: 'pen', color: '#e93147', by: 'table' });
+    expect(drawings[0]?.hidden).toBeUndefined();
+    expect(drawings[0]?.points.at(-1)).toEqual({ x: 640, y: 600 });
+    expect(g.steps()).toBe(1);
+
+    drag(g, OGRE, [{ x: 300, y: 100 }], { pointerId: 4 });
+    expect(g.place()).toEqual([300, 100]);
+    expect(Object.values(g.store.getState().objects.drawings)).toHaveLength(1);
+  });
+
+  it('draw nothing while the pencil is off, for a tap, or once the pencil goes off mid-line', () => {
+    const g = make();
+    drag(g, { x: 500, y: 500 }, [{ x: 640, y: 600 }]);
+    g.drawing = true;
+    drag(g, { x: 500, y: 500 }, []);
+    g.canvas.dispatchEvent(at('pointerdown', { x: 500, y: 500 }));
+    document.dispatchEvent(at('pointermove', { x: 600, y: 600 }));
+    g.drawing = false;
+    g.touch.refresh();
+    document.dispatchEvent(at('pointerup', { x: 700, y: 700 }));
+    expect(Object.values(g.store.getState().objects.drawings)).toHaveLength(0);
+    expect(g.steps()).toBe(0);
+  });
+
+  it('drop the line under way when the window loses its focus', () => {
+    const g = make();
+    g.drawing = true;
+    g.canvas.dispatchEvent(at('pointerdown', { x: 500, y: 500 }));
+    document.dispatchEvent(at('pointermove', { x: 600, y: 600 }));
+    window.dispatchEvent(new Event('blur'));
+    document.dispatchEvent(at('pointerup', { x: 700, y: 700 }));
+    expect(Object.values(g.store.getState().objects.drawings)).toHaveLength(0);
   });
 });
