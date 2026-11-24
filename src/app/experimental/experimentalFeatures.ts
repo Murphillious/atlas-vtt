@@ -18,6 +18,11 @@ export const EXPERIMENTAL_FEATURES = [
     label: t('experimental.onlinePlay'),
     hint: t('experimental.onlinePlayHint'),
   },
+  {
+    id: 'tableStream',
+    label: t('experimental.tableStream'),
+    hint: t('experimental.tableStreamHint'),
+  },
 ] as const;
 
 export type ExperimentalFeatureId = (typeof EXPERIMENTAL_FEATURES)[number]['id'];

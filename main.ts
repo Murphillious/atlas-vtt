@@ -87,6 +87,7 @@ import { SceneMoodLinks } from './src/app/soundLibrary/SceneMoodLinks';
 import { soundSettingsSection } from './src/app/settings/soundSettingsSection';
 import { soundRemoteSettingsSection } from './src/app/settings/soundRemoteSettingsSection';
 import { registerSoundRemote } from './src/app/plugin/soundRemote';
+import { registerTableStream } from './src/app/plugin/tableStream';
 import { registerOnlinePlay, type OnlinePlay } from './src/app/plugin/onlinePlay';
 import { registerAtlasAccount } from './src/app/plugin/atlasAccount';
 import { accountSettingsSection } from './src/app/account/accountSettingsSection';
@@ -228,6 +229,7 @@ export default class AtlasVTTPlugin extends Plugin {
     const soundDirector = registerSoundDirector(this);
     registerDownloads(this);
     const soundRemote = registerSoundRemote(this, soundDirector);
+    registerTableStream(this, this.settingsService);
 
     // Before the views: a restored map may start Atlas's first check of the vault,
     // whose folder renames reach map files only through these vault events.

@@ -81,6 +81,7 @@ import { pin } from './pin';
 import { laser } from './laser';
 import { downloads } from './downloads';
 import { remote } from './remote';
+import { tableStream } from './tableStream';
 import { audio } from './audio';
 import { draw } from './draw';
 import { dungeon } from './dungeon';
@@ -208,6 +209,7 @@ export const en = {
   ...laser,
   ...downloads,
   ...remote,
+  ...tableStream,
   ...audio,
   ...draw,
   ...dungeon,

@@ -84,6 +84,9 @@ export class PlayerWindowService {
   /** Presses on the window's map that move tokens, while the player view's setting lets them. */
   private touch: PlayerWindowTouch | null = null;
   private pencil: PlayerWindowPencil | null = null;
+  /** The screen the picture is drawn for while it is streamed elsewhere; null draws it for the window. */
+  private streamScreen: Screen | null = null;
+  private readonly mirroredListeners = new Set<(canvas: HTMLCanvasElement) => void>();
   /** Steps the mirror from the main window while the player window gets no display frames (another virtual desktop). */
   private mirrorFallback: PlayerMirrorFallback | null = null;
   /** Identifies the running frame loop; a newer loop ends older ones. */
@@ -792,6 +795,7 @@ export class PlayerWindowService {
       onFrame: (camera) => {
         this.recordPlayerCamera(camera);
         this.sceneFade.finish();
+        for (const listener of this.mirroredListeners) listener(targetCanvas);
       },
     });
     this.mirror = mirror;
@@ -826,11 +830,35 @@ export class PlayerWindowService {
   }
 
   /**
+   * Has the players' picture drawn for `screen` whatever the window's own size, for a stream of it
+   * to another screen (`TableStream`); the window then shows that picture fitted to itself. Null
+   * gives the window its own size back.
+   */
+  public setStreamScreen(screen: Screen | null): void {
+    if (this.streamScreen === screen) return;
+    this.streamScreen = screen;
+    this.mirror?.markStale();
+  }
+
+  /** Hears of every frame brought onto the players' canvas, with that canvas, until the returned function is called. */
+  public onMirrored(listener: (canvas: HTMLCanvasElement) => void): () => void {
+    this.mirroredListeners.add(listener);
+    return () => void this.mirroredListeners.delete(listener);
+  }
+
+  /** Has the players' picture brought onto their canvas again, though nothing in it changed. */
+  public requestStreamFrame(): void {
+    this.mirror?.markStale();
+  }
+
+  /**
    * The player window as the frames are rendered for it: the canvas fills it, so the canvas'
-   * size is the window's, and the pixel ratio is that of the screen the window is on now.
+   * size is the window's, and the pixel ratio is that of the screen the window is on now. While
+   * the picture is streamed it is the stream's screen.
    */
   private windowScreen(canvas: HTMLCanvasElement): Screen | null {
     if (!this.playerWindow || this.playerWindow.closed) return null;
+    if (this.streamScreen) return this.streamScreen;
     return { width: canvas.clientWidth, height: canvas.clientHeight, resolution: this.playerWindow.devicePixelRatio || 1 };
   }
 
@@ -844,7 +872,8 @@ export class PlayerWindowService {
 
   /** Most pixels a players' frame is rendered with on this device (the player view settings). */
   private pixelBudget(): number {
-    return this.settingsService.isPlayerView4k() ? PLAYER_FRAME_4K_PIXEL_BUDGET : PLAYER_FRAME_PIXEL_BUDGET;
+    // A stream names its own size, which is the budget's largest
+    return this.streamScreen || this.settingsService.isPlayerView4k() ? PLAYER_FRAME_4K_PIXEL_BUDGET : PLAYER_FRAME_PIXEL_BUDGET;
   }
 
   /** Persist the camera players see so a restored window reopens on the same framing. */
