@@ -35,6 +35,10 @@ export type StreamNote =
   | { readonly t: 'delay'; readonly ms: number }
   /** Why no picture comes, in words for whoever stands at the board. */
   | { readonly t: 'status'; readonly text: string }
+  /** What dresses the elements shown over the map: a stylesheet, the values of the variables it reads, and the body's classes. */
+  | { readonly t: 'style'; readonly css: string; readonly variables: string; readonly bodyClass: string }
+  /** The elements shown over the map, as HTML; `facing` how far their layer is turned for its readers, `scale` the initiative list's size. */
+  | { readonly t: 'overlay'; readonly html: string; readonly facing: number; readonly scale: number }
   /** The players' pencil: whether the GM offers it, whether it is on, its ink and the inks to choose from. */
   | ({ readonly t: 'pencil' } & PencilState);
 

@@ -1,7 +1,9 @@
 import type { Screen } from '../types/playerFrame';
 import { HalfEncoders, halvesEncodable } from './halfEncoders';
 import type { StreamHttpModule } from './nodeModules';
-import { encodeStreamFrame, parsePageNote, STREAM_CODEC, STREAM_HALF, STREAM_SCREEN, type PencilState, type PicturePoint, type StreamNote } from './streamProtocol';
+import { OverlayMirror, type OverlayStyles } from './overlayMirror';
+import { streamScreenFor, type TableStreamLayout } from './streamLayout';
+import { encodeStreamFrame, parsePageNote, STREAM_CODEC, STREAM_HALF, type PencilState, type PicturePoint, type StreamNote } from './streamProtocol';
 import { tablePageHtml } from './tablePage';
 import { TableStreamServer, type StreamClient, type StreamClientHandler } from './TableStreamServer';
 
@@ -24,8 +26,14 @@ const WINDOW_RETRY_MS = 1000;
 
 /** The player window, as far as the stream draws on it: its picture, at the stream's size. */
 export interface StreamedWindow {
-  /** Has the players' picture drawn for `screen` whatever the window's own size; null gives the window its own back. */
-  setStreamScreen(screen: Screen | null): void;
+  /** Has the players' picture drawn for `screen` whatever the window's own size, to be shown turned `turn` degrees; null gives the window its own back. */
+  setStreamScreen(screen: Screen | null, turn?: number): void;
+  /** The elements shown over the map on the page (the players' initiative list); null while there are none. */
+  streamOverlayHost(): HTMLElement | null;
+  /** What dresses those elements. */
+  streamStyles(): OverlayStyles | null;
+  readStreamImage(path: string): Promise<ArrayBuffer | null>;
+  streamInitiativeScale(): number;
   /** Hears of every frame that was brought onto the players' canvas, with that canvas. */
   onMirrored(listener: (canvas: HTMLCanvasElement) => void): () => void;
   /** Has the picture brought onto the canvas again, though nothing in it changed. */
@@ -47,6 +55,8 @@ export interface TableStreamDeps {
   readonly port: number;
   /** The open player window, or null while there is none. */
   window(): StreamedWindow | null;
+  /** How the picture lies on the board. */
+  layout(): TableStreamLayout;
   now(): number;
   setTimer(run: () => void, ms: number): number;
   clearTimer(timer: number): void;
@@ -72,6 +82,10 @@ export class TableStream {
   private timer: number | undefined;
   private n = 0;
   private needsKey = true;
+  private mirror: OverlayMirror | null = null;
+  /** The elements over the map as the page was last told them, and what it was last told of them altogether. */
+  private overlayHtml = '';
+  private overlayTold = '';
   private readonly sentAt = new Map<number, number>();
   private shown = 0;
   /** The newest frame the page said it showed, and when it said so. */
@@ -102,6 +116,14 @@ export class TableStream {
     this.release();
   }
 
+  /** The board's layout or the list's size may have changed: the picture and the list lie as they say now. */
+  layoutChanged(): void {
+    if (this.streamed === null) return;
+    const { rotation } = this.deps.layout();
+    this.streamed.setStreamScreen(streamScreenFor(rotation), rotation);
+    this.tellOverlay();
+  }
+
   private connected(client: StreamClient): StreamClientHandler {
     this.release();
     this.client = client;
@@ -129,7 +151,24 @@ export class TableStream {
       return;
     }
     this.streamed = streamed;
-    streamed.setStreamScreen(STREAM_SCREEN);
+    const { rotation } = this.deps.layout();
+    streamed.setStreamScreen(streamScreenFor(rotation), rotation);
+    const styles = streamed.streamStyles();
+    if (styles) this.tell({ t: 'style', ...styles });
+    const host = streamed.streamOverlayHost();
+    this.overlayTold = '';
+    this.overlayHtml = '';
+    if (host) {
+      this.mirror = new OverlayMirror(host, {
+        readImage: (path) => streamed.readStreamImage(path),
+        changed: (html) => {
+          this.overlayHtml = html;
+          this.tellOverlay();
+        },
+        setTimer: (run, ms) => this.deps.setTimer(run, ms),
+        clearTimer: (timer) => this.deps.clearTimer(timer),
+      });
+    }
     this.tell({ t: 'status', text: 'The player window is open. Waiting for its first picture.' });
     const stopFrames = streamed.onMirrored((canvas) => this.frame(canvas));
     const stopPencil = streamed.onPencilChange(() => this.tellPencil());
@@ -146,6 +185,8 @@ export class TableStream {
     this.timer = undefined;
     this.stopHearing?.();
     this.stopHearing = null;
+    this.mirror?.stop();
+    this.mirror = null;
     this.streamed?.cancelStreamPointers();
     this.streamed?.setStreamScreen(null);
     this.streamed = null;
@@ -205,7 +246,7 @@ export class TableStream {
     this.n += 1;
     this.sentAt.set(this.n, now);
     try {
-      encoders.encode(canvas, this.n, this.needsKey);
+      encoders.encode(canvas, this.n, this.needsKey, this.deps.layout().rotation);
       this.needsKey = false;
     } catch (error) {
       console.error('[Atlas] The table stream could not take a frame', error);
@@ -255,6 +296,15 @@ export class TableStream {
     this.lastShown = this.n;
     this.lastShownAt = this.deps.now();
     this.sentAt.clear();
+  }
+
+  private tellOverlay(): void {
+    if (this.streamed === null) return;
+    const note: StreamNote = { t: 'overlay', html: this.overlayHtml, facing: this.deps.layout().trackerFacing, scale: this.streamed.streamInitiativeScale() };
+    const told = JSON.stringify(note);
+    if (told === this.overlayTold) return;
+    this.overlayTold = told;
+    this.tell(note);
   }
 
   private tellPencil(): void {

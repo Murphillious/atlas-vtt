@@ -1,3 +1,5 @@
+import { loadTableStreamLayout, saveTableStreamLayout } from './deviceSettings';
+import type { TableStreamLayout } from '../tableStream/streamLayout';
 import { readFogEdge, type FogEdge } from '../fog/fogEdge';
 import { readDragDistance, type DragDistance } from '../measure/dragDistance';
 import type { LegacyPlayerBars } from '../resources/playerVisibilityMigration';
@@ -328,6 +330,16 @@ export class SettingsService {
   setPlayerView4k(on: boolean): void {
     if (this.isPlayerView4k() === on) return;
     savePlayerView4k(this.app, on);
+    this.notify();
+  }
+
+  /** How the table stream's picture lies on this device's board: the board is this table's, so local storage, not the synced settings. */
+  getTableStreamLayout(): TableStreamLayout {
+    return loadTableStreamLayout(this.app);
+  }
+
+  setTableStreamLayout(changes: Partial<TableStreamLayout>): void {
+    saveTableStreamLayout(this.app, { ...this.getTableStreamLayout(), ...changes });
     this.notify();
   }
 

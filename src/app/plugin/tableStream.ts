@@ -34,6 +34,7 @@ export function registerTableStream(plugin: Plugin, settings: SettingsService): 
         const service = PlayerWindowService.getInstance();
         return service?.isWindowOpen() ? service : null;
       },
+      layout: () => settings.getTableStreamLayout(),
       now: () => performance.now(),
       setTimer: (run, ms) => window.setTimeout(run, ms),
       clearTimer: (timer) => window.clearTimeout(timer),
@@ -46,7 +47,10 @@ export function registerTableStream(plugin: Plugin, settings: SettingsService): 
     });
     stream.start();
   };
-  plugin.register(settings.onChange(follow));
+  plugin.register(settings.onChange(() => {
+    follow();
+    stream?.layoutChanged();
+  }));
   plugin.register(stop);
   follow();
 }

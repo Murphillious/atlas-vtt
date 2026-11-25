@@ -1,3 +1,5 @@
+import { SegmentedControl, type SegmentedOption } from '../../../packages/components/primitives/SegmentedControl';
+import type { GlassEdge, QuarterTurn } from '../../../tableStream/streamLayout';
 import React from 'react';
 import { MonitorUp } from 'lucide-react';
 import { Button } from '../../../packages/components/primitives/button';
@@ -6,7 +8,7 @@ import { openPlayerWindow } from '../../../services/PlayerWindowPresenter';
 import type { AtlasSettings, SettingsService } from '../../../services/SettingsService';
 import { DEFAULT_SETTINGS } from '../../../services/atlasSettings';
 import { initiativeMaxCardsOf, initiativeScaleOf, MAX_INITIATIVE_CARDS, MAX_INITIATIVE_SCALE } from '../../../services/playerInitiativeList';
-import { SettingRow, SettingSliderRow, SettingToggleRow } from './SettingRows';
+import { SettingChoiceRow, SettingRow, SettingSliderRow, SettingToggleRow } from './SettingRows';
 import { usePlayerViewSwitches, type PlayerViewSwitch } from './playerViewSwitches';
 import { t } from '../../../i18n';
 import { isDesktopApp } from '../../../platform/desktopOnly';
@@ -41,6 +43,36 @@ function InitiativeLookSliders({ settings }: { settings: SettingsService | undef
         displayValue={maxCards === 0 ? t('lpv.initiativeMaxCardsAll') : String(maxCards)}
         onChange={(value) => update({ initiativeMaxCards: value })}
       />
+    </>
+  );
+}
+
+/** The edge a reader sits at, for a turn: turned 0 they sit at the board's bottom edge, 90 at its left, 180 at its top, 270 at its right. */
+const READER_EDGE: Record<QuarterTurn, GlassEdge> = { 0: 'bottom', 90: 'left', 180: 'top', 270: 'right' };
+const TURN_OF_READER: Record<GlassEdge, QuarterTurn> = { bottom: 0, left: 90, top: 180, right: 270 };
+
+const edgeOptions = (): SegmentedOption<GlassEdge>[] => [
+  { value: 'top', label: t('tableStream.edgeTop') },
+  { value: 'right', label: t('tableStream.edgeRight') },
+  { value: 'bottom', label: t('tableStream.edgeBottom') },
+  { value: 'left', label: t('tableStream.edgeLeft') },
+];
+
+/** How the table stream's picture lies on the board: which way the map faces, and where the initiative list stands and faces. */
+function TableStreamLayoutRows({ settings }: { settings: SettingsService }): React.ReactElement {
+  const layout = settings.getTableStreamLayout();
+  return (
+    <>
+      <h3 className="atlas-command-palette-panel-heading">{t('tableStream.heading')}</h3>
+      <SettingChoiceRow label={t('tableStream.mapReadsFrom')} hint={t('tableStream.mapReadsFromHint')}>
+        <SegmentedControl<GlassEdge> value={READER_EDGE[layout.rotation]} options={edgeOptions()} ariaLabel={t('tableStream.mapReadsFrom')} onChange={(edge) => settings.setTableStreamLayout({ rotation: TURN_OF_READER[edge] })} />
+      </SettingChoiceRow>
+      <SettingChoiceRow label={t('tableStream.trackerEdge')} hint={t('tableStream.trackerEdgeHint')}>
+        <SegmentedControl<GlassEdge> value={layout.trackerEdge} options={edgeOptions()} ariaLabel={t('tableStream.trackerEdge')} onChange={(edge) => settings.setTableStreamLayout({ trackerEdge: edge })} />
+      </SettingChoiceRow>
+      <SettingChoiceRow label={t('tableStream.trackerReadsFrom')} hint={t('tableStream.trackerReadsFromHint')}>
+        <SegmentedControl<GlassEdge> value={READER_EDGE[layout.trackerFacing]} options={edgeOptions()} ariaLabel={t('tableStream.trackerReadsFrom')} onChange={(edge) => settings.setTableStreamLayout({ trackerFacing: TURN_OF_READER[edge] })} />
+      </SettingChoiceRow>
     </>
   );
 }
@@ -80,6 +112,7 @@ export function PlayerViewSettingsPanel(): React.ReactElement {
                 <MonitorUp />
                 {t('lpv.openWindow')}
               </Button>
+              {settingsService?.isExperimentalOn('tableStream') && <TableStreamLayoutRows settings={settingsService} />}
             </>
           )}
 

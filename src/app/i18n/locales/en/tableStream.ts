@@ -1,4 +1,15 @@
 export const tableStream = {
   'tableStream.portTaken': 'Atlas could not listen for the table: port {port} is in use by another program.',
   'tableStream.cannotEncode': 'This computer cannot encode the table stream (no H.265 video encoder).',
+  'tableStream.heading': 'Table stream',
+  'tableStream.mapReadsFrom': 'Map reads from',
+  'tableStream.mapReadsFromHint': 'The edge of the board the map\'s readers sit at: its top points away from them.',
+  'tableStream.trackerEdge': 'Initiative stands at',
+  'tableStream.trackerEdgeHint': 'The edge of the board the initiative list lies along.',
+  'tableStream.trackerReadsFrom': 'Initiative reads from',
+  'tableStream.trackerReadsFromHint': 'The edge of the board the list\'s readers sit at: its portraits and text face them.',
+  'tableStream.edgeTop': 'Top',
+  'tableStream.edgeRight': 'Right',
+  'tableStream.edgeBottom': 'Bottom',
+  'tableStream.edgeLeft': 'Left',
 } as const;

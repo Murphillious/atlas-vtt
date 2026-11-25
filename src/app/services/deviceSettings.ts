@@ -1,3 +1,4 @@
+import { DEFAULT_TABLE_STREAM_LAYOUT, readTableStreamLayout, type TableStreamLayout } from '../tableStream/streamLayout';
 import type { App } from 'obsidian';
 import type { NavigationInputMode } from './atlasSettings';
 import { isLightingQualityLevel, type LightingQualityLevel } from '../lighting/lightingQuality';
@@ -274,5 +275,27 @@ export function saveZoomButtons(storage: DeviceStorage, shown: boolean): void {
     storage.saveLocalStorage(ZOOM_BUTTONS_STORAGE_KEY, shown ? 'shown' : null);
   } catch (error) {
     console.error('[Atlas] Could not save whether this device shows the zoom buttons', error);
+  }
+}
+
+/** How the table stream's picture lies on this device's board (`TableStreamLayout` as JSON). */
+export const TABLE_STREAM_LAYOUT_STORAGE_KEY = 'atlas-vtt:table-stream-layout';
+
+/** How the streamed picture lies on the board this device streams to; the default until chosen. */
+export function loadTableStreamLayout(storage: DeviceStorage): TableStreamLayout {
+  try {
+    const stored: unknown = storage.loadLocalStorage(TABLE_STREAM_LAYOUT_STORAGE_KEY);
+    return readTableStreamLayout(typeof stored === 'string' ? (JSON.parse(stored) as unknown) : null);
+  } catch (error) {
+    console.error('[Atlas] Could not read the table stream layout of this device', error);
+    return DEFAULT_TABLE_STREAM_LAYOUT;
+  }
+}
+
+export function saveTableStreamLayout(storage: DeviceStorage, layout: TableStreamLayout): void {
+  try {
+    storage.saveLocalStorage(TABLE_STREAM_LAYOUT_STORAGE_KEY, JSON.stringify(layout));
+  } catch (error) {
+    console.error('[Atlas] Could not save the table stream layout of this device', error);
   }
 }

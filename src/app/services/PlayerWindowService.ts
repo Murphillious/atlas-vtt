@@ -1,3 +1,8 @@
+import { experimentalFeatureOn } from '../experimental/experimentalFeatures';
+import { HostedOverlay } from '../tableStream/hostedOverlay';
+import { overlayStyles, VAULT_IMAGE, type OverlayStyles } from '../tableStream/overlayMirror';
+import { streamInitiativeLayout } from '../tableStream/streamLayout';
+import { playerWindowWorldPoint } from './playerWindowPoint';
 import { App } from 'obsidian';
 import { initiativeScaleOf } from './playerInitiativeList';
 import { turnBannerScaleFor } from '../initiative/banner/turnBannerElement';
@@ -90,6 +95,10 @@ export class PlayerWindowService {
   private pencil: PlayerWindowPencil | null = null;
   /** The screen the picture is drawn for while it is streamed elsewhere; null draws it for the window. */
   private streamScreen: Screen | null = null;
+  /** How far a stream turns the picture on its glass, degrees clockwise. */
+  private streamTurn = 0;
+  /** The players' initiative list drawn for a stream's page; none while the table stream is off. */
+  private streamOverlay: HostedOverlay | null = null;
   private readonly mirroredListeners = new Set<(canvas: HTMLCanvasElement) => void>();
   private readonly pencilListeners = new Set<() => void>();
   /** Steps the mirror from the main window while the player window gets no display frames (another virtual desktop). */
@@ -543,6 +552,16 @@ export class PlayerWindowService {
       new PlayerDiceRolls(this.app, this.settingsService),
       new PlayerTurnBanner(this.app, this.settingsService),
     ];
+    this.streamOverlay = null;
+    if (experimentalFeatureOn(this.app, 'tableStream')) {
+      const list = new PlayerInitiativePanel(this.app, this.settingsService, {
+        layout: () => streamInitiativeLayout(this.settingsService.getTableStreamLayout()),
+        // The page cannot ask the vault for a file: the mirror puts the image itself in its place
+        portraitSrc: (imagePath) => (imagePath === '' ? null : /^(?:https?:|data:)/.test(imagePath) ? imagePath : VAULT_IMAGE + imagePath),
+      });
+      this.streamOverlay = new HostedOverlay(list, createDiv());
+      this.sceneOverlays.push(this.streamOverlay);
+    }
     this.presentScene();
     this.setupPlayerWindow();
   }
@@ -842,10 +861,37 @@ export class PlayerWindowService {
    * to another screen (`TableStream`); the window then shows that picture fitted to itself. Null
    * gives the window its own size back.
    */
-  public setStreamScreen(screen: Screen | null): void {
-    if (this.streamScreen === screen) return;
+  public setStreamScreen(screen: Screen | null, turn = 0): void {
+    const now = this.streamScreen;
+    if (turn === this.streamTurn && now?.width === screen?.width && now?.height === screen?.height && now?.resolution === screen?.resolution) return;
     this.streamScreen = screen;
+    this.streamTurn = turn;
     this.mirror?.markStale();
+  }
+
+  /** The players' initiative list as a stream's page shows it, drawn off the window; null while no scene is presented or the stream is off. */
+  public streamOverlayHost(): HTMLElement | null {
+    return this.streamOverlay?.host ?? null;
+  }
+
+  /** What dresses the overlays' elements on a stream's page; null while no window is open. */
+  public streamStyles(): OverlayStyles | null {
+    const doc = this.getWindow()?.document;
+    return doc ? overlayStyles(doc, 'atlas-player-initiative') : null;
+  }
+
+  /** A vault image's bytes, for a stream's page, which cannot ask the vault; null where there is none. */
+  public async readStreamImage(path: string): Promise<ArrayBuffer | null> {
+    try {
+      return await this.app.vault.adapter.readBinary(path);
+    } catch {
+      return null;
+    }
+  }
+
+  /** How large the players' initiative list is, as the player view's settings have it. */
+  public streamInitiativeScale(): number {
+    return initiativeScaleOf(this.settingsService.getLocalPlayerViewSettings().initiativeScale);
   }
 
   /** Hears of every frame brought onto the players' canvas, with that canvas, until the returned function is called. */
@@ -874,9 +920,12 @@ export class PlayerWindowService {
       pointers.up(pointer, null);
       return;
     }
-    const width = frame.width / frame.resolution;
-    const height = frame.height / frame.resolution;
-    const world = places.map(({ x, y }) => ({ x: frame.centerX + ((x - 0.5) * width) / frame.scale, y: frame.centerY + ((y - 0.5) * height) / frame.scale }));
+    // The stream's glass, in the frame's points; the picture lies on it turned as the stream turns it
+    const box = { width: frame.width / frame.resolution, height: frame.height / frame.resolution };
+    const sideways = this.streamTurn === 90 || this.streamTurn === 270;
+    const glass = sideways ? { width: box.height, height: box.width } : box;
+    const centre = { x: glass.width / 2, y: glass.height / 2 };
+    const world = places.flatMap(({ x, y }) => playerWindowWorldPoint({ x: x * glass.width, y: y * glass.height }, centre, box, frame, this.streamTurn) ?? []);
     const last = world[world.length - 1];
     if (last === undefined) return;
     // The stream shows the frame point for point, so one pixel of its glass is one point of the frame

@@ -53,13 +53,18 @@ export class PlayerInitiativePanel extends PlayerSceneOverlay<InitiativeScene> {
   /** How the lists come, go and move (`PlayerInitiativeStage`), as on the online player page. */
   private readonly stage = new PlayerInitiativeStage();
 
-  constructor(private readonly app: App, private readonly settings: SettingsService) {
+  /**
+   * `shown` draws the list another way than the player window's: at the edges it names, with its
+   * portraits from the addresses it gives (a stream's page stands on another screen, laid out for
+   * its own table).
+   */
+  constructor(private readonly app: App, private readonly settings: SettingsService, private readonly shown: { layout?(): InitiativeLayout; portraitSrc?(imagePath: string): string | null } = {}) {
     super({ cls: 'atlas-player-initiative-container' }, settings);
     // The GM's layout is no player setting: the list is drawn anew when the edge or the start changes. Lists standing at
     // other edges then leave towards theirs as the new ones come in from theirs, overlapping a little
-    let drawn = layoutKey(settings.initiativeLayout());
+    let drawn = layoutKey(this.layout());
     this.stopLayout = settings.onChange(() => {
-      const next = layoutKey(settings.initiativeLayout());
+      const next = layoutKey(this.layout());
       if (next === drawn) return;
       drawn = next;
       this.stage.layoutChanged();
@@ -71,6 +76,10 @@ export class PlayerInitiativePanel extends PlayerSceneOverlay<InitiativeScene> {
       this.refresh();
     });
     this.stopTheme = () => app.workspace.offref(themeRef);
+  }
+
+  private layout(): InitiativeLayout {
+    return this.shown.layout?.() ?? this.settings.initiativeLayout();
   }
 
   /** Draws anew, the lists gliding from where they stood (`PlayerInitiativeStage.glide`). */
@@ -157,7 +166,7 @@ export class PlayerInitiativePanel extends PlayerSceneOverlay<InitiativeScene> {
       if (number !== null) shown.set(tokenId, number);
     }
     this.shownNumbers = shown;
-    const { fromTurn, edges, facesPlayers } = this.settings.initiativeLayout();
+    const { fromTurn, edges, facesPlayers } = this.layout();
     const maxCards = initiativeMaxCardsOf(settings.initiativeMaxCards);
     if (!this.ivyLent) {
       lendThemeIvy(container);
@@ -176,7 +185,7 @@ export class PlayerInitiativePanel extends PlayerSceneOverlay<InitiativeScene> {
         turnFlash,
         maxCards,
         badgeNumber: (tokenId) => shown.get(tokenId) ?? null,
-        portraitSrc: (imagePath) => portraitSrc(this.app, imagePath),
+        portraitSrc: (imagePath) => (this.shown.portraitSrc ?? ((path: string) => portraitSrc(this.app, path)))(imagePath),
         artViewBox: (imagePath, apply) => withArtViewBox(this.app, imagePath, apply),
         icon: setIcon,
       });

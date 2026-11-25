@@ -75,14 +75,23 @@ export class HalfEncoders {
     return this.left.encodeQueueSize >= MAX_QUEUED || this.right.encodeQueueSize >= MAX_QUEUED;
   }
 
-  /** Encodes `canvas` as frame `n`, its left and its right half each fitted to a half of the stream; a key frame where `key`. */
-  encode(canvas: HTMLCanvasElement, n: number, key: boolean): void {
+  /**
+   * Encodes `canvas` as frame `n`: turned `turn` degrees clockwise and fitted to the stream, whose
+   * left and right half each go to their encoder; a key frame where `key`. A canvas turned a
+   * quarter is drawn for the stream's sides swapped, so the turn gives it the stream's shape.
+   */
+  encode(canvas: HTMLCanvasElement, n: number, key: boolean, turn = 0): void {
     if (this.closed) return;
     this.waiting.set(n, { key });
     const { width, height } = STREAM_HALF;
-    const sourceHalf = canvas.width / 2;
+    const sideways = turn === 90 || turn === 270;
+    const drawnWidth = sideways ? height : 2 * width;
+    const drawnHeight = sideways ? 2 * width : height;
     for (const [encoder, half, side] of [[this.left, this.halves[0], 0], [this.right, this.halves[1], 1]] as const) {
-      half.context.drawImage(canvas, side * sourceHalf, 0, sourceHalf, canvas.height, 0, 0, width, height);
+      // The whole picture, turned about the stream's middle, seen through this half's window
+      half.context.setTransform(1, 0, 0, 1, width - side * width, height / 2);
+      half.context.rotate((turn * Math.PI) / 180);
+      half.context.drawImage(canvas, -drawnWidth / 2, -drawnHeight / 2, drawnWidth, drawnHeight);
       const frame = new this.win.VideoFrame(half.canvas, { timestamp: Math.round(n * FRAME_MICROSECONDS) });
       try {
         encoder.encode(frame, { keyFrame: key });

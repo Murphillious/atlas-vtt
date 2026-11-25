@@ -121,7 +121,7 @@ export function tablePage(parts: PageParts): void {
 
   socket.addEventListener('message', (event: MessageEvent<unknown>) => {
     if (typeof event.data === 'string') {
-      const note = JSON.parse(event.data) as { t?: string; codec?: string; width?: number; height?: number; ms?: number; text?: string; allowed?: boolean; on?: boolean; ink?: string; inks?: string[] };
+      const note = JSON.parse(event.data) as { t?: string; codec?: string; width?: number; height?: number; ms?: number; text?: string; allowed?: boolean; on?: boolean; ink?: string; inks?: string[]; css?: string; variables?: string; bodyClass?: string; html?: string; facing?: number; scale?: number };
       if (note.t === 'config' && note.codec !== undefined && note.width !== undefined && note.height !== undefined) {
         config = { codec: note.codec, codedWidth: note.width, codedHeight: note.height, hardwareAcceleration: 'prefer-hardware', optimizeForLatency: true };
         needsKey = true;
@@ -129,6 +129,8 @@ export function tablePage(parts: PageParts): void {
         if (asked.has('run')) tell({ t: 'run' });
       } else if (note.t === 'delay' && note.ms !== undefined) delay = note.ms;
       else if (note.t === 'status' && note.text !== undefined) say(note.text);
+      else if (note.t === 'style') dress(note.css ?? '', note.variables ?? '', note.bodyClass ?? '');
+      else if (note.t === 'overlay') layOver(note.html ?? '', note.facing ?? 0, note.scale ?? 1);
       else if (note.t === 'pencil') drawPencil(note.allowed === true, note.on === true, note.ink ?? '', note.inks ?? []);
       return;
     }
@@ -177,6 +179,25 @@ export function tablePage(parts: PageParts): void {
     decodeTime = 0;
     showTime = 0;
   }, 1000);
+
+  // What stands over the map (the initiative list): Atlas' own elements and stylesheet, shown as they come.
+  const atlasStyle = document.querySelector('#atlas-style');
+  const overlays = document.querySelector<HTMLElement>('#overlays');
+  function dress(css: string, variables: string, bodyClass: string): void {
+    if (!atlasStyle) return;
+    // The classes Atlas' rules for the player window hang on, and the theme's, by which they tell light from dark
+    document.body.className = `${bodyClass} atlas-player-window atlas-player-window--live`;
+    atlasStyle.textContent = `body { ${variables} }\n${css}`;
+  }
+  function layOver(html: string, facing: number, scale: number): void {
+    if (!overlays) return;
+    // The layer turns to its readers as the player window's turns with a table TV
+    document.body.style.setProperty('--atlas-tv-rotation', `${facing}deg`);
+    overlays.classList.toggle('atlas-player-overlays--sideways', facing === 90 || facing === 270);
+    overlays.style.setProperty('--atlas-player-initiative-scale', String(scale));
+    // Parsed apart from the page, so nothing in it runs: it is elements and their looks
+    overlays.replaceChildren(...new DOMParser().parseFromString(html, 'text/html').body.childNodes);
+  }
 
   // The pencil: the GM offers it, players tap it on and off and pick its ink. Atlas holds its state and says how to draw it.
   const pencil = document.querySelector<HTMLElement>('#pencil');
@@ -272,6 +293,7 @@ export function tablePageHtml(): string {
   video.right { left: 50vw; }
   #status { position: fixed; z-index: 2; top: 8px; left: 8px; padding: 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.6); color: #fff; font: 14px system-ui, sans-serif; }
   #status[hidden], #pencil[hidden], #pencil [hidden] { display: none; }
+  #overlays { pointer-events: none; }
   #glass { position: fixed; inset: 0; z-index: 1; touch-action: none; }
   #pencil { position: fixed; z-index: 2; left: 16px; bottom: 16px; display: flex; gap: 8px; padding: 8px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.2); background: #1e1e1e; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
   #pencil button { width: 44px; height: 44px; padding: 0; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.35); touch-action: manipulation; }
@@ -280,11 +302,13 @@ export function tablePageHtml(): string {
   #pen[aria-pressed="true"] { background: #6c4fd3; color: #fff; }
   .ink[aria-pressed="true"] { outline: 2px solid #8f73f0; outline-offset: 1px; }
 </style>
+<style id="atlas-style"></style>
 </head>
 <body>
 <canvas width="16" height="9"></canvas>
 <video class="left" muted autoplay playsinline hidden></video>
 <video class="right" muted autoplay playsinline hidden></video>
+<div id="overlays" class="atlas-player-overlays"></div>
 <div id="glass"></div>
 <div id="pencil" hidden>
   <button id="pen" type="button" aria-label="Draw on the map" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
