@@ -12,6 +12,15 @@ import type { PlayerOverlay } from './PlayerSceneOverlay';
 import { PlayerRollScene } from './PlayerRollScene';
 import { rollForPlayers, type PlayerRollSources } from './playerRollSource';
 import type { SettingsService } from './SettingsService';
+import type { DiceDisplay } from '../dice3d/diceDisplay';
+
+/** How a copy of the rolls shown elsewhere differs from the window's own. */
+export interface ShownDiceRolls {
+  /** How rolls are shown whatever the settings say. */
+  display?: DiceDisplay;
+  /** A portrait's address, where the window's own (a resource URL of this app) cannot be loaded. */
+  imageSrc?(imagePath: string): string | null;
+}
 
 /**
  * Shows the DM's dice rolls in the player window while the DM lets players see
@@ -28,7 +37,7 @@ export class PlayerDiceRolls implements PlayerOverlay {
   private readonly scene = new PlayerRollScene();
   private readonly unsubscribeSettings: () => void;
 
-  constructor(private readonly app: App, private readonly settings: SettingsService) {
+  constructor(private readonly app: App, private readonly settings: SettingsService, private readonly shown: ShownDiceRolls = {}) {
     this.isShown = settings.getLocalPlayerViewSettings().showDiceRolls;
     this.unsubscribeSettings = settings.onChange(({ localPlayerView }) => {
       if (localPlayerView.showDiceRolls === this.isShown) return;
@@ -75,6 +84,7 @@ export class PlayerDiceRolls implements PlayerOverlay {
     rollForPlayers(result, origin, this.scene, {
       showNames: this.settings.getLocalPlayerViewSettings().showTokenNameplates,
       imageSrc: (path) => {
+        if (this.shown.imageSrc) return this.shown.imageSrc(path);
         const file = this.app.vault.getAbstractFileByPath(path);
         return file instanceof TFile ? this.app.vault.getResourcePath(file) : null;
       },
@@ -83,7 +93,8 @@ export class PlayerDiceRolls implements PlayerOverlay {
   private render(): void {
     if (!this.root || !this.host) return;
     const { app, host, diceEvents, prepare } = this;
-    this.root.render(this.isShown && diceEvents ? createElement(PlayerDiceToasts, { app, container: host, eventBus: diceEvents, prepare, key: this.sourceKey }) : null);
+    const { display } = this.shown;
+    this.root.render(this.isShown && diceEvents ? createElement(PlayerDiceToasts, { app, container: host, eventBus: diceEvents, prepare, display, key: this.sourceKey }) : null);
   }
 
   private unmount(): void {

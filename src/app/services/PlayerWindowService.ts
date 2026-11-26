@@ -1,7 +1,9 @@
 import { experimentalFeatureOn } from '../experimental/experimentalFeatures';
 import { HostedOverlay } from '../tableStream/hostedOverlay';
-import { overlayStyles, VAULT_IMAGE, type OverlayStyles } from '../tableStream/overlayMirror';
+import { mirroredImageSrc, overlayStyles, type OverlayStyles } from '../tableStream/overlayMirror';
 import { streamInitiativeLayout } from '../tableStream/streamLayout';
+import { OVERLAY_PARTS, type OverlayPart } from '../tableStream/streamProtocol';
+import type { InitiativeLayout } from '../initiative/initiativeLayout';
 import { playerWindowWorldPoint } from './playerWindowPoint';
 import { App } from 'obsidian';
 import { initiativeScaleOf } from './playerInitiativeList';
@@ -97,8 +99,8 @@ export class PlayerWindowService {
   private streamScreen: Screen | null = null;
   /** How far a stream turns the picture on its glass, degrees clockwise. */
   private streamTurn = 0;
-  /** The players' initiative list drawn for a stream's page; none while the table stream is off. */
-  private streamOverlay: HostedOverlay | null = null;
+  /** Where the copies of the players' overlays for a stream's page are drawn, one element per part; made when first asked for and kept, whatever scene is presented. */
+  private streamParts: Record<OverlayPart, HTMLElement> | null = null;
   private readonly mirroredListeners = new Set<(canvas: HTMLCanvasElement) => void>();
   private readonly pencilListeners = new Set<() => void>();
   /** Steps the mirror from the main window while the player window gets no display frames (another virtual desktop). */
@@ -552,15 +554,17 @@ export class PlayerWindowService {
       new PlayerDiceRolls(this.app, this.settingsService),
       new PlayerTurnBanner(this.app, this.settingsService),
     ];
-    this.streamOverlay = null;
     if (experimentalFeatureOn(this.app, 'tableStream')) {
-      const list = new PlayerInitiativePanel(this.app, this.settingsService, {
-        layout: () => streamInitiativeLayout(this.settingsService.getTableStreamLayout()),
-        // The page cannot ask the vault for a file: the mirror puts the image itself in its place
-        portraitSrc: (imagePath) => (imagePath === '' ? null : /^(?:https?:|data:)/.test(imagePath) ? imagePath : VAULT_IMAGE + imagePath),
-      });
-      this.streamOverlay = new HostedOverlay(list, createDiv());
-      this.sceneOverlays.push(this.streamOverlay);
+      // Copies for a stream's page, each drawn into its own part: the board's layout, cards for dice no page can
+      // throw, and images named so that the mirror puts the image itself in their place (the page cannot ask the vault)
+      const layout = (): InitiativeLayout => streamInitiativeLayout(this.settingsService.getTableStreamLayout());
+      const copies: Record<OverlayPart, PlayerOverlay> = {
+        widgets: new PlayerWidgetBar(this.settingsService, layout),
+        initiative: new PlayerInitiativePanel(this.app, this.settingsService, { layout, portraitSrc: mirroredImageSrc }),
+        dice: new PlayerDiceRolls(this.app, this.settingsService, { display: 'card', imageSrc: mirroredImageSrc }),
+      };
+      const parts = this.streamOverlayParts();
+      for (const part of OVERLAY_PARTS) this.sceneOverlays.push(new HostedOverlay(copies[part], parts[part]));
     }
     this.presentScene();
     this.setupPlayerWindow();
@@ -869,9 +873,13 @@ export class PlayerWindowService {
     this.mirror?.markStale();
   }
 
-  /** The players' initiative list as a stream's page shows it, drawn off the window; null while no scene is presented or the stream is off. */
-  public streamOverlayHost(): HTMLElement | null {
-    return this.streamOverlay?.host ?? null;
+  /**
+   * The elements a stream's page shows over the map (the players' widgets, initiative list and dice rolls), drawn off
+   * the window, one element per part. They are the same elements for every scene: each scene's overlays draw into them.
+   */
+  public streamOverlayParts(): Record<OverlayPart, HTMLElement> {
+    this.streamParts ??= { widgets: createDiv(), initiative: createDiv(), dice: createDiv() };
+    return this.streamParts;
   }
 
   /** What dresses the overlays' elements on a stream's page; null while no window is open. */

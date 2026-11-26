@@ -3,7 +3,7 @@ import { HalfEncoders, halvesEncodable } from './halfEncoders';
 import type { StreamHttpModule } from './nodeModules';
 import { OverlayMirror, type OverlayStyles } from './overlayMirror';
 import { streamScreenFor, type TableStreamLayout } from './streamLayout';
-import { encodeStreamFrame, parsePageNote, STREAM_CODEC, STREAM_HALF, type PencilState, type PicturePoint, type StreamNote } from './streamProtocol';
+import { encodeStreamFrame, OVERLAY_PARTS, parsePageNote, STREAM_CODEC, STREAM_HALF, type OverlayPart, type PencilState, type PicturePoint, type StreamNote } from './streamProtocol';
 import { tablePageHtml } from './tablePage';
 import { TableStreamServer, type StreamClient, type StreamClientHandler } from './TableStreamServer';
 
@@ -28,8 +28,8 @@ const WINDOW_RETRY_MS = 1000;
 export interface StreamedWindow {
   /** Has the players' picture drawn for `screen` whatever the window's own size, to be shown turned `turn` degrees; null gives the window its own back. */
   setStreamScreen(screen: Screen | null, turn?: number): void;
-  /** The elements shown over the map on the page (the players' initiative list); null while there are none. */
-  streamOverlayHost(): HTMLElement | null;
+  /** The elements shown over the map on the page, one per part, the same ones whatever scene is presented. */
+  streamOverlayParts(): Record<OverlayPart, HTMLElement>;
   /** What dresses those elements. */
   streamStyles(): OverlayStyles | null;
   readStreamImage(path: string): Promise<ArrayBuffer | null>;
@@ -75,6 +75,9 @@ export class TableStream {
   private readonly server: TableStreamServer;
   private client: StreamClient | null = null;
   private encoders: HalfEncoders | null = null;
+  /** The window the encoders were made in: the player window's, which is another once the GM opened it anew. */
+  private encodersWindow: Window | null = null;
+  private watchTimer: number | undefined;
   /** Whether encoding was looked into for this page: once, since the answer is the computer's. */
   private encoding: 'unknown' | 'asking' | 'yes' | 'no' = 'unknown';
   private stopHearing: (() => void) | null = null;
@@ -82,10 +85,11 @@ export class TableStream {
   private timer: number | undefined;
   private n = 0;
   private needsKey = true;
-  private mirror: OverlayMirror | null = null;
-  /** The elements over the map as the page was last told them, and what it was last told of them altogether. */
-  private overlayHtml = '';
-  private overlayTold = '';
+  private mirrors: OverlayMirror[] = [];
+  /** What the page was last told of the layer the overlays stand in. */
+  private layerTold = '';
+  /** The document whose stylesheet the page was last sent: the player window's, which is another after it was closed and opened. */
+  private styledFor: Document | null = null;
   private readonly sentAt = new Map<number, number>();
   private shown = 0;
   /** The newest frame the page said it showed, and when it said so. */
@@ -121,7 +125,7 @@ export class TableStream {
     if (this.streamed === null) return;
     const { rotation } = this.deps.layout();
     this.streamed.setStreamScreen(streamScreenFor(rotation), rotation);
-    this.tellOverlay();
+    this.tellLayer();
   }
 
   private connected(client: StreamClient): StreamClientHandler {
@@ -153,22 +157,17 @@ export class TableStream {
     this.streamed = streamed;
     const { rotation } = this.deps.layout();
     streamed.setStreamScreen(streamScreenFor(rotation), rotation);
-    const styles = streamed.streamStyles();
-    if (styles) this.tell({ t: 'style', ...styles });
-    const host = streamed.streamOverlayHost();
-    this.overlayTold = '';
-    this.overlayHtml = '';
-    if (host) {
-      this.mirror = new OverlayMirror(host, {
-        readImage: (path) => streamed.readStreamImage(path),
-        changed: (html) => {
-          this.overlayHtml = html;
-          this.tellOverlay();
-        },
-        setTimer: (run, ms) => this.deps.setTimer(run, ms),
-        clearTimer: (timer) => this.deps.clearTimer(timer),
-      });
-    }
+    this.styledFor = null;
+    this.layerTold = '';
+    this.tellLayer();
+    const parts = streamed.streamOverlayParts();
+    // One mirror per part: a timer that counts each second tells its widgets again, never the list or a roll beside it
+    this.mirrors = OVERLAY_PARTS.map((part) => new OverlayMirror(parts[part], {
+      readImage: (path) => streamed.readStreamImage(path),
+      changed: (html) => this.tell({ t: 'overlay', part, html }),
+      setTimer: (run, ms) => this.deps.setTimer(run, ms),
+      clearTimer: (timer) => this.deps.clearTimer(timer),
+    }));
     this.tell({ t: 'status', text: 'The player window is open. Waiting for its first picture.' });
     const stopFrames = streamed.onMirrored((canvas) => this.frame(canvas));
     const stopPencil = streamed.onPencilChange(() => this.tellPencil());
@@ -178,21 +177,49 @@ export class TableStream {
     };
     this.tellPencil();
     streamed.requestStreamFrame();
+    this.watch();
+  }
+
+  /**
+   * Looks now and then whether the player window is still the one streamed. Presenting from a
+   * closed window opens another, whose frames nobody here hears of: the page then takes that one.
+   */
+  private watch(): void {
+    if (this.watchTimer !== undefined) this.deps.clearTimer(this.watchTimer);
+    this.watchTimer = this.deps.setTimer(() => {
+      this.watchTimer = undefined;
+      if (this.client === null || this.streamed === null) return;
+      if (this.deps.window() === this.streamed) return this.watch();
+      this.letGo();
+      this.attach();
+    }, WINDOW_RETRY_MS);
+  }
+
+  /** Lets go of the player window and all that was made for it; the page stays connected. */
+  private letGo(): void {
+    if (this.watchTimer !== undefined) this.deps.clearTimer(this.watchTimer);
+    this.watchTimer = undefined;
+    this.stopHearing?.();
+    this.stopHearing = null;
+    for (const mirror of this.mirrors) mirror.stop();
+    this.mirrors = [];
+    this.streamed?.cancelStreamPointers();
+    this.streamed?.setStreamScreen(null);
+    this.streamed = null;
+    this.closeEncoders();
+    this.startOver();
+  }
+
+  private closeEncoders(): void {
+    this.encoders?.close();
+    this.encoders = null;
+    this.encodersWindow = null;
   }
 
   private release(): void {
     if (this.timer !== undefined) this.deps.clearTimer(this.timer);
     this.timer = undefined;
-    this.stopHearing?.();
-    this.stopHearing = null;
-    this.mirror?.stop();
-    this.mirror = null;
-    this.streamed?.cancelStreamPointers();
-    this.streamed?.setStreamScreen(null);
-    this.streamed = null;
-    this.encoders?.close();
-    this.encoders = null;
-    this.sentAt.clear();
+    this.letGo();
     const client = this.client;
     this.client = null;
     client?.close();
@@ -231,6 +258,7 @@ export class TableStream {
   private frame(canvas: HTMLCanvasElement): void {
     const client = this.client;
     if (client === null) return;
+    this.dressFor(canvas.ownerDocument);
     const encoders = this.encodersFor(canvas);
     if (encoders === null) return;
     const now = this.deps.now();
@@ -256,8 +284,13 @@ export class TableStream {
 
   /** The encoders, made with the first frame, in the window the canvas belongs to; null while this computer's answer is out, or is no. */
   private encodersFor(canvas: HTMLCanvasElement): HalfEncoders | null {
-    if (this.encoders !== null) return this.encoders;
     const win = canvas.ownerDocument.defaultView;
+    // Encoders of a window that is gone take frames and give none back: the picture stood still for good
+    if (this.encoders !== null && win !== this.encodersWindow) {
+      this.closeEncoders();
+      this.startOver();
+    }
+    if (this.encoders !== null) return this.encoders;
     if (win === null || this.encoding === 'asking' || this.encoding === 'no') return null;
     if (this.encoding === 'unknown') {
       this.encoding = 'asking';
@@ -275,6 +308,7 @@ export class TableStream {
     }
     const { VideoEncoder: Encoder, VideoFrame: Frame, OffscreenCanvas: Offscreen } = win as Window & { VideoEncoder?: typeof VideoEncoder; VideoFrame?: typeof VideoFrame; OffscreenCanvas?: typeof OffscreenCanvas };
     if (Encoder === undefined || Frame === undefined || Offscreen === undefined) return null;
+    this.encodersWindow = win;
     this.encoders = new HalfEncoders(
       Object.assign(win, { VideoEncoder: Encoder, VideoFrame: Frame, OffscreenCanvas: Offscreen }),
       (frame) => this.client?.send(encodeStreamFrame(frame)),
@@ -282,8 +316,7 @@ export class TableStream {
         console.error('[Atlas] The table stream could not encode a frame', error);
         this.tell({ t: 'status', text: `Atlas could not encode the picture: ${String(error)}` });
         // Encoders that failed are closed: the next frame makes new ones, which start with a key frame
-        this.encoders?.close();
-        this.encoders = null;
+        this.closeEncoders();
         this.startOver();
       },
     );
@@ -298,13 +331,22 @@ export class TableStream {
     this.sentAt.clear();
   }
 
-  private tellOverlay(): void {
+  private tellLayer(): void {
     if (this.streamed === null) return;
-    const note: StreamNote = { t: 'overlay', html: this.overlayHtml, facing: this.deps.layout().trackerFacing, scale: this.streamed.streamInitiativeScale() };
+    const note: StreamNote = { t: 'layer', facing: this.deps.layout().trackerFacing, scale: this.streamed.streamInitiativeScale() };
     const told = JSON.stringify(note);
-    if (told === this.overlayTold) return;
-    this.overlayTold = told;
+    if (told === this.layerTold) return;
+    this.layerTold = told;
     this.tell(note);
+  }
+
+  /** The page is dressed by the stylesheet of the document the picture comes from, sent once per document. */
+  private dressFor(doc: Document): void {
+    if (doc === this.styledFor) return;
+    const styles = this.streamed?.streamStyles();
+    if (!styles) return;
+    this.styledFor = doc;
+    this.tell({ t: 'style', ...styles });
   }
 
   private tellPencil(): void {

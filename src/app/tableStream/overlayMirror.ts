@@ -1,5 +1,5 @@
 /**
- * What stands over the map for players (their initiative list), as the stream's page shows it:
+ * What stands over the map for players (their widgets, initiative list and dice rolls), as the stream's page shows it:
  * the very elements Atlas draws, sent as HTML with their images inside, and the stylesheet that
  * dresses them. The page is another browser on another device, so nothing in what it is sent may
  * point back into the vault: an image is its pixels, a colour its value.
@@ -7,6 +7,12 @@
 
 /** How an image of the vault is named in the mirrored elements: its path behind this, which only the mirror reads. */
 export const VAULT_IMAGE = 'atlas-vault:';
+/** An image's address as the mirrored elements name it: a vault path behind `VAULT_IMAGE`, an address any browser can load as it is; null for none. */
+export function mirroredImageSrc(imagePath: string): string | null {
+  if (imagePath === '') return null;
+  return /^(?:https?:|data:)/.test(imagePath) ? imagePath : VAULT_IMAGE + imagePath;
+}
+
 /** A portrait is small on the glass: its longer side in pixels as it is sent. */
 const IMAGE_SIDE = 256;
 /** Changes that come together are sent as one. */
@@ -115,6 +121,30 @@ export interface OverlayStyles {
 }
 
 /**
+ * The masks of `rule` and of the rules inside it, spelled `-webkit-mask`; '' where it has none.
+ * This browser writes a mask out as `mask` whichever way the stylesheet spelled it, which a
+ * browser before Chromium 120 (a touch board's) does not read: there a token's ring, cut out by a
+ * mask, was a filled square over its portrait.
+ */
+export function prefixedMasks(rule: CSSRule): string {
+  const style = (rule as Partial<CSSStyleRule>).style;
+  const selector = (rule as Partial<CSSStyleRule>).selectorText;
+  if (style !== undefined && selector !== undefined) {
+    const whole = style.getPropertyValue('mask');
+    // A mask written with a variable has no parts to read: only the whole
+    const parts = whole !== ''
+      ? [`-webkit-mask: ${whole};`]
+      : [...style].filter((name) => name.startsWith('mask-')).map((name) => `-webkit-${name}: ${style.getPropertyValue(name)};`);
+    return parts.length === 0 ? '' : `${selector} { ${parts.join(' ')} }`;
+  }
+  const inner = (rule as Partial<CSSGroupingRule>).cssRules;
+  if (inner === undefined) return '';
+  const within = [...inner].map(prefixedMasks).filter((text) => text !== '');
+  const opening = rule.cssText.indexOf('{');
+  return within.length === 0 || opening < 0 ? '' : `${rule.cssText.slice(0, opening)}{ ${within.join(' ')} }`;
+}
+
+/**
  * The stylesheet of `doc` that holds Atlas' rules (the one that names `marker`), without its
  * fonts, which are megabytes the page's text does without, and the variables that sheet reads,
  * resolved here: the page has no theme of its own to resolve them by.
@@ -129,7 +159,12 @@ export function overlayStyles(doc: Document, marker: string): OverlayStyles {
       continue;
     }
     if (!own.some((rule) => rule.cssText.includes(marker))) continue;
-    for (const rule of own) if (!rule.cssText.startsWith('@font-face')) rules.push(rule.cssText);
+    for (const rule of own) {
+      if (rule.cssText.startsWith('@font-face')) continue;
+      rules.push(rule.cssText);
+      const prefixed = prefixedMasks(rule);
+      if (prefixed !== '') rules.push(prefixed);
+    }
   }
   const css = rules.join('\n');
   const computed = (doc.defaultView ?? window).getComputedStyle(doc.body);

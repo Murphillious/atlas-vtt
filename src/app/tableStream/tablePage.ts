@@ -1,11 +1,13 @@
 import type { DecodedHalf, FramePairs } from './framePairs';
 import { framePairs } from './framePairs';
 import { decodeStreamFrame, type StreamFrame } from './streamProtocol';
+import { showKeepingCards } from './keyedChildren';
 
 /** What the page is given of this module's own code: it runs in a browser that has none of Atlas. */
 interface PageParts {
   framePairs<Half extends DecodedHalf>(show: (n: number, left: Half, right: Half) => void): FramePairs<Half>;
   decodeStreamFrame(message: ArrayBuffer): StreamFrame | null;
+  showKeepingCards(target: Element, fresh: readonly Node[], selector: string): void;
 }
 
 /**
@@ -121,7 +123,7 @@ export function tablePage(parts: PageParts): void {
 
   socket.addEventListener('message', (event: MessageEvent<unknown>) => {
     if (typeof event.data === 'string') {
-      const note = JSON.parse(event.data) as { t?: string; codec?: string; width?: number; height?: number; ms?: number; text?: string; allowed?: boolean; on?: boolean; ink?: string; inks?: string[]; css?: string; variables?: string; bodyClass?: string; html?: string; facing?: number; scale?: number };
+      const note = JSON.parse(event.data) as { t?: string; codec?: string; width?: number; height?: number; ms?: number; text?: string; allowed?: boolean; on?: boolean; ink?: string; inks?: string[]; css?: string; variables?: string; bodyClass?: string; html?: string; part?: string; facing?: number; scale?: number };
       if (note.t === 'config' && note.codec !== undefined && note.width !== undefined && note.height !== undefined) {
         config = { codec: note.codec, codedWidth: note.width, codedHeight: note.height, hardwareAcceleration: 'prefer-hardware', optimizeForLatency: true };
         needsKey = true;
@@ -130,7 +132,8 @@ export function tablePage(parts: PageParts): void {
       } else if (note.t === 'delay' && note.ms !== undefined) delay = note.ms;
       else if (note.t === 'status' && note.text !== undefined) say(note.text);
       else if (note.t === 'style') dress(note.css ?? '', note.variables ?? '', note.bodyClass ?? '');
-      else if (note.t === 'overlay') layOver(note.html ?? '', note.facing ?? 0, note.scale ?? 1);
+      else if (note.t === 'overlay') layOver(note.part ?? '', note.html ?? '');
+      else if (note.t === 'layer') turnLayer(note.facing ?? 0, note.scale ?? 1);
       else if (note.t === 'pencil') drawPencil(note.allowed === true, note.on === true, note.ink ?? '', note.inks ?? []);
       return;
     }
@@ -189,14 +192,27 @@ export function tablePage(parts: PageParts): void {
     document.body.className = `${bodyClass} atlas-player-window atlas-player-window--live`;
     atlasStyle.textContent = `body { ${variables} }\n${css}`;
   }
-  function layOver(html: string, facing: number, scale: number): void {
+  function turnLayer(facing: number, scale: number): void {
     if (!overlays) return;
     // The layer turns to its readers as the player window's turns with a table TV
     document.body.style.setProperty('--atlas-tv-rotation', `${facing}deg`);
     overlays.classList.toggle('atlas-player-overlays--sideways', facing === 90 || facing === 270);
     overlays.style.setProperty('--atlas-player-initiative-scale', String(scale));
+  }
+  function layOver(part: string, html: string): void {
+    const target = overlays?.querySelector(`[data-part="${part.replace(/[^a-z]/g, '')}"]`);
+    if (!overlays || !target) return;
     // Parsed apart from the page, so nothing in it runs: it is elements and their looks
-    overlays.replaceChildren(...new DOMParser().parseFromString(html, 'text/html').body.childNodes);
+    const fresh = [...new DOMParser().parseFromString(html, 'text/html').body.childNodes];
+    // A roll's card that already stands stays the element it is: put anew, it would play its entrance again
+    if (part === 'dice') parts.showKeepingCards(target, fresh, '.atlas-dice-toast');
+    else target.replaceChildren(...fresh);
+    if (part !== 'widgets') return;
+    // Widgets that stand as a column tell the rows of the initiative list the room they take from the edge, as Atlas' own do
+    const column = overlays.querySelector<HTMLElement>('.atlas-widget-bar--column:not(.atlas-widget-bar--leaving) .atlas-widget-container');
+    const scaled = Number(/scale\(([\d.]+)\)/.exec(column?.style.transform ?? '')?.[1] ?? 1);
+    if (column) overlays.style.setProperty('--atlas-player-widgets-room', `${column.offsetWidth * scaled + 20}px`);
+    else overlays.style.removeProperty('--atlas-player-widgets-room');
   }
 
   // The pencil: the GM offers it, players tap it on and off and pick its ink. Atlas holds its state and says how to draw it.
@@ -294,6 +310,10 @@ export function tablePageHtml(): string {
   #status { position: fixed; z-index: 2; top: 8px; left: 8px; padding: 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.6); color: #fff; font: 14px system-ui, sans-serif; }
   #status[hidden], #pencil[hidden], #pencil [hidden] { display: none; }
   #overlays { pointer-events: none; }
+  /* A part is no box of its own: what it holds lies in the layer as Atlas' rules place it */
+  #overlays > [data-part] { display: contents; }
+  /* Nothing over the map takes a finger here, so a card's buttons would do nothing; a bar on its way out is gone at once */
+  #overlays .atlas-dice-toast__close, #overlays .atlas-dice-toast__details-toggle, #overlays .atlas-widget-bar--leaving { display: none; }
   #glass { position: fixed; inset: 0; z-index: 1; touch-action: none; }
   #pencil { position: fixed; z-index: 2; left: 16px; bottom: 16px; display: flex; gap: 8px; padding: 8px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.2); background: #1e1e1e; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
   #pencil button { width: 44px; height: 44px; padding: 0; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.35); touch-action: manipulation; }
@@ -308,7 +328,7 @@ export function tablePageHtml(): string {
 <canvas width="16" height="9"></canvas>
 <video class="left" muted autoplay playsinline hidden></video>
 <video class="right" muted autoplay playsinline hidden></video>
-<div id="overlays" class="atlas-player-overlays"></div>
+<div id="overlays" class="atlas-player-overlays"><div data-part="widgets"></div><div data-part="initiative"></div><div data-part="dice"></div></div>
 <div id="glass"></div>
 <div id="pencil" hidden>
   <button id="pen" type="button" aria-label="Draw on the map" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
@@ -320,7 +340,7 @@ export function tablePageHtml(): string {
 </div>
 <div id="status">Connecting</div>
 <script>
-(${tablePage.toString()})({ framePairs: ${framePairs.toString()}, decodeStreamFrame: ${decodeStreamFrame.toString()} });
+(${tablePage.toString()})({ framePairs: ${framePairs.toString()}, decodeStreamFrame: ${decodeStreamFrame.toString()}, showKeepingCards: ${showKeepingCards.toString()} });
 </script>
 </body>
 </html>`;

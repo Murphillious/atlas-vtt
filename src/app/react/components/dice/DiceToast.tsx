@@ -62,6 +62,8 @@ export function DiceToast({ result, presentation, audience, phase, onDismiss, us
         crit === 'high' && 'atlas-dice-toast--crit-success',
         crit === 'low' && 'atlas-dice-toast--crit-fail',
       )}
+      // Names the card to whoever shows these elements elsewhere: the table stream's page keeps a card it already shows
+      data-roll={result.id}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
     >

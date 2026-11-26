@@ -5,7 +5,7 @@ import { useAtlasUI } from '../../root/AtlasUIContext';
 import { useDiceDisplay, useDiceVolume } from '../../hooks/useDiceDisplay';
 import { diceFontClass, useDiceLook } from '../../hooks/useDiceLook';
 import { cn } from '../../../../utils/cn';
-import { throwStyle } from '../../../dice3d/diceDisplay';
+import { throwStyle, type DiceDisplay } from '../../../dice3d/diceDisplay';
 import { diceSceneToShow } from '../../../dice3d/rollPresentation';
 import { setDiceVolume, warmDiceSounds } from '../../../dice3d/audio/diceSamples';
 import { playDiceReveal } from '../../../audio/diceRevealSound';
@@ -64,6 +64,8 @@ interface DiceRollDisplayProps {
    * leaves that to its `DiceToastObserver`; a display outside a map has none.
    */
   cardSounds?: boolean;
+  /** How rolls are shown here whatever the settings say: `card` where no dice can be thrown (elements shown on another device). */
+  display?: DiceDisplay;
 }
 
 const CARD_VOLUME = 0.7;
@@ -74,10 +76,11 @@ const CARD_VOLUME = 0.7;
  * 3D dice, or as a result card when 3D dice are off or the roll holds dice no
  * real body shows.
  */
-export function DiceRollDisplay({ container, prepare, muted: windowMuted = false, eventBus: suppliedBus, subscribe, cardSounds = false }: DiceRollDisplayProps): React.ReactElement | null {
+export function DiceRollDisplay({ container, prepare, muted: windowMuted = false, eventBus: suppliedBus, subscribe, cardSounds = false, display: fixedDisplay }: DiceRollDisplayProps): React.ReactElement | null {
   const { app, view } = useAtlasUI();
   const eventBus = suppliedBus ?? view?.serviceManager?.getEventBus();
-  const display = useDiceDisplay(app ?? undefined);
+  const chosenDisplay = useDiceDisplay(app ?? undefined);
+  const display = fixedDisplay ?? chosenDisplay;
   const volume = useDiceVolume(app ?? undefined);
   // At volume 0 the dice stay silent; nothing is decoded or scheduled for them. A roll keeps the
   // silence it was thrown with: the stage throws again when its `muted` changes, and the master

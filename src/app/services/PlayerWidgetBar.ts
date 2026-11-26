@@ -7,7 +7,7 @@ import { DEFAULT_TIMER_COLOR, formatTimerTime, isTimerExpired, msUntilNextSecond
 import { CLOCK_VIEW_SIZE, DEFAULT_CLOCK_COLOR, clockFace, clockProgressLabel } from '../utils/clockWidget';
 import { PlayerSceneOverlay, type PlayerSettings } from './PlayerSceneOverlay';
 import type { SettingsService } from './SettingsService';
-import { playersListShape, type PlayersListShape } from '../initiative/initiativeLayout';
+import { playersListShape, type InitiativeLayout, type PlayersListShape } from '../initiative/initiativeLayout';
 import { adoptGhosts, ghostsOf, playTurnMotion, snapshotTurn, widgetMotionMark } from '../initiative/motion/turnMotion';
 import { enterList, exitList, LIST_ARRIVAL_MS, type Outward } from '../initiative/motion/listPresence';
 
@@ -53,12 +53,13 @@ export class PlayerWidgetBar extends PlayerSceneOverlay<WidgetScene> {
   /** Whether the drawing under way shows a scene that is loading, whose changes are no edits and do not move. */
   private loading = false;
 
-  constructor(private readonly settings: SettingsService) {
+  /** `layout` is the players' list the widgets keep clear of, where that is not the window's own (a copy shown elsewhere). */
+  constructor(private readonly settings: SettingsService, layout: () => InitiativeLayout = () => settings.initiativeLayout()) {
     super({ cls: 'atlas-vtt-plugin', attr: { id: 'atlas-player-widgets' } }, settings);
-    this.shape = playersListShape(settings.initiativeLayout());
+    this.shape = playersListShape(layout());
     // The GM's layout is no player setting: the widgets are laid out anew when the players' list changes shape
     this.stopLayout = settings.onChange(() => {
-      const shape = playersListShape(settings.initiativeLayout());
+      const shape = playersListShape(layout());
       if (shape === this.shape) return;
       this.shape = shape;
       this.refresh();
