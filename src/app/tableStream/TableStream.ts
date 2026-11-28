@@ -2,6 +2,7 @@ import type { Screen } from '../types/playerFrame';
 import { HalfEncoders, halvesEncodable } from './halfEncoders';
 import type { StreamHttpModule } from './nodeModules';
 import { OverlayMirror, type OverlayStyles } from './overlayMirror';
+import { encodeShownImage, type BoardImage } from './shownImage';
 import { streamScreenFor, type TableStreamLayout } from './streamLayout';
 import { encodeStreamFrame, OVERLAY_PARTS, parsePageNote, STREAM_CODEC, STREAM_HALF, type OverlayPart, type PencilState, type PicturePoint, type StreamNote } from './streamProtocol';
 import { tablePageHtml } from './tablePage';
@@ -55,6 +56,11 @@ export interface TableStreamDeps {
   readonly port: number;
   /** The open player window, or null while there is none. */
   window(): StreamedWindow | null;
+  /** The image players are shown over the map (Display Image on Player View); null while none is. */
+  image(): Blob | null;
+  onImageChange(listener: () => void): () => void;
+  /** An image as a board is sent it; null for one that cannot be drawn. */
+  boardImage(blob: Blob): Promise<BoardImage | null>;
   /** How the picture lies on the board. */
   layout(): TableStreamLayout;
   now(): number;
@@ -78,6 +84,11 @@ export class TableStream {
   /** The window the encoders were made in: the player window's, which is another once the GM opened it anew. */
   private encodersWindow: Window | null = null;
   private watchTimer: number | undefined;
+  private stopImages: (() => void) | null = null;
+  /** Counts what the page was told of the shown image: an image that took long to draw never follows a later one. */
+  private imageTold = 0;
+  /** Each shown image as the board gets it, drawn once: a page that connects again gets the same. */
+  private readonly boardImages = new WeakMap<Blob, Promise<BoardImage | null>>();
   /** Whether encoding was looked into for this page: once, since the answer is the computer's. */
   private encoding: 'unknown' | 'asking' | 'yes' | 'no' = 'unknown';
   private stopHearing: (() => void) | null = null;
@@ -113,9 +124,12 @@ export class TableStream {
 
   start(): void {
     this.server.start();
+    this.stopImages ??= this.deps.onImageChange(() => this.tellImage());
   }
 
   stop(): void {
+    this.stopImages?.();
+    this.stopImages = null;
     this.server.stop();
     this.release();
   }
@@ -137,6 +151,7 @@ export class TableStream {
     this.startOver();
     this.tell({ t: 'config', codec: STREAM_CODEC, width: STREAM_HALF.width, height: STREAM_HALF.height });
     this.attach();
+    this.tellImage();
     return {
       text: (text) => this.heard(client, text),
       closed: () => {
@@ -333,7 +348,8 @@ export class TableStream {
 
   private tellLayer(): void {
     if (this.streamed === null) return;
-    const note: StreamNote = { t: 'layer', facing: this.deps.layout().trackerFacing, scale: this.streamed.streamInitiativeScale() };
+    const { trackerFacing, rotation } = this.deps.layout();
+    const note: StreamNote = { t: 'layer', facing: trackerFacing, scale: this.streamed.streamInitiativeScale(), turn: rotation };
     const told = JSON.stringify(note);
     if (told === this.layerTold) return;
     this.layerTold = told;
@@ -347,6 +363,25 @@ export class TableStream {
     if (!styles) return;
     this.styledFor = doc;
     this.tell({ t: 'style', ...styles });
+  }
+
+  /** Tells the page the image players are shown, or that none is: the image itself, once, never as video. */
+  private tellImage(): void {
+    const client = this.client;
+    if (client === null) return;
+    const told = ++this.imageTold;
+    const blob = this.deps.image();
+    if (blob === null) return this.tell({ t: 'image', shown: false });
+    let drawn = this.boardImages.get(blob);
+    if (drawn === undefined) {
+      drawn = this.deps.boardImage(blob).catch(() => null);
+      this.boardImages.set(blob, drawn);
+    }
+    void drawn.then((image) => {
+      if (this.client !== client || told !== this.imageTold) return;
+      if (image === null) this.tell({ t: 'image', shown: false });
+      else client.send(encodeShownImage(image));
+    });
   }
 
   private tellPencil(): void {

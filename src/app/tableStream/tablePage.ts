@@ -2,12 +2,14 @@ import type { DecodedHalf, FramePairs } from './framePairs';
 import { framePairs } from './framePairs';
 import { decodeStreamFrame, type StreamFrame } from './streamProtocol';
 import { showKeepingCards } from './keyedChildren';
+import { decodeShownImage } from './shownImage';
 
 /** What the page is given of this module's own code: it runs in a browser that has none of Atlas. */
 interface PageParts {
   framePairs<Half extends DecodedHalf>(show: (n: number, left: Half, right: Half) => void): FramePairs<Half>;
   decodeStreamFrame(message: ArrayBuffer): StreamFrame | null;
   showKeepingCards(target: Element, fresh: readonly Node[], selector: string): void;
+  decodeShownImage(message: ArrayBuffer): { mime: string; bytes: Uint8Array } | null;
 }
 
 /**
@@ -123,7 +125,7 @@ export function tablePage(parts: PageParts): void {
 
   socket.addEventListener('message', (event: MessageEvent<unknown>) => {
     if (typeof event.data === 'string') {
-      const note = JSON.parse(event.data) as { t?: string; codec?: string; width?: number; height?: number; ms?: number; text?: string; allowed?: boolean; on?: boolean; ink?: string; inks?: string[]; css?: string; variables?: string; bodyClass?: string; html?: string; part?: string; facing?: number; scale?: number };
+      const note = JSON.parse(event.data) as { t?: string; codec?: string; width?: number; height?: number; ms?: number; text?: string; allowed?: boolean; on?: boolean; ink?: string; inks?: string[]; css?: string; variables?: string; bodyClass?: string; html?: string; part?: string; facing?: number; scale?: number; turn?: number };
       if (note.t === 'config' && note.codec !== undefined && note.width !== undefined && note.height !== undefined) {
         config = { codec: note.codec, codedWidth: note.width, codedHeight: note.height, hardwareAcceleration: 'prefer-hardware', optimizeForLatency: true };
         needsKey = true;
@@ -133,10 +135,13 @@ export function tablePage(parts: PageParts): void {
       else if (note.t === 'status' && note.text !== undefined) say(note.text);
       else if (note.t === 'style') dress(note.css ?? '', note.variables ?? '', note.bodyClass ?? '');
       else if (note.t === 'overlay') layOver(note.part ?? '', note.html ?? '');
-      else if (note.t === 'layer') turnLayer(note.facing ?? 0, note.scale ?? 1);
+      else if (note.t === 'layer') turnLayer(note.facing ?? 0, note.scale ?? 1, note.turn ?? 0);
+      else if (note.t === 'image') showImage(null);
       else if (note.t === 'pencil') drawPencil(note.allowed === true, note.on === true, note.ink ?? '', note.inks ?? []);
       return;
     }
+    const image = event.data instanceof ArrayBuffer ? parts.decodeShownImage(event.data) : null;
+    if (image !== null) return showImage(image);
     const frame = event.data instanceof ArrayBuffer ? parts.decodeStreamFrame(event.data) : null;
     const [left, right] = decoders;
     if (frame === null || left === undefined || right === undefined) return;
@@ -192,7 +197,10 @@ export function tablePage(parts: PageParts): void {
     document.body.className = `${bodyClass} atlas-player-window atlas-player-window--live`;
     atlasStyle.textContent = `body { ${variables} }\n${css}`;
   }
-  function turnLayer(facing: number, scale: number): void {
+  function turnLayer(facing: number, scale: number, turn: number): void {
+    // An image shown over the map lies as the map does
+    shown?.style.setProperty('--shown-turn', `${turn}deg`);
+    shown?.classList.toggle('sideways', turn === 90 || turn === 270);
     if (!overlays) return;
     // The layer turns to its readers as the player window's turns with a table TV
     document.body.style.setProperty('--atlas-tv-rotation', `${facing}deg`);
@@ -213,6 +221,25 @@ export function tablePage(parts: PageParts): void {
     const scaled = Number(/scale\(([\d.]+)\)/.exec(column?.style.transform ?? '')?.[1] ?? 1);
     if (column) overlays.style.setProperty('--atlas-player-widgets-room', `${column.offsetWidth * scaled + 20}px`);
     else overlays.style.removeProperty('--atlas-player-widgets-room');
+  }
+
+  // An image the GM shows the players: over everything, until the GM closes it. It takes every finger and does nothing with it.
+  const shown = document.querySelector<HTMLElement>('#shown');
+  const shownImage = shown?.querySelector('img') ?? null;
+  let shownUrl = '';
+  function showImage(image: { mime: string; bytes: Uint8Array } | null): void {
+    if (!shown || !shownImage) return;
+    const old = shownUrl;
+    shownUrl = image === null ? '' : URL.createObjectURL(new Blob([image.bytes as Uint8Array<ArrayBuffer>], { type: image.mime }));
+    if (image !== null) {
+      shownImage.src = shownUrl;
+      // Fingers that were down move nothing under the image: Atlas is told they are lost
+      for (const finger of fingers.values()) tell({ t: 'p', k: 'c', id: finger.id, pts: [] });
+      fingers.clear();
+    }
+    shown.classList.toggle('on', image !== null);
+    // The image that leaves fades out as the picture it is; its address is given back once it is gone
+    if (old !== '') window.setTimeout(() => URL.revokeObjectURL(old), 1000);
   }
 
   // The pencil: the GM offers it, players tap it on and off and pick its ink. Atlas holds its state and says how to draw it.
@@ -315,6 +342,11 @@ export function tablePageHtml(): string {
   /* Nothing over the map takes a finger here, so a card's buttons would do nothing; a bar on its way out is gone at once */
   #overlays .atlas-dice-toast__close, #overlays .atlas-dice-toast__details-toggle, #overlays .atlas-widget-bar--leaving { display: none; }
   #glass { position: fixed; inset: 0; z-index: 1; touch-action: none; }
+  /* An image the GM shows: over the map and all that stands on it, turned as the map is */
+  #shown { position: fixed; inset: 0; z-index: 3; touch-action: none; background: rgba(0, 0, 0, 0.88); opacity: 0; visibility: hidden; transition: opacity 0.25s ease-out, visibility 0s 0.25s; }
+  #shown.on { opacity: 1; visibility: visible; transition: opacity 0.25s ease-out; }
+  #shown img { position: absolute; left: 50%; top: 50%; width: 100vw; height: 100vh; object-fit: contain; transform: translate(-50%, -50%) rotate(var(--shown-turn, 0deg)); }
+  #shown.sideways img { width: 100vh; height: 100vw; }
   #pencil { position: fixed; z-index: 2; left: 16px; bottom: 16px; display: flex; gap: 8px; padding: 8px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.2); background: #1e1e1e; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
   #pencil button { width: 44px; height: 44px; padding: 0; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.35); touch-action: manipulation; }
   #pen { display: flex; align-items: center; justify-content: center; background: transparent; color: #bbb; border-color: transparent; }
@@ -330,6 +362,7 @@ export function tablePageHtml(): string {
 <video class="right" muted autoplay playsinline hidden></video>
 <div id="overlays" class="atlas-player-overlays"><div data-part="widgets"></div><div data-part="initiative"></div><div data-part="dice"></div></div>
 <div id="glass"></div>
+<div id="shown"><img alt=""></div>
 <div id="pencil" hidden>
   <button id="pen" type="button" aria-label="Draw on the map" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
   <button class="ink" type="button" aria-label="Ink" hidden></button>
@@ -340,7 +373,7 @@ export function tablePageHtml(): string {
 </div>
 <div id="status">Connecting</div>
 <script>
-(${tablePage.toString()})({ framePairs: ${framePairs.toString()}, decodeStreamFrame: ${decodeStreamFrame.toString()}, showKeepingCards: ${showKeepingCards.toString()} });
+(${tablePage.toString()})({ framePairs: ${framePairs.toString()}, decodeStreamFrame: ${decodeStreamFrame.toString()}, showKeepingCards: ${showKeepingCards.toString()}, decodeShownImage: ${decodeShownImage.toString()} });
 </script>
 </body>
 </html>`;

@@ -39,8 +39,10 @@ export type StreamNote =
   | { readonly t: 'style'; readonly css: string; readonly variables: string; readonly bodyClass: string }
   /** One part of what is shown over the map, as HTML: each part is told on its own, when it changes. */
   | { readonly t: 'overlay'; readonly part: OverlayPart; readonly html: string }
-  /** The layer those parts stand in: `facing` how far it is turned for its readers, `scale` the initiative list's size. */
-  | { readonly t: 'layer'; readonly facing: number; readonly scale: number }
+  /** The layer those parts stand in: `facing` how far it is turned for its readers, `scale` the initiative list's size; `turn` how far the map is turned, which an image shown over it follows. */
+  | { readonly t: 'layer'; readonly facing: number; readonly scale: number; readonly turn: number }
+  /** The image players were shown is shown no more. One that is shown comes as a binary message (`encodeShownImage`). */
+  | { readonly t: 'image'; readonly shown: false }
   /** The players' pencil: whether the GM offers it, whether it is on, its ink and the inks to choose from. */
   | ({ readonly t: 'pencil' } & PencilState);
 

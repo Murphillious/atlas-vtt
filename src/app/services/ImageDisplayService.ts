@@ -51,6 +51,10 @@ export class ImageDisplayService {
   private lastContextMenuTarget: HTMLElement | null = null;
   private contextMenuEventRefs: EventRef[] = [];
   private contextMenuRegistered = false;
+  /** The image players are shown now, as the file it is; null while none is shown. */
+  private shown: Blob | null = null;
+  /** Of the class, not of one service: whoever listens may have come before the service was made. */
+  private static readonly shownListeners = new Set<() => void>();
 
   constructor(app: App) {
     this.app = app;
@@ -345,6 +349,7 @@ export class ImageDisplayService {
 
       // Create or update the image display
       this.createImageDisplay(playerWindow, imageUrl, file.name);
+      this.setShown(blob);
       
     } catch (error) {
       console.error('[ImageDisplayService] Error displaying image:', error);
@@ -391,7 +396,25 @@ export class ImageDisplayService {
     const display = this.detachImageDisplay();
     if (!display) return;
     if (!options?.quiet) showNotice(t('image.closed'));
+    this.setShown(null);
     void this.leave(display);
+  }
+
+  /** The image players are shown now, for whoever shows it elsewhere (the table stream's page); null while none is. */
+  public shownImage(): Blob | null {
+    return this.shown;
+  }
+
+  /** Hears whenever another image is shown, or none any more. */
+  public static onShownImageChange(listener: () => void): () => void {
+    ImageDisplayService.shownListeners.add(listener);
+    return () => void ImageDisplayService.shownListeners.delete(listener);
+  }
+
+  private setShown(blob: Blob | null): void {
+    if (blob === this.shown) return;
+    this.shown = blob;
+    for (const listener of [...ImageDisplayService.shownListeners]) listener();
   }
   
   /**
@@ -491,6 +514,7 @@ export class ImageDisplayService {
   /** Removes every overlay at once, including ones still fading out. */
   private disposeImageDisplay(): void {
     const display = this.detachImageDisplay();
+    this.setShown(null);
     if (display) this.removeImageDisplay(display);
     for (const leaving of this.leavingDisplays) this.removeImageDisplay(leaving);
     this.leavingDisplays.clear();

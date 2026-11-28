@@ -1,9 +1,11 @@
 import type { Plugin } from 'obsidian';
 import { experimentalFeatureOn } from '../experimental/experimentalFeatures';
 import { t } from '../i18n';
+import { ImageDisplayService } from '../services/ImageDisplayService';
 import { PlayerWindowService } from '../services/PlayerWindowService';
 import type { SettingsService } from '../services/SettingsService';
 import { sha1Base64Of, streamHttpOf } from '../tableStream/nodeModules';
+import { boardImage } from '../tableStream/shownImage';
 import { TABLE_STREAM_PORT } from '../tableStream/streamProtocol';
 import { TableStream } from '../tableStream/TableStream';
 import { showNotice } from '../ui/notice';
@@ -34,6 +36,9 @@ export function registerTableStream(plugin: Plugin, settings: SettingsService): 
         const service = PlayerWindowService.getInstance();
         return service?.isWindowOpen() ? service : null;
       },
+      image: () => ImageDisplayService.getInstance()?.shownImage() ?? null,
+      onImageChange: (listener) => ImageDisplayService.onShownImageChange(listener),
+      boardImage,
       layout: () => settings.getTableStreamLayout(),
       now: () => performance.now(),
       setTimer: (run, ms) => window.setTimeout(run, ms),
