@@ -393,6 +393,7 @@ export function frameSourceOf(view: AtlasView): PlayerFrameSource | null {
     addDemandRegion: (region) => renderer.addMapDemandRegion(region),
     ...(isTableStore(tableStore) ? { tableStore } : {}),
     playerTokenAt: (worldX, worldY) => renderer.playerTokenAt(worldX, worldY),
+    playerPinAt: (worldX, worldY, reach) => renderer.playerPinAt(worldX, worldY, reach),
     showTableDrags: (starts) => renderer.showTableDrags(starts),
     showTableStrokes: (strokes) => renderer.showTableStrokes(strokes),
     getMapSize: () => renderer.mapSize(),

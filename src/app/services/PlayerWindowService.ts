@@ -40,6 +40,7 @@ import { isDesktopApp } from '../platform/desktopOnly';
 import { PlayerWindowPencil } from './PlayerWindowPencil';
 import type { PencilState, PicturePoint } from '../tableStream/streamProtocol';
 import { PlayerWindowTouch } from './PlayerWindowTouch';
+import type { TappedPin } from './TablePointers';
 
 /** Scopes the rules in `player-window.scss` to the popout document. */
 const PLAYER_WINDOW_BODY_CLASS = 'atlas-player-window';
@@ -555,13 +556,14 @@ export class PlayerWindowService {
       new PlayerTurnBanner(this.app, this.settingsService),
     ];
     if (experimentalFeatureOn(this.app, 'tableStream')) {
-      // Copies for a stream's page, each drawn into its own part: the board's layout, cards for dice no page can
-      // throw, and images named so that the mirror puts the image itself in their place (the page cannot ask the vault)
+      // Copies for a stream's page, each drawn into its own part: the board's layout, dice thrown here whose picture
+      // at rest the page is sent (`showDiceAtRest`), and images named so that the mirror puts the image itself in
+      // their place (the page cannot ask the vault)
       const layout = (): InitiativeLayout => streamInitiativeLayout(this.settingsService.getTableStreamLayout());
       const copies: Record<OverlayPart, PlayerOverlay> = {
         widgets: new PlayerWidgetBar(this.settingsService, layout),
         initiative: new PlayerInitiativePanel(this.app, this.settingsService, { layout, portraitSrc: mirroredImageSrc }),
-        dice: new PlayerDiceRolls(this.app, this.settingsService, { display: 'card', imageSrc: mirroredImageSrc }),
+        dice: new PlayerDiceRolls(this.app, this.settingsService, { imageSrc: mirroredImageSrc }),
       };
       const parts = this.streamOverlayParts();
       for (const part of OVERLAY_PARTS) this.sceneOverlays.push(new HostedOverlay(copies[part], parts[part]));
@@ -695,6 +697,9 @@ export class PlayerWindowService {
       applyTurn();
       const playerWindow = this.playerWindow;
       playerWindow.addEventListener('resize', applyTurn);
+      // The stream's copy of the rolls throws dice too, and a stage has its size only in a document: it sits in this
+      // window, laid out and out of sight
+      if (this.streamParts) content.createDiv({ cls: 'atlas-stream-dice-seat' }).appendChild(this.streamParts.dice);
       this.sceneOverlays.forEach((overlay) => overlay.mount(overlayLayer));
       this.touch?.destroy();
       this.pencil?.destroy();
@@ -916,17 +921,18 @@ export class PlayerWindowService {
   /**
    * A finger on a stream of the picture: it does what a press on the player window does. Its
    * places are shares of the picture, which is the frame players are shown now; while they see no
-   * live frame a finger takes nothing, and one that held something loses it.
+   * live frame a finger takes nothing, and one that held something loses it. Returns the pin a
+   * finger that let go has tapped.
    */
-  public streamPointer(kind: 'down' | 'move' | 'up' | 'cancel', id: number, places: readonly PicturePoint[]): void {
+  public streamPointer(kind: 'down' | 'move' | 'up' | 'cancel', id: number, places: readonly PicturePoint[]): TappedPin | null {
     const pointers = this.touch?.pointers;
-    if (!pointers) return;
+    if (!pointers) return null;
     const pointer = STREAM_POINTER_BASE + id;
     const source = this.streamSource;
     const frame = source?.store ? this.liveFrameOf(source.store) : null;
     if (kind === 'cancel' || frame === null || !(frame.scale > 0)) {
       pointers.up(pointer, null);
-      return;
+      return null;
     }
     // The stream's glass, in the frame's points; the picture lies on it turned as the stream turns it
     const box = { width: frame.width / frame.resolution, height: frame.height / frame.resolution };
@@ -935,11 +941,12 @@ export class PlayerWindowService {
     const centre = { x: glass.width / 2, y: glass.height / 2 };
     const world = places.flatMap(({ x, y }) => playerWindowWorldPoint({ x: x * glass.width, y: y * glass.height }, centre, box, frame, this.streamTurn) ?? []);
     const last = world[world.length - 1];
-    if (last === undefined) return;
+    if (last === undefined) return null;
     // The stream shows the frame point for point, so one pixel of its glass is one point of the frame
     if (kind === 'down') pointers.down(pointer, last, 1 / frame.scale);
     else if (kind === 'move') pointers.move(pointer, world);
-    else pointers.up(pointer, last);
+    else return pointers.up(pointer, last);
+    return null;
   }
 
   /** The stream ended: its fingers are lost, and what they held goes back. */

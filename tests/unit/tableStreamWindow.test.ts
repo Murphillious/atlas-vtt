@@ -11,9 +11,10 @@ const PORT = 47824;
 afterEach(() => { vi.useRealTimers(); });
 
 /** A player window as the stream uses it, counting who listens for its frames. */
-function fakeWindow(): StreamedWindow & { listeners: number; screens: unknown[] } {
+function fakeWindow(): StreamedWindow & { listeners: number; screens: unknown[]; tapped: { id: string; name: string } | null } {
   const fake = {
     listeners: 0,
+    tapped: null as { id: string; name: string } | null,
     screens: [] as unknown[],
     setStreamScreen: (screen: unknown) => void fake.screens.push(screen),
     streamOverlayParts: () => ({ widgets: createDiv(), initiative: createDiv(), dice: createDiv() }),
@@ -25,7 +26,7 @@ function fakeWindow(): StreamedWindow & { listeners: number; screens: unknown[] 
       return () => void (fake.listeners -= 1);
     },
     requestStreamFrame: () => undefined,
-    streamPointer: () => undefined,
+    streamPointer: (kind: string) => (kind === 'up' ? fake.tapped : null),
     cancelStreamPointers: () => undefined,
     pencilState: () => null,
     onPencilChange: () => () => undefined,
@@ -45,6 +46,9 @@ function show(blob: Blob | null): void {
 }
 
 /** A stream with a page connected to it, taking the player window `open()` names. */
+/** Hands the stream a message as the connected page sent it. */
+let fromPage: (text: string) => void = () => undefined;
+
 function streamTo(open: () => StreamedWindow | null): TableStream {
   sent.length = 0;
   shown.blob = null;
@@ -81,7 +85,10 @@ function streamTo(open: () => StreamedWindow | null): TableStream {
   const socket: StreamSocket = {
     writableLength: 0,
     write: (data) => sent.push(typeof data === 'string' ? data : String.fromCharCode(...data)) > 0,
-    on: () => undefined,
+    on: (event: string, listener: unknown) => {
+      // A short text message as a browser sends it: masked, here with a key of zeros
+      if (event === 'data') fromPage = (text) => (listener as (chunk: Uint8Array) => void)(Uint8Array.from([0x81, 0x80 | text.length, 0, 0, 0, 0, ...new TextEncoder().encode(text)]));
+    },
     setNoDelay: () => undefined,
     destroy: () => undefined,
   };
@@ -123,6 +130,40 @@ describe('the table stream and the player window', () => {
     await vi.advanceTimersByTimeAsync(1500);
     expect(second.listeners).toBe(1);
     stream.stop();
+  });
+});
+
+describe('a pin a finger tapped on the stream\'s page', () => {
+  it('is named to the page where the finger was, by its name alone', async () => {
+    vi.useFakeTimers();
+    const win = fakeWindow();
+    const stream = streamTo(() => win);
+    await vi.advanceTimersByTimeAsync(10);
+    win.tapped = { id: 'inn', name: 'The Cutlass' };
+    fromPage('{"t":"p","k":"d","id":0,"pts":[0.25,0.75]}');
+    expect(sent.filter((text) => text.includes('"t":"pin"'))).toHaveLength(0);
+    fromPage('{"t":"p","k":"u","id":0,"pts":[0.25,0.75]}');
+    const told = sent.filter((text) => text.includes('"t":"pin"'));
+    expect(told).toHaveLength(1);
+    expect(told[0]).toContain('{"t":"pin","id":"inn","name":"The Cutlass","x":0.25,"y":0.75}');
+    // A finger that tapped no pin tells nothing
+    win.tapped = null;
+    fromPage('{"t":"p","k":"u","id":0,"pts":[0.5,0.5]}');
+    expect(sent.filter((text) => text.includes('"t":"pin"'))).toHaveLength(1);
+    stream.stop();
+  });
+
+  it('has its place on the page, where it takes no finger', () => {
+    const html = tablePageHtml();
+    expect(html).toContain('<div id="pin-names">');
+    expect(html).toMatch(/#pin-names \{[^}]*pointer-events: none; \}/);
+  });
+
+  it('lies, like everything on the page, on the glass as the page measures it, never on the browser\'s vw and vh alone', () => {
+    const css = /<style>([\s\S]*?)<\/style>/.exec(tablePageHtml())?.[1] ?? '';
+    // A board's browser in full screen took vh for a tenth more than the screen: every length names the measured size first
+    expect(css.replace(/var\(--page-[wh], 100v[wh]\)/g, '')).not.toMatch(/\d(vw|vh)\b/);
+    expect(tablePageHtml()).toMatch(/setProperty\(['"]--page-h['"]/);
   });
 });
 

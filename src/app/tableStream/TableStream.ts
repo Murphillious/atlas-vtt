@@ -5,6 +5,7 @@ import { OverlayMirror, type OverlayStyles } from './overlayMirror';
 import { encodeShownImage, type BoardImage } from './shownImage';
 import { streamScreenFor, type TableStreamLayout } from './streamLayout';
 import { encodeStreamFrame, OVERLAY_PARTS, parsePageNote, STREAM_CODEC, STREAM_HALF, type OverlayPart, type PencilState, type PicturePoint, type StreamNote } from './streamProtocol';
+import { showDiceAtRest } from './restingDice';
 import { tablePageHtml } from './tablePage';
 import { TableStreamServer, type StreamClient, type StreamClientHandler } from './TableStreamServer';
 
@@ -40,7 +41,7 @@ export interface StreamedWindow {
   /** Has the picture brought onto the canvas again, though nothing in it changed. */
   requestStreamFrame(): void;
   /** A finger on the page's picture, its places as shares of the picture. */
-  streamPointer(kind: 'down' | 'move' | 'up' | 'cancel', id: number, places: readonly PicturePoint[]): void;
+  streamPointer(kind: 'down' | 'move' | 'up' | 'cancel', id: number, places: readonly PicturePoint[]): { readonly id: string; readonly name: string } | null;
   /** The page is gone: its fingers are lost. */
   cancelStreamPointers(): void;
   /** The players' pencil, which the page shows too; null while the window has none. */
@@ -179,6 +180,8 @@ export class TableStream {
     // One mirror per part: a timer that counts each second tells its widgets again, never the list or a roll beside it
     this.mirrors = OVERLAY_PARTS.map((part) => new OverlayMirror(parts[part], {
       readImage: (path) => streamed.readStreamImage(path),
+      // Dice are no elements: a roll thrown as dice is told once they lie, with their picture
+      ...(part === 'dice' && { prepare: showDiceAtRest }),
       changed: (html) => this.tell({ t: 'overlay', part, html }),
       setTimer: (run, ms) => this.deps.setTimer(run, ms),
       clearTimer: (timer) => this.deps.clearTimer(timer),
@@ -251,7 +254,10 @@ export class TableStream {
       this.running = true;
       this.streamed?.requestStreamFrame();
     } else if (note.t === 'pointer') {
-      this.streamed?.streamPointer(note.kind, note.id, note.places);
+      const pin = this.streamed?.streamPointer(note.kind, note.id, note.places) ?? null;
+      const at = note.places[note.places.length - 1];
+      // A tapped pin is named where the finger was: its name alone, never its note
+      if (pin !== null && at !== undefined) this.tell({ t: 'pin', id: pin.id, name: pin.name, x: at.x, y: at.y });
     } else if (note.t === 'pencil') {
       this.streamed?.setPencil(note.on);
     } else if (note.t === 'ink') {

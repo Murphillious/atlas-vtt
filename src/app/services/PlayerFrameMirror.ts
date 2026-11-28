@@ -83,6 +83,8 @@ export interface PlayerFrameSource extends DemandRegions {
   tableStore?: TableStore;
   /** The token players see under a world point in their frame, for a press on the player window; without it a press finds none. */
   playerTokenAt?(worldX: number, worldY: number): string | null;
+  /** The pin players see at a world point in their frame, with its name, within `reach` world pixels; without it a tap finds none. */
+  playerPinAt?(worldX: number, worldY: number, reach: number): { id: string; name: string } | null;
   /** Measures the drags under way on the player window, as the GM's own drag is measured: where each token was taken from, by token id. */
   showTableDrags?(starts: ReadonlyMap<string, { readonly x: number; readonly y: number }>): void;
   /** Shows the lines being drawn on the player window, by pointer, on the GM's map and in the players' frame. */

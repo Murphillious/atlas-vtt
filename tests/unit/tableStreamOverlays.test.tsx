@@ -11,7 +11,7 @@ import type { ViewAtlasState } from '../../src/app/storeFactory';
 import type { DiceRollResult } from '../../src/app/types/diceTypes';
 import type { CounterWidget } from '../../src/app/types/widgetTypes';
 import { HostedOverlay } from '../../src/app/tableStream/hostedOverlay';
-import { showKeepingCards } from '../../src/app/tableStream/keyedChildren';
+import { showInPlace } from '../../src/app/tableStream/keyedChildren';
 import { mirroredImageSrc, OverlayMirror, prefixedMasks, VAULT_IMAGE } from '../../src/app/tableStream/overlayMirror';
 import { tablePageHtml } from '../../src/app/tableStream/tablePage';
 import { createInMemoryApp } from '../mocks/inMemoryVault';
@@ -24,9 +24,9 @@ const card = (id: string, cls = ''): string => `<div class="atlas-dice-toast ${c
 describe('the page keeps a roll\'s card it already shows', () => {
   it('keeps the element, with its new classes, and takes new cards as they come', () => {
     const target = document.body.createDiv();
-    showKeepingCards(target, parsed(`<div class="atlas-dice-rolls">${card('a', 'atlas-dice-toast--entering')}</div>`), '.atlas-dice-toast');
+    showInPlace(target, parsed(`<div class="atlas-dice-rolls">${card('a', 'atlas-dice-toast--entering')}</div>`));
     const first = target.querySelector('[data-roll="a"]');
-    showKeepingCards(target, parsed(`<div class="atlas-dice-rolls">${card('a')}${card('b', 'atlas-dice-toast--entering')}</div>`), '.atlas-dice-toast');
+    showInPlace(target, parsed(`<div class="atlas-dice-rolls">${card('a')}${card('b', 'atlas-dice-toast--entering')}</div>`));
     expect(target.querySelector('[data-roll="a"]')).toBe(first);
     expect(first?.classList.contains('atlas-dice-toast--entering')).toBe(false);
     expect([...target.querySelectorAll('.atlas-dice-toast')].map((each) => each.getAttribute('data-roll'))).toEqual(['a', 'b']);
@@ -34,28 +34,46 @@ describe('the page keeps a roll\'s card it already shows', () => {
 
   it('gives a kept card its new content, and leaves content that is the same alone', () => {
     const target = document.body.createDiv();
-    showKeepingCards(target, parsed(`<div>${card('a')}</div>`), '.atlas-dice-toast');
+    showInPlace(target, parsed(`<div>${card('a')}</div>`));
     const first = target.querySelector('[data-roll="a"]');
     const inner = first?.firstChild;
-    showKeepingCards(target, parsed(`<div>${card('a')}</div>`), '.atlas-dice-toast');
+    showInPlace(target, parsed(`<div>${card('a')}</div>`));
     expect(target.querySelector('[data-roll="a"]')?.firstChild).toBe(inner);
-    showKeepingCards(target, parsed('<div><div class="atlas-dice-toast" data-roll="a"><b>17</b></div></div>'), '.atlas-dice-toast');
+    showInPlace(target, parsed('<div><div class="atlas-dice-toast" data-roll="a"><b>17</b></div></div>'));
     expect(target.querySelector('[data-roll="a"]')).toBe(first);
     expect(first?.innerHTML).toBe('<b>17</b>');
   });
 
+  it('never takes out a card that stays, nor the group they stand in, when another comes or goes', () => {
+    const target = document.body.createDiv();
+    showInPlace(target, parsed(`<div class="atlas-dice-rolls">${card('a')}${card('b')}</div>`));
+    const group = target.firstElementChild;
+    const second = target.querySelector('[data-roll="b"]');
+    const moved: Node[] = [];
+    const watch = new MutationObserver((records) => { for (const record of records) moved.push(...record.removedNodes); });
+    watch.observe(target, { subtree: true, childList: true });
+    showInPlace(target, parsed(`<div class="atlas-dice-rolls">${card('a')}${card('b')}${card('c')}</div>`));
+    showInPlace(target, parsed(`<div class="atlas-dice-rolls">${card('b')}${card('c')}</div>`));
+    const removed = [...moved, ...watch.takeRecords().flatMap((record) => [...record.removedNodes])];
+    watch.disconnect();
+    expect(target.firstElementChild).toBe(group);
+    expect(target.querySelector('[data-roll="b"]')).toBe(second);
+    // Only the card that left was ever taken out: a card taken out and put back plays its animations anew
+    expect(removed.map((node) => (node as Element).getAttribute('data-roll'))).toEqual(['a']);
+  });
+
   it('lets go of a card that is told no more, and of everything when nothing is told', () => {
     const target = document.body.createDiv();
-    showKeepingCards(target, parsed(`<div>${card('a')}${card('b')}</div>`), '.atlas-dice-toast');
-    showKeepingCards(target, parsed(`<div>${card('b')}</div>`), '.atlas-dice-toast');
+    showInPlace(target, parsed(`<div>${card('a')}${card('b')}</div>`));
+    showInPlace(target, parsed(`<div>${card('b')}</div>`));
     expect(target.querySelectorAll('.atlas-dice-toast')).toHaveLength(1);
-    showKeepingCards(target, [], '.atlas-dice-toast');
+    showInPlace(target, []);
     expect(target.childNodes).toHaveLength(0);
   });
 
   it('is written into the page with a place for every part', () => {
     const html = tablePageHtml();
-    expect(html).toContain('function showKeepingCards');
+    expect(html).toContain('function showInPlace');
     for (const part of ['widgets', 'initiative', 'dice']) expect(html).toContain(`data-part="${part}"`);
   });
 });

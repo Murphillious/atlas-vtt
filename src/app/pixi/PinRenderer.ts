@@ -350,6 +350,12 @@ export class PinRenderer {
     ];
   }
 
+  /** The pin a players' frame shows at a world point, with its name, within `reach` world pixels; null where it shows none. */
+  public playerPinAt(worldX: number, worldY: number, reach: number): { id: string; name: string } | null {
+    this.players.refresh();
+    return this.players.at({ x: worldX, y: worldY }, reach);
+  }
+
   /** A picture of the scene (a thumbnail): no pin at all. */
   public pictureLayers(): LayerVisibility[] {
     return [

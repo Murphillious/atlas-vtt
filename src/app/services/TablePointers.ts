@@ -19,9 +19,20 @@ export interface TablePointerInputs {
   clearTimer(timer: number): void;
 }
 
-/** What a pointer holds: a token or a line, from where, and whether it has left that place yet. */
+/** A pin players are shown, as a tap on it names it. */
+export interface TappedPin {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** How far from a pin a fingertip may come down and still mean it, in pixels of the glass. */
+const PIN_REACH = 24;
+
+/** What a pointer holds: a token, a line or a pin it came down on, from where, and whether it has left that place yet. */
 interface Held {
-  readonly kind: 'token' | 'line';
+  readonly kind: 'token' | 'line' | 'pin';
+  /** The pin it came down on (`kind` pin). */
+  readonly pin?: TappedPin;
   readonly source: PlayerFrameSource;
   readonly pressed: Point;
   /** How much of the map one pixel of the glass shows under this pointer, in world pixels. */
@@ -34,7 +45,9 @@ interface Held {
  * What presses on the players' picture do, wherever the picture stands: in the player window or
  * streamed to a board. A pointer that comes down on a token players see takes it, and the token
  * follows it until it lets go (`PlayerWindowDrags`); one that comes down on the bare map draws a
- * line while the pencil is on (`PlayerWindowStrokes`), and does nothing otherwise. Pointers are
+ * line while the pencil is on (`PlayerWindowStrokes`), and does nothing otherwise. One that comes
+ * down on a pin players are shown and lets go in place has tapped it (`up` names the pin), and
+ * draws nothing. Pointers are
  * told by map position, so whoever hears them turns their own glass into the map first. Several
  * pointers act at once, each on its own token or line.
  */
@@ -56,15 +69,18 @@ export class TablePointers {
     this.scene(store, source);
     const tokenId = source.playerTokenAt?.(at.x, at.y) ?? null;
     let kind: Held['kind'];
+    const pin = tokenId === null ? source.playerPinAt?.(at.x, at.y, PIN_REACH * glass) ?? null : null;
     if (tokenId !== null) {
       if (this.drags?.press(pointer, tokenId, at) !== true) return false;
       kind = 'token';
+    } else if (pin !== null) {
+      kind = 'pin';
     } else {
       // The line trails the finger by the same few pixels of glass at any zoom
       if (!this.inputs.drawing() || this.strokes?.press(pointer, at, this.inputs.look(), STEADY_SLACK * glass) !== true) return false;
       kind = 'line';
     }
-    this.held.set(pointer, { kind, source, pressed: at, glass, dragging: false });
+    this.held.set(pointer, { kind, source, pressed: at, glass, dragging: false, ...(pin !== null && { pin }) });
     return true;
   }
 
@@ -74,23 +90,30 @@ export class TablePointers {
     const last = places[places.length - 1];
     if (held === undefined || last === undefined || this.inputs.source() !== held.source) return;
     const onGlass = (point: Point): Point => ({ x: point.x / held.glass, y: point.y / held.glass });
-    held.dragging ||= places.some((place) => movedPast(onGlass(held.pressed), onGlass(place)));
+    // A fingertip on a board rolls as it lifts: on a pin, which nothing drags, it has left only once it is off the pin
+    const slop = held.kind === 'pin' ? PIN_REACH : undefined;
+    held.dragging ||= places.some((place) => movedPast(onGlass(held.pressed), onGlass(place), slop));
     if (!held.dragging) return;
     if (held.kind === 'token') this.drags?.move(pointer, last);
-    else this.strokes?.move(pointer, places);
+    else if (held.kind === 'line') this.strokes?.move(pointer, places);
   }
 
-  /** The pointer let go at `at`; null where it was lost, which puts a token back and leaves no line. */
-  up(pointer: number, at: Point | null): void {
+  /**
+   * The pointer let go at `at`; null where it was lost, which puts a token back and leaves no line.
+   * Returns the pin it tapped: one it came down on and never left.
+   */
+  up(pointer: number, at: Point | null): TappedPin | null {
     const held = this.held.get(pointer);
-    if (held === undefined) return;
+    if (held === undefined) return null;
     this.held.delete(pointer);
     const kept = at !== null && held.dragging && this.inputs.source() === held.source;
+    if (held.kind === 'pin') return at !== null && !held.dragging && this.inputs.source() === held.source ? held.pin ?? null : null;
     if (held.kind === 'token') {
       if (kept) this.drags?.release(pointer, at);
       else this.drags?.cancel(pointer);
     } else if (kept) this.strokes?.release(pointer);
     else this.strokes?.cancel(pointer);
+    return null;
   }
 
   /** Whether `pointer` holds a token or draws a line. */

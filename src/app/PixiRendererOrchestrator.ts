@@ -1092,6 +1092,12 @@ export class PixiRendererOrchestrator { // Renamed class
     return shownRollTokens(this.store.getState(), mapPath, tokens.getTokenSprites(), () => tokens.playerFramePerception(this.lighting?.playerSight()), tokenIds);
   }
 
+  /** The pin a players' frame shows at a world point, with its name, within `reach` world pixels; null where it shows none. */
+  public playerPinAt(worldX: number, worldY: number, reach: number): { id: string; name: string } | null {
+    if (!this.pinRenderer || this._isDestroyed) return null;
+    return this.pinRenderer.playerPinAt(worldX, worldY, reach);
+  }
+
   /** The token a players' frame shows under a world point, by the perception `withPlayerSafeFrame` composes; null where it shows none. */
   public playerTokenAt(worldX: number, worldY: number): string | null {
     const tokens = this.tokenRenderer;

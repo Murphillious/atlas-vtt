@@ -36,6 +36,21 @@ describe('the pins the players\' picture shows', () => {
     expect(layer.view.children.map((child) => child.label)).toEqual(['player-pin-shown']);
   });
 
+  it('finds the pin under a finger, by its name, and never one players are not shown', () => {
+    const { layer } = players({
+      inn: pin('inn', 10, { readable: true, name: 'The Cutlass' }),
+      docks: pin('docks', 200, { readable: true }),
+      gm: pin('gm', 400),
+    });
+    layer.setSight((points) => points.map(() => true));
+    layer.refresh();
+    expect(layer.at({ x: 14, y: 3 }, 5)).toEqual({ id: 'inn', name: 'The Cutlass' });
+    // Named by its note where the GM gave it no name; the nearer of two within reach
+    expect(layer.at({ x: 150, y: 0 }, 200)).toEqual({ id: 'docks', name: 'docks' });
+    expect(layer.at({ x: 400, y: 0 }, 5)).toBeNull();
+    expect(layer.at({ x: 100, y: 0 }, 5)).toBeNull();
+  });
+
   it('shows none until the players\' sight can be read', () => {
     const { layer } = players({ shown: pin('shown', 10, { readable: true }) });
     layer.refresh();

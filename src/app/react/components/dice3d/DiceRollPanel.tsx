@@ -177,6 +177,8 @@ export function DiceRollPanel({ result, presentation, audience, scene, compact: 
         crit === 'high' && 'atlas-dice-roll--crit-success',
         crit === 'low' && 'atlas-dice-roll--crit-fail',
       )}
+      // Names the panel to whoever shows these elements elsewhere, as a result card is named (`DiceToast`)
+      data-roll={result.id}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
     >

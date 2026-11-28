@@ -36,6 +36,8 @@ function table(): Table {
     getMapSize: () => ({ width: 2000, height: 2000 }),
     // Players see both tokens, each within 35 pixels of its centre
     playerTokenAt: (x, y) => Object.values(store.getState().objects.tokens).find((one) => Math.hypot(x - one.x, y - one.y) <= 35)?.id ?? null,
+    // Players are shown one pin, at the ogre's place and another at (1500, 1500): a fingertip's reach around each
+    playerPinAt: (x, y, reach) => [{ id: 'under-ogre', name: 'Cellar', x: 100, y: 100 }, { id: 'inn', name: 'The Cutlass', x: 1500, y: 1500 }].find((one) => Math.hypot(x - one.x, y - one.y) <= reach) ?? null,
   });
   const made: Table = {
     store,
@@ -83,6 +85,28 @@ describe('pointers on the players\' picture', () => {
     t.pointers.up(2, { x: 1100, y: 1050 });
     expect(t.drawings()).toBe(1);
     expect(t.steps()).toBe(2);
+  });
+
+  it('name the pin a finger tapped, and nothing where it slid away, was lost, or a token stood over the pin', () => {
+    const t = table();
+    t.drawing = true;
+    expect(t.pointers.down(1, { x: 1510, y: 1495 }, 1)).toBe(true);
+    expect(t.pointers.up(1, { x: 1510, y: 1495 })).toMatchObject({ id: 'inn', name: 'The Cutlass' });
+    // A tap on a pin draws no line and leaves no undo step
+    expect(t.drawings()).toBe(0);
+    expect(t.steps()).toBe(0);
+
+    t.pointers.down(2, { x: 1500, y: 1500 }, 1);
+    t.pointers.move(2, [{ x: 1700, y: 1700 }]);
+    expect(t.pointers.up(2, { x: 1700, y: 1700 })).toBeNull();
+    expect(t.drawings()).toBe(0);
+
+    t.pointers.down(3, { x: 1500, y: 1500 }, 1);
+    expect(t.pointers.up(3, null)).toBeNull();
+
+    // The token over a pin takes the finger, as it does anywhere
+    t.pointers.down(4, { x: 100, y: 100 }, 1);
+    expect(t.pointers.up(4, { x: 100, y: 100 })).toBeNull();
   });
 
   it('act together: two fingers move two tokens while a third draws', () => {

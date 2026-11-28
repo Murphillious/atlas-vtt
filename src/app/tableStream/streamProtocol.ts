@@ -39,10 +39,12 @@ export type StreamNote =
   | { readonly t: 'style'; readonly css: string; readonly variables: string; readonly bodyClass: string }
   /** One part of what is shown over the map, as HTML: each part is told on its own, when it changes. */
   | { readonly t: 'overlay'; readonly part: OverlayPart; readonly html: string }
-  /** The layer those parts stand in: `facing` how far it is turned for its readers, `scale` the initiative list's size; `turn` how far the map is turned, which an image shown over it follows. */
+  /** The layer those parts stand in: `facing` how far it is turned for its readers, `scale` the initiative list's size; `turn` how far the map is turned, which an image shown over it and the name of a tapped pin follow. */
   | { readonly t: 'layer'; readonly facing: number; readonly scale: number; readonly turn: number }
   /** The image players were shown is shown no more. One that is shown comes as a binary message (`encodeShownImage`). */
   | { readonly t: 'image'; readonly shown: false }
+  /** A finger tapped a pin players are shown: its name, and where on the picture the finger was (shares of its width and height). Nothing else of the pin or its note is told. */
+  | { readonly t: 'pin'; readonly id: string; readonly name: string; readonly x: number; readonly y: number }
   /** The players' pencil: whether the GM offers it, whether it is on, its ink and the inks to choose from. */
   | ({ readonly t: 'pencil' } & PencilState);
 

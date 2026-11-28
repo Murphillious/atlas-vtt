@@ -21,6 +21,8 @@ const SETTLE_MS = 50;
 export interface OverlayMirrorDeps {
   /** A vault image's bytes; null where there is none. */
   readImage(path: string): Promise<ArrayBuffer | null>;
+  /** Makes the copy that is told what the page is to show, where that is not the elements as they are (`showDiceAtRest`). */
+  prepare?(host: HTMLElement, copy: HTMLElement): void;
   /** The elements changed: their HTML, whole. */
   changed(html: string): void;
   setTimer(run: () => void, ms: number): number;
@@ -64,6 +66,7 @@ export class OverlayMirror {
 
   private async tell(): Promise<void> {
     const copy = this.host.cloneNode(true) as HTMLElement;
+    this.deps.prepare?.(this.host, copy);
     const pictures = [...copy.querySelectorAll('img')].filter((image) => image.getAttribute('src')?.startsWith(VAULT_IMAGE) === true);
     await Promise.all(pictures.map(async (image) => {
       const url = await this.dataUrl((image.getAttribute('src') ?? '').slice(VAULT_IMAGE.length));

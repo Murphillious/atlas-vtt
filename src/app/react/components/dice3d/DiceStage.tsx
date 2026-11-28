@@ -81,6 +81,16 @@ export function DiceStage({ scene, crit, onSettled, muted, style, frame, seed, l
   const lastRef = useRef(0);
   const settledRef = useRef(false);
   /**
+   * Counts the pictures of the dice at rest, on the holder (`data-rest`): set when they land, again
+   * when the stage has gone still, and whenever a stage at rest is painted anew. Whoever shows the
+   * dice elsewhere as a still picture (the table stream) reads the canvas only while it is there.
+   */
+  const restRef = useRef(0);
+  const markRest = useCallback((): void => {
+    restRef.current += 1;
+    holderRef.current?.setAttribute('data-rest', String(restRef.current));
+  }, []);
+  /**
    * This throw's wheel: other rolls throw meanwhile, and only its own wheel is
    * this stage's to stop. 0 is no roll's number, so a stage that started none stops none.
    */
@@ -162,13 +172,14 @@ export function DiceStage({ scene, crit, onSettled, muted, style, frame, seed, l
       settledRef.current = true;
       if (!muted) rollEnd(wheelRef.current);
       settledCb.current();
+      markRest();
     }
     if (!allResting) return true;
     const rested = Math.min(...diceRef.current.map((die) => die.anim.restFor));
     if (rested < GLEAM * speed) return true;
     if (drops && rested < (DIM_AFTER + DIM_FOR) * speed) return true;
     return rested < AFTERGLOW * speed && rendererRef.current?.isStill() !== true;
-  }, [muted, speed, drops]);
+  }, [muted, speed, drops, markRest]);
 
   const start = useCallback((): void => {
     const holder = holderRef.current;
@@ -184,9 +195,10 @@ export function DiceStage({ scene, crit, onSettled, muted, style, frame, seed, l
       const more = advance(dt);
       paint();
       frameRef.current = more ? win.requestAnimationFrame(tick) : null;
+      if (!more) markRest();
     };
     frameRef.current = win.requestAnimationFrame(tick);
-  }, [advance, paint]);
+  }, [advance, paint, markRest]);
 
   useImperativeHandle(ref, () => ({
     skip: (): boolean => {
@@ -231,6 +243,7 @@ export function DiceStage({ scene, crit, onSettled, muted, style, frame, seed, l
         }
       }
       paint();
+      if (settledRef.current && frameRef.current === null) markRest();
     };
 
     measure();
@@ -243,7 +256,7 @@ export function DiceStage({ scene, crit, onSettled, muted, style, frame, seed, l
       win.removeEventListener('resize', measure);
       observer?.disconnect();
     };
-  }, [paint, frame]);
+  }, [paint, frame, markRest]);
 
   // The numerals and card stock are images; until they load the die is blank
   // card. The faces repaint themselves when their artwork arrives
@@ -269,10 +282,12 @@ export function DiceStage({ scene, crit, onSettled, muted, style, frame, seed, l
     if (reduced) anims.forEach((anim, i) => restImmediately(anim, targets[i]!));
     else beginThrow(anims, scene.plan, targets, (i) => throwRandom(seed, i), maxWallHits);
     settledRef.current = false;
+    holderRef.current?.removeAttribute('data-rest');
 
     if (reduced) {
       paint();
       settledRef.current = true;
+      markRest();
       // Reduced motion is not a silent roll: the die lies there, and what lies
       // there rattled first.
       if (!muted) rattle();
@@ -284,7 +299,7 @@ export function DiceStage({ scene, crit, onSettled, muted, style, frame, seed, l
     const together = diceRef.current.filter((die) => !die.waits);
     if (!muted) wheelRef.current = rollStart(Math.max(...together.map((die) => die.anim.delay + die.anim.tour.duration)) / speed);
     start();
-  }, [scene, reduced, muted, speed, maxWallHits, seed, start, paint]);
+  }, [scene, reduced, muted, speed, maxWallHits, seed, start, paint, markRest]);
 
   useEffect(() => (): void => {
     const holder = holderRef.current;

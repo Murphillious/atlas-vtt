@@ -8,6 +8,8 @@ import { MAP_LAYER_Z } from './mapLayerOrder';
 import { destroyTree } from './utils/destroyTree';
 import { shownToPlayers } from '../tools/pinSharing';
 import { pinScreenDiameter, type MapSize } from './pinSizing';
+import { pinSize } from '../styles/designTokens';
+import { pinName } from '../tools/pinNames';
 import { PinNameLayer } from './pinNameLayer';
 
 /** Which of `points` the players' picture shows the map at now; null while that cannot be read (nothing is shown then). */
@@ -106,6 +108,24 @@ export class PlayerPins {
     }
     const visible = pinNameBoxes(names, groups, scale, map?.width ?? null);
     for (const [id, name] of names) name.view.visible = visible.has(id);
+  }
+
+  /**
+   * The pin players are shown at `point`, with its name: the nearest whose badge the point lies
+   * on, or within `reach` world pixels of it (a fingertip is wider than a badge on a map seen
+   * whole); null where there is none.
+   */
+  at(point: Point, reach: number): { id: string; name: string } | null {
+    const within = Math.max(reach, pinSize.badgeRadius * this.deps.scale());
+    let found: { id: string; name: string } | null = null;
+    let nearest = within;
+    for (const [id, { pin, group }] of this.drawn) {
+      const distance = Math.hypot(group.position.x - point.x, group.position.y - point.y);
+      if (distance > nearest) continue;
+      nearest = distance;
+      found = { id, name: pinName(pin) };
+    }
+    return found;
   }
 
   /** Forgets every drawn pin: the theme changed, or the pins of another level are shown. */

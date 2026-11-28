@@ -103,6 +103,14 @@ body.atlas-player-window {
     display: none;
   }
 
+  // Where the table stream's copy of the rolls is thrown (`PlayerWindowService`): laid out as the window's own, never seen
+  .atlas-stream-dice-seat {
+    position: fixed;
+    inset: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
   // Rolls stand at the top centre, where the whole table can read them. The window
   // is a drag region; the rolls must still take clicks to skip, expand or dismiss.
   @include player-dice-rolls;
