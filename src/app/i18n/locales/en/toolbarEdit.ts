@@ -17,6 +17,8 @@ export const toolbarEdit = {
   'toolbarEdit.audio.description': 'Place sounds on the map that grow louder as tokens come near.',
   'toolbarEdit.dice.label': 'Dice',
   'toolbarEdit.dice.description': 'Roll any mix of dice and show the result to everyone at the table.',
+  'toolbarEdit.table.label': 'Table board',
+  'toolbarEdit.table.description': 'Open the table stream on a touch board connected by USB.',
   'toolbarEdit.assets.label': 'Asset manager',
   'toolbarEdit.assets.description': 'Find and place your maps, tokens, scenes and encounters.',
   'toolbarEdit.palette.label': 'Command palette',

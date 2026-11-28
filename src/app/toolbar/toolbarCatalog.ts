@@ -1,5 +1,6 @@
 import type { MapHotkeyId } from '../keyboard/mapHotkeys';
 import { AMBIENT_AUDIO_ENABLED } from '../featureFlags';
+import type { ExperimentalFeatureId } from '../experimental/experimentalFeatures';
 import { t } from '../i18n';
 
 /** One control of the main toolbar, as the settings and the toolbar editor know it. */
@@ -9,11 +10,14 @@ export interface ToolbarControlDefinition {
   label: string;
   /** One plain sentence for the editor's card. */
   description: string;
-  hotkey: MapHotkeyId;
+  /** The key that works the control; a control that only starts something outside the map has none. */
+  hotkey?: MapHotkeyId;
   /** Only in the GM's bar; the player view's bar has move, measure and dice. */
   dmOnly: boolean;
   /** Build gate, as `MAP_HOTKEYS` writes it. */
   enabled?: boolean;
+  /** Offered only while this experimental feature is switched on. */
+  experimental?: ExperimentalFeatureId;
   /** Every control can be hidden except the way into the editor. */
   hideable: boolean;
 }
@@ -61,6 +65,10 @@ export const TOOLBAR_CONTROLS = [
     description: t('toolbarEdit.assets.description'),
   },
   {
+    id: 'table', label: t('toolbarEdit.table.label'), dmOnly: true, hideable: true, experimental: 'tableStream',
+    description: t('toolbarEdit.table.description'),
+  },
+  {
     id: 'palette', label: t('toolbarEdit.palette.label'), hotkey: 'palette', dmOnly: true, hideable: false,
     description: t('toolbarEdit.palette.description'),
   },
@@ -72,7 +80,7 @@ export type ToolbarControlId = (typeof TOOLBAR_CONTROLS)[number]['id'];
  * A bar of its own beside the main toolbar that the editor hides and shows as one unit, like a
  * control, but never part of the main bar's order: each keeps its own place.
  */
-export interface SideBarDefinition extends Omit<ToolbarControlDefinition, 'hotkey' | 'dmOnly'> {
+export interface SideBarDefinition extends Omit<ToolbarControlDefinition, 'hotkey' | 'dmOnly' | 'experimental'> {
   /** The key that works the bar while it is hidden; the online play button has none. */
   hotkey?: MapHotkeyId
 }
@@ -150,9 +158,9 @@ export function isHideableToolbarControl(id: string): boolean {
   return UNITS_BY_ID.get(id)?.hideable ?? false;
 }
 
-/** The controls a view offers, gated like its hotkeys (`availableHotkeys`). */
-export function availableToolbarControls(player: boolean): ReadonlySet<ToolbarControlId> {
+/** The controls a view offers, gated like its hotkeys (`availableHotkeys`); `experimentalOn` says which experimental features are switched on. */
+export function availableToolbarControls(player: boolean, experimentalOn: (feature: ExperimentalFeatureId) => boolean = () => false): ReadonlySet<ToolbarControlId> {
   const offered = TOOLBAR_CONTROLS.filter((control: ToolbarControlDefinition) =>
-    control.enabled !== false && !(player && control.dmOnly));
+    control.enabled !== false && !(player && control.dmOnly) && (control.experimental === undefined || experimentalOn(control.experimental)));
   return new Set(offered.map(control => control.id));
 }

@@ -26,5 +26,7 @@ export interface ToolbarContext {
   dice: { open: boolean; toggle: () => void; tool: DiceTool | null; buttonRef: React.RefObject<HTMLDivElement | null> }
   loot: { open: boolean; setOpen: (open: boolean) => void }
   assets: { open: boolean; toggle: () => void }
+  /** Opens the table stream on a board connected by USB. */
+  table: { open: () => void }
   palette: { open: boolean; setOpen: (open: boolean) => void }
 }

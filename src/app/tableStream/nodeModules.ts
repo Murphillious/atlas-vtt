@@ -59,3 +59,35 @@ export function sha1Base64Of(win: Window): ((text: string) => string) | null {
   const crypto = nodeModule<CryptoModule>(win, 'crypto', 'createHash');
   return crypto === null ? null : (text) => crypto.createHash('sha1').update(text).digest('base64');
 }
+
+interface ChildProcessModule {
+  execFile(file: string, args: readonly string[], options: { timeout: number; windowsHide: boolean }, done: (error: unknown, stdout: string, stderr: string) => void): unknown;
+}
+
+/**
+ * Runs a program with its arguments, without a shell, and gives what it said within `timeoutMs`;
+ * null outside the desktop app. One that is not there, fails or takes too long ended badly.
+ */
+export function runProgramOf(win: Window, timeoutMs: number): ((file: string, args: readonly string[]) => Promise<{ ok: boolean; output: string }>) | null {
+  const processes = nodeModule<ChildProcessModule>(win, 'child_process', 'execFile');
+  if (processes === null) return null;
+  return (file, args) => new Promise((resolve) => {
+    try {
+      processes.execFile(file, args, { timeout: timeoutMs, windowsHide: true }, (error, stdout, stderr) => {
+        resolve({ ok: error === null || error === undefined, output: `${stdout}${stderr}` });
+      });
+    } catch {
+      resolve({ ok: false, output: '' });
+    }
+  });
+}
+
+/** The user's home folder, where a program they installed may lie; null outside the desktop app. */
+export function homeFolderOf(win: Window): string | null {
+  const os = nodeModule<{ homedir(): string }>(win, 'os', 'homedir');
+  try {
+    return os?.homedir() ?? null;
+  } catch {
+    return null;
+  }
+}

@@ -32,6 +32,8 @@ import type { Tool } from "./toolbar/toolFaces"
 import type { ToolbarContext, ToolMenu } from "./toolbar/toolbarContext"
 import type { ResponsiveToolbarItem } from "./toolbar/toolbarTypes"
 import { t } from '../../i18n';
+import { useExperimentalFeature } from '../../react/hooks/useExperimentalFeature';
+import { openTableBoard } from '../../tableStream/openTableBoard';
 import { portalHost } from '../../host/portalHost';
 import { shownTool } from "../../measure/heldRuler"
 
@@ -145,6 +147,9 @@ export const MainToolbar = forwardRef<HTMLDivElement, MainToolbarProps>(({ viewI
     if (editing) closeMenus()
   }, [editing, closeMenus])
 
+  const tableStreamOn = useExperimentalFeature('tableStream')
+  const openBoard = useCallback((): void => void openTableBoard(window), [])
+
   const ctx: ToolbarContext = {
     activeTool,
     measureMode,
@@ -162,11 +167,12 @@ export const MainToolbar = forwardRef<HTMLDivElement, MainToolbarProps>(({ viewI
     dice: { open: isDiceTrayOpen, toggle: toggleDiceTray, tool: diceTool, buttonRef: diceButtonRef },
     loot: { open: lootRollerOpen, setOpen: setLootRollerOpen },
     assets: { open: isAssetManagerOpen, toggle: handleAssetManagerToggle },
+    table: { open: openBoard },
     palette: { open: isCommandPaletteOpen, setOpen: setCommandPaletteOpen },
   }
 
   // The player view's bar ignores the GM's layout.
-  const available = availableToolbarControls(!dm)
+  const available = availableToolbarControls(!dm, (feature) => feature === 'tableStream' && tableStreamOn)
   const order = (dm ? layout.order : DEFAULT_TOOLBAR_ORDER).filter((id) => available.has(id))
   const items: ResponsiveToolbarItem[] = order.map((id) => ({ id, ...TOOLBAR_CONTROL_ITEMS[id](ctx) }))
   // The GM's bars beside the toolbar; online play's only while it runs.

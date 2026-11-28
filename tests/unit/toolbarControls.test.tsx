@@ -31,6 +31,7 @@ function context(overrides: Partial<ToolbarContext> = {}): ToolbarContext {
     dice: { open: false, toggle: vi.fn(), tool: null, buttonRef: { current: null } },
     loot: { open: false, setOpen: vi.fn() },
     assets: { open: false, toggle: vi.fn() },
+    table: { open: vi.fn() },
     palette: { open: false, setOpen: vi.fn() },
     ...overrides,
   };

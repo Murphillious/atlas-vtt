@@ -20,6 +20,7 @@ export const toolbar = {
   'toolbar.linkToHex': 'Link to hex',
   'toolbar.constrain': 'Constrain',
   'toolbar.lootRoller': 'Random tables',
+  'toolbar.tableBoard': 'Open on table board (USB)',
   'toolbar.measureOptions': 'Measure Tool Options',
   'toolbar.moveOptions': 'Move Tool Options',
   'toolbar.notePin': 'Note Pin Tool',

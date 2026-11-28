@@ -1,5 +1,5 @@
 import React from "react"
-import { Command, Dices, ImageIcon, Volume2 } from "lucide-react"
+import { Command, Dices, ImageIcon, MonitorUp, Volume2 } from "lucide-react"
 import { CoinIcon } from "../../../react/components/CoinIcon"
 import { DiceDropdownMenu } from "../../../react/components/dice/DiceDropdownMenu"
 import type { ToolbarControlId } from "../../../toolbar/toolbarCatalog"
@@ -52,6 +52,11 @@ export const TOOLBAR_CONTROL_ITEMS = {
   assets: ({ assets, hotkeyLabel }) => buttonItem({
     icon: ImageIcon, label: t('toolbar.assetManager'), shortcut: hotkeyLabel('assets'),
     isActive: assets.open, pinned: false, onClick: assets.toggle,
+  }),
+  // Starts something outside the map and holds no state: never active, never pinned, no key.
+  table: ({ table }) => buttonItem({
+    icon: MonitorUp, label: t('toolbar.tableBoard'), shortcut: '',
+    isActive: false, pinned: false, onClick: table.open,
   }),
   // The way into the toolbar editor: always pinned, so it never moves into "More tools".
   palette: ({ palette, hotkeyLabel }) => buttonItem({

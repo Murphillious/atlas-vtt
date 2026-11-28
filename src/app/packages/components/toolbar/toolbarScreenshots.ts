@@ -18,5 +18,5 @@ import wall from '../../../assets/toolbar/wall.webp'
  * then shows its text alone.
  */
 export const TOOLBAR_SCREENSHOTS = {
-  move, fog, draw, measure, wall, pin, audio: null, dice, loot, assets, palette, undo, help: null, online: null,
+  move, fog, draw, measure, wall, pin, audio: null, dice, loot, assets, table: null, palette, undo, help: null, online: null,
 } satisfies Record<ToolbarUnitId, string | null>

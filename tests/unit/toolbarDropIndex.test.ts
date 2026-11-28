@@ -88,7 +88,7 @@ describe('the slot a drop lands in', () => {
     expect(leftNeighbour(shown, 4)).toBe('measure');
     expect(leftNeighbour(shown, 99)).toBe('palette');
     const layout = withControlAfter(resolveToolbarLayout({}), 'assets', leftNeighbour(shown, 4));
-    expect(layout.order).toEqual(['move', 'fog', 'draw', 'measure', 'assets', 'wall', 'pin', 'audio', 'dice', 'loot', 'palette']);
+    expect(layout.order).toEqual(['move', 'fog', 'draw', 'measure', 'assets', 'wall', 'pin', 'audio', 'dice', 'loot', 'table', 'palette']);
     expect(layout.order.length).toBe(DEFAULT_TOOLBAR_ORDER.length);
   });
 });

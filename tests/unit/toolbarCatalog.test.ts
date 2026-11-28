@@ -23,9 +23,11 @@ describe('toolbar catalog', () => {
     expect(isHideableToolbarControl('future-tool')).toBe(false);
   });
 
-  it('names a map hotkey for every control', () => {
+  it('names a map hotkey for every control but the one that only opens the table board', () => {
     const hotkeys = new Set<string>(MAP_HOTKEYS.map(hotkey => hotkey.id));
-    for (const control of TOOLBAR_CONTROLS) expect(hotkeys.has(control.hotkey)).toBe(true);
+    const keyless = TOOLBAR_CONTROLS.filter((control) => !('hotkey' in control)).map((control) => control.id);
+    expect(keyless).toEqual(['table']);
+    for (const control of TOOLBAR_CONTROLS) if ('hotkey' in control) expect(hotkeys.has(control.hotkey)).toBe(true);
   });
 
   it('offers the player view move, measure and dice', () => {
@@ -36,7 +38,10 @@ describe('toolbar catalog', () => {
     const offered = availableToolbarControls(false);
     expect(offered.has('wall')).toBe(true);
     expect(offered.has('audio')).toBe(AMBIENT_AUDIO_ENABLED);
-    expect([...offered]).toEqual(DEFAULT_TOOLBAR_ORDER.filter(id => AMBIENT_AUDIO_ENABLED || id !== 'audio'));
+    // The table board's button comes with the table stream's experimental switch
+    expect([...offered]).toEqual(DEFAULT_TOOLBAR_ORDER.filter(id => id !== 'table' && (AMBIENT_AUDIO_ENABLED || id !== 'audio')));
+    expect(availableToolbarControls(false, (feature) => feature === 'tableStream').has('table')).toBe(true);
+    expect(availableToolbarControls(true, () => true).has('table')).toBe(false);
   });
 
   it('describes each control in one sentence of at most 90 characters', () => {
@@ -47,7 +52,7 @@ describe('toolbar catalog', () => {
   });
 
   it('keeps the bar order the toolbar had before it could be arranged', () => {
-    expect(DEFAULT_TOOLBAR_ORDER).toEqual(['move', 'fog', 'draw', 'measure', 'wall', 'pin', 'audio', 'dice', 'loot', 'assets', 'palette']);
+    expect(DEFAULT_TOOLBAR_ORDER).toEqual(['move', 'fog', 'draw', 'measure', 'wall', 'pin', 'audio', 'dice', 'loot', 'assets', 'table', 'palette']);
   });
 
   it('has one control for drawing and text: the Text control went into Draw, which kept its id and its place', () => {
