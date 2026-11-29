@@ -46,6 +46,9 @@ interface DocumentDice {
   lent: number;
   /** Whether its stages are being built ahead. */
   warming: boolean;
+  /** Map loads under way in the document (`holdStageWarmUp`), and when the last one let go. */
+  holds: number;
+  heldUntil: number;
   /**
    * Whether its context is lost. The browser blocks WebGL for a page whose
    * contexts keep getting lost, so the stages would stay blank (white on some
@@ -55,11 +58,14 @@ interface DocumentDice {
 }
 
 const documents = new Map<Document, DocumentDice>();
+/** Counts the contexts that came back after they were lost, in any document. */
+let restorations = 0;
+const restoredListeners = new Set<() => void>();
 
 function diceOf(doc: Document): DocumentDice {
   let dice = documents.get(doc);
   if (dice === undefined) {
-    dice = { gpu: undefined, idle: [], lent: 0, warming: false, lost: false };
+    dice = { gpu: undefined, idle: [], lent: 0, warming: false, lost: false, holds: 0, heldUntil: 0 };
     documents.set(doc, dice);
   }
   return dice;
@@ -73,15 +79,20 @@ function gpuOf(doc: Document, dice: DocumentDice): DiceGpu | null {
   canvas.addEventListener('webglcontextlost', (): void => {
     dice.lost = true;
   });
-  canvas.addEventListener('webglcontextrestored', (): void => {
-    dice.lost = false;
-  });
   try {
     dice.gpu = new DiceGpu(canvas);
   } catch {
     // No WebGL (jsdom, a blocked or broken GPU): the math runs, the picture is missing.
     dice.gpu = null;
+    return null;
   }
+  // After the context's own owners, three.js and `DiceGpu`, which make what lived in it anew on
+  // this event: a view told of it may draw at once, between two listeners.
+  canvas.addEventListener('webglcontextrestored', (): void => {
+    dice.lost = false;
+    restorations++;
+    for (const listener of restoredListeners) listener();
+  });
   return dice.gpu;
 }
 
@@ -93,6 +104,28 @@ function gpuOf(doc: Document, dice: DocumentDice): DiceGpu | null {
 export function canShowDice(doc: Document): boolean {
   const dice = diceOf(doc);
   return gpuOf(doc, dice) !== null && !dice.lost;
+}
+
+/** Calls `listener` whenever a document's dice context came back after it was lost; returns the unsubscribe. */
+export function subscribeDiceRestored(listener: () => void): () => void {
+  restoredListeners.add(listener);
+  return (): void => { restoredListeners.delete(listener); };
+}
+
+/** How many dice contexts came back so far, so a view knows when to draw what it could not while one was lost. */
+export function diceRestorations(): number {
+  return restorations;
+}
+
+/**
+ * Whether a stage's frame shows its dice, which lie along its middle row. The
+ * GPU process can die in the middle of a frame, before the page hears that the
+ * context is lost: that frame reads back empty.
+ */
+export function showsDice(canvas: HTMLCanvasElement): boolean {
+  const row = canvas.getContext('2d')?.getImageData(0, Math.floor(canvas.height / 2), canvas.width, 1).data ?? [];
+  for (let i = 3; i < row.length; i += 4) if (row[i]! > 0) return true;
+  return false;
 }
 
 function buildStage(doc: Document, dice: DocumentDice): StageLease {
@@ -107,6 +140,11 @@ export function borrowStage(doc: Document): StageLease {
   const dice = diceOf(doc);
   dice.lent++;
   return dice.idle.pop() ?? buildStage(doc, dice);
+}
+
+/** Whether a stage of `doc` waits for a roll: borrowing one then builds nothing. */
+export function hasIdleStage(doc: Document): boolean {
+  return (documents.get(doc)?.idle.length ?? 0) > 0;
 }
 
 export function returnStage(lease: StageLease): void {
@@ -181,12 +219,32 @@ function warmUp(renderer: DiceRenderer, win: Window): void {
   renderer.reset();
 }
 
+/** How long a stage build waits after a map load let go: the reveal's fade and what follows it have the frames first. */
+const AFTER_LOAD_MS = 2000;
+
+/**
+ * Holds the warm-up of `doc` while a map loads there; the returned function lets go. Building
+ * the document's first stage is a long task (its context, the mirror world, the shaders) that
+ * an idle moment between a load's reads would otherwise put in front of the map.
+ */
+export function holdStageWarmUp(doc: Document): () => void {
+  const dice = diceOf(doc);
+  dice.holds++;
+  let held = true;
+  return (): void => {
+    if (!held) return;
+    held = false;
+    dice.holds--;
+    dice.heldUntil = Date.now() + AFTER_LOAD_MS;
+  };
+}
+
 function warmNext(doc: Document, dice: DocumentDice, count: number): void {
   // The pool was given back meanwhile: nothing is built for it any more.
   if (documents.get(doc) !== dice) return;
   if (dice.idle.length + dice.lent >= count) return;
-  // Dice are on a stage: building now would be the freeze this is here to avoid.
-  if (dice.lent === 0) {
+  // Dice are on a stage, or a map is loading: building now would be the freeze this is here to avoid.
+  if (dice.lent === 0 && dice.holds === 0 && Date.now() >= dice.heldUntil) {
     const stage = buildStage(doc, dice);
     if (stage.renderer && doc.defaultView) warmUp(stage.renderer, doc.defaultView);
     dice.idle.push(stage);

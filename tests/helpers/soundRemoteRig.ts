@@ -1,10 +1,10 @@
 import { vi } from 'vitest';
 import type { Mood } from '@/app/sound/soundTypes';
-import { startMusic } from '@/app/soundDirector/liveEdits';
+import { addLayer, startMusic } from '@/app/soundDirector/liveEdits';
 import { EMPTY_MIX, type SoundMix } from '@/app/soundDirector/soundMix';
 import type { SoundSnapshot } from '@/app/soundDirector/soundSnapshot';
 import { EMPTY_TABLE_SOUND } from '@/app/soundDirector/tableSound';
-import { RemoteSettingsStore } from '@/app/soundRemote/remoteSettings';
+import { RemoteSettingsStore } from '@/app/soundRemote/http/remoteSettings';
 import type { TableSource } from '@/app/soundRemote/remoteTable';
 import { DEFAULT_INITIATIVE_RULES } from '@/app/gameSystems/initiativeRules';
 import type { ViewAtlasState } from '@/app/storeFactory';
@@ -17,6 +17,12 @@ export const remoteMood = (id: string, name = id): Mood => ({ id, name, order: 0
 export const withMusic = (mix: SoundMix = EMPTY_MIX): SoundMix => ({
   ...mix,
   table: startMusic(EMPTY_TABLE_SOUND, [{ key: 'a', frames: 48_000 * 60, gainDb: 0 }], false, -4, 7, 0, 0, 0),
+});
+
+/** Ambience layers at these levels, by key, over what the mix plays. */
+export const withLayers = (levels: Record<string, number>, mix: SoundMix = EMPTY_MIX): SoundMix => ({
+  ...mix,
+  table: Object.entries(levels).reduce((table, [key, db]) => addLayer(table, { key, frames: 48_000 * 30, gainDb: 0 }, db, 0, 0, 0), mix.table),
 });
 
 /** A director as the remote sees it: its intents are spies, its snapshot what a test sets. */
@@ -50,6 +56,7 @@ export function fakeRemoteDirector(mix: SoundMix = EMPTY_MIX) {
       setRepeat: vi.fn(),
       setMusicMuted: vi.fn(),
       setMusicLevel: vi.fn(),
+      setLayerLevels: vi.fn(),
     },
   };
 }
@@ -59,7 +66,7 @@ export function memoryRemoteSettings(): RemoteSettingsStore {
   return new RemoteSettingsStore({ loadLocalStorage: (key: string) => stored.get(key), saveLocalStorage: (key: string, value: unknown) => { stored.set(key, value); } } as never);
 }
 
-/** A table as the remote sees it: one map whose tracker holds `combatants`, and a player window; the actions are spies. */
+/** A table as the remote sees it: one map whose tracker holds `combatants`, a player window and whether an online table runs; the actions are spies. */
 export function fakeTable(options: { combatants?: number; rules?: InitiativeRules; map?: boolean } = {}) {
   const state = {
     mapPath: 'Maps/Cave.atlasmap',
@@ -77,7 +84,6 @@ export function fakeTable(options: { combatants?: number; rules?: InitiativeRule
   const map = {
     state: () => state,
     rules: (): InitiativeRules => options.rules ?? { ...DEFAULT_INITIATIVE_RULES },
-    defeated: vi.fn((): ReadonlySet<string> => new Set(['e1'])),
     roll: vi.fn(),
     presented: vi.fn(() => false),
     present: vi.fn(),
@@ -86,11 +92,17 @@ export function fakeTable(options: { combatants?: number; rules?: InitiativeRule
       { id: 'fire', name: 'Fire bolt', formula: '+2', look: { dice: [{ count: 2, sides: 10, colour: '#ff6600' }], crit: 'natural' } },
     ],
     rollSaved: vi.fn(),
+    rollFormula: vi.fn(),
+    checkRoll: vi.fn(() => null),
   };
-  const window = { open: true, frozen: false, trueScale: false, curtained: false, handout: false, hoveringImage: false };
+  const window = { open: true, opens: true, scene: true, online: false, frozen: false, trueScale: false, curtained: false, handout: false, hoveringImage: false };
   const player = {
     isOpen: () => window.open,
-    isFrozen: () => window.frozen,
+    opens: () => window.opens,
+    open: vi.fn(() => window.scene && (window.open = true)),
+    close: vi.fn(() => { window.open = false; }),
+    isOnline: () => window.online,
+    isPaused: () => window.frozen,
     isTrueScale: () => window.trueScale,
     isCurtained: () => window.curtained,
     handoutShown: () => window.handout,

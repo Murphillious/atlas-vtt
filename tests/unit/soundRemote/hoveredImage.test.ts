@@ -6,7 +6,7 @@ import { HoveredElement } from '@/app/soundRemote/hoveredElement';
 
 vi.mock('@/app/react/root/ContextMenuContext', () => ({ openContextMenuGlobal: vi.fn() }));
 
-const workspace = { iterateAllLeaves: () => undefined, on: () => ({}), offref: vi.fn() } as unknown as Workspace;
+const workspace = { containerEl: document.body, iterateAllLeaves: () => undefined, on: () => ({}), offref: vi.fn() } as unknown as Workspace;
 
 afterEach(() => { document.body.innerHTML = ''; });
 
@@ -20,6 +20,18 @@ describe('the element under the pointer', () => {
     window.dispatchEvent(new Event('blur'));
     expect(hovered.element()).toBe(img);
     document.documentElement.dispatchEvent(new Event('pointerleave'));
+    expect(hovered.element()).toBeNull();
+    hovered.dispose();
+  });
+
+  it('is none once it left the document, as an image of a note closed under a resting pointer does', () => {
+    const hovered = new HoveredElement(workspace);
+    hovered.start();
+    const note = document.body.appendChild(document.createElement('div'));
+    const img = note.appendChild(document.createElement('img'));
+    img.dispatchEvent(new Event('pointerover', { bubbles: true }));
+    expect(hovered.element()).toBe(img);
+    note.remove();
     expect(hovered.element()).toBeNull();
     hovered.dispose();
   });

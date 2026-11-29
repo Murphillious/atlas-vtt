@@ -61,6 +61,9 @@ export class MosaicCanvas {
   /** An animated map's video, above the tesserae inside `turned`, so it is stretched and turned like them. */
   private readonly video: MapVideoSlot;
   private readonly stopRestarts: () => void;
+  // The tessera worker composes the overview the albedo is made of on a canvas the GPU process holds:
+  // a restored context finds that bitmap blank, so the albedo is made anew from a new overview.
+  private readonly contextListener = { contextChange: (): void => this.albedo.reset() };
 
   constructor(private readonly deps: MosaicCanvasDeps) {
     this.layer = new Container({ label: 'map-image', eventMode: 'none', interactiveChildren: false });
@@ -73,6 +76,7 @@ export class MosaicCanvas {
       renderer: deps.renderer,
       requestRender: deps.requestRender,
       ...(deps.textureBudget !== undefined && { budgetBytes: deps.textureBudget }),
+      ...(deps.uploadAtOnce && { uploadAtOnce: deps.uploadAtOnce }),
     });
     this.resident = new ResidentOverviews(this.cache);
     const camera = viewportCamera(deps.viewport, deps.renderer ?? { resolution: 1 });
@@ -82,6 +86,7 @@ export class MosaicCanvas {
     };
     this.albedo = new MapAlbedo(() => this.emit('albedo'));
     this.stopRestarts = deps.service.onRestart(() => this.reopen());
+    deps.renderer?.runners.contextChange.add(this.contextListener);
   }
 
   /** The image in world units, as it is drawn; null before the first load and after `clear`. */
@@ -93,6 +98,11 @@ export class MosaicCanvas {
   /** The image's own size in pixels, whatever its stretch; null before the first load and after `clear`. */
   get imageSize(): { width: number; height: number } | null {
     return this.shown ? { width: this.shown.width, height: this.shown.height } : null;
+  }
+
+  /** Which picture is shown: its pyramid's key, the same for the same picture shown again (a scene switched back to); null without one. */
+  get imageKey(): string | null {
+    return this.shown?.tesserae?.source.key ?? null;
   }
 
   /** The corners of an image that lies turned, or placed in from the origin, in its world rect, which then holds more than the image; null for one that fills it. */
@@ -211,6 +221,7 @@ export class MosaicCanvas {
     if (this.destroyed) return;
     this.destroyed = true;
     this.stopRestarts();
+    this.deps.renderer?.runners.contextChange.remove(this.contextListener);
     this.generation++;
     const previous = this.shown;
     this.shown = null;

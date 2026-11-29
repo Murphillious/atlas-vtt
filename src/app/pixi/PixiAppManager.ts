@@ -4,6 +4,8 @@ import { SmoothDecelerate } from "./SmoothDecelerate";
 import { RenderScheduler } from "./RenderScheduler";
 import { destroyTree } from "./utils/destroyTree";
 import { addRendererSystemsByEntry } from "./utils/rendererSystems";
+import { forgetUniformUploadsWithContext } from "./utils/uniformUploads";
+import { forgetTextureBindingsWithContext } from "./utils/textureBindings";
 import { showNoGraphicsNotice } from './noGraphicsNotice';
 import { refitZoomRange } from './fitMapRect';
 import { MAX_ZOOM, MIN_ZOOM } from "./zoomRange";
@@ -29,6 +31,8 @@ export class PixiAppManager {
     this.height = initialHeight;
     this.canvasEl = createEl('canvas');
     addRendererSystemsByEntry();
+    forgetUniformUploadsWithContext();
+    forgetTextureBindingsWithContext();
     this.app = new Application();
   }
 
@@ -158,6 +162,10 @@ export class PixiAppManager {
       ticker: this.app.ticker,
     });
 
+    // A render group from the start: a pan or zoom then moves one matrix instead of updating and
+    // repacking every token, badge and marker below it. `renderer.render` makes it one for good at
+    // the first scene thumbnail anyway, so before this the camera behaved differently until then.
+    this.viewport.enableRenderGroup();
     this.app.stage.addChild(this.viewport);
     window.requestAnimationFrame(() => {
     });

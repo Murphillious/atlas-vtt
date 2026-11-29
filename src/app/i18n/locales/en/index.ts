@@ -28,6 +28,7 @@ import { armariumFindings } from './armariumFindings';
 import { armariumListing } from './armariumListing';
 import { armariumUpload } from './armariumUpload';
 import { armariumShare } from './armariumShare';
+import { armariumMusic } from './armariumMusic';
 import { account } from './account';
 import { diceLab } from './diceLab';
 import { diceRoll } from './diceRoll';
@@ -48,6 +49,7 @@ import { mapFeature } from './mapFeature';
 import { menu } from './menu';
 import { notice } from './notice';
 import { online } from './online';
+import { gmScreen } from './gmScreen';
 import { palette } from './palette';
 import { picker } from './picker';
 import { settings } from './settings';
@@ -113,6 +115,7 @@ import { validation } from './validation';
 import { issue } from './issue';
 import { changelog } from './changelog';
 import { tour } from './tour';
+import { appearance } from './appearance';
 import { creatureFilter } from './creatureFilter';
 import { encounter } from './encounter';
 import { migration } from './migration';
@@ -176,6 +179,7 @@ export const en = {
   ...menu,
   ...notice,
   ...online,
+  ...gmScreen,
   ...palette,
   ...picker,
   ...settings,
@@ -244,6 +248,7 @@ export const en = {
   ...issue,
   ...changelog,
   ...tour,
+  ...appearance,
   ...creatureFilter,
   ...encounter,
   ...migration,
@@ -260,6 +265,7 @@ export const en = {
   ...armariumListing,
   ...armariumUpload,
   ...armariumShare,
+  ...armariumMusic,
   ...account,
   ...selection,
   ...itemBundle,

@@ -63,6 +63,7 @@ import { migration } from './migration';
 import { names } from './names';
 import { notice } from './notice';
 import { online } from './online';
+import { gmScreen } from './gmScreen';
 import { palette } from './palette';
 import { picker } from './picker';
 import { pin } from './pin';
@@ -100,6 +101,7 @@ import { tokens } from './tokens';
 import { toolbar } from './toolbar';
 import { toolbarEdit } from './toolbarEdit';
 import { tour } from './tour';
+import { appearance } from './appearance';
 import { transfer } from './transfer';
 import { validation } from './validation';
 import { vaultImages } from './vaultImages';
@@ -112,6 +114,7 @@ import { armarium } from './armarium';
 import { armariumFindings } from './armariumFindings';
 import { armariumListing } from './armariumListing';
 import { armariumShare } from './armariumShare';
+import { armariumMusic } from './armariumMusic';
 import { armariumUpload } from './armariumUpload';
 import { assetGrid } from './assetGrid';
 import { deviceFiles } from './deviceFiles';
@@ -198,6 +201,7 @@ export const it = {
   ...names,
   ...notice,
   ...online,
+  ...gmScreen,
   ...palette,
   ...picker,
   ...pin,
@@ -235,6 +239,7 @@ export const it = {
   ...toolbar,
   ...toolbarEdit,
   ...tour,
+  ...appearance,
   ...transfer,
   ...validation,
   ...vaultImages,
@@ -248,6 +253,7 @@ export const it = {
   ...armariumFindings,
   ...armariumListing,
   ...armariumShare,
+  ...armariumMusic,
   ...armariumUpload,
   ...assetGrid,
   ...deviceFiles,

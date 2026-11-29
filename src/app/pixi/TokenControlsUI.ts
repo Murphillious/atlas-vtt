@@ -9,7 +9,9 @@ import { toError } from '../utils/errors';
 import type { TokenGestureEventDetail } from '../types/atlasWindowEvents';
 import { openResourceEditor, type BarAnchor, type ResourceEditor, type ResourceValue } from './tokenValueEditor';
 import { ResourceBarHitArea } from './ResourceBarHitArea';
+import { isDarkTheme } from './utils/canvasBadgeColors';
 import { destroyTree } from './utils/destroyTree';
+import { textureCanvas } from './utils/textureCanvas';
 import { BAR_BUTTON_SIZE, type ResourceSlot } from './token-renderer/resources/ResourceStack';
 import { barButtonSpan, fingerBarReach, stepperLayout, type BarReach, type StepperLayout } from './token-renderer/resources/stepperLayout';
 import { deviceProfile } from '../platform/deviceProfile';
@@ -135,11 +137,9 @@ export class TokenControlsUI {
 
     for (const [iconType, svgTemplate] of Object.entries(this.ICON_SVGS)) {
       const svg = svgTemplate.replace(/currentColor/g, '#ffffff');
-      const canvas = createEl('canvas');
-      canvas.width = svgSize;
-      canvas.height = svgSize;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) continue;
+      const drawn = textureCanvas(svgSize, svgSize);
+      if (!drawn) continue;
+      const { canvas, context: ctx } = drawn;
 
       const img = new Image();
       await new Promise<void>((resolve, reject) => {
@@ -236,7 +236,7 @@ export class TokenControlsUI {
     bg.clear();
     
     // Get theme colors
-    const isDarkMode = document.body.classList.contains('theme-dark');
+    const isDarkMode = isDarkTheme();
     const bgColor = isDarkMode ? 0x2a2a2a : 0xe3e3e3;
     const strokeColor = isDarkMode ? 0xffffff : 0x000000;
     const strokeAlpha = isDarkMode ? 0.4 : 0.3;

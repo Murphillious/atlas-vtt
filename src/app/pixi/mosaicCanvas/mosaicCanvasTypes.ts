@@ -1,4 +1,4 @@
-import type { Ticker } from 'pixi.js';
+import type { SystemRunner, Ticker } from 'pixi.js';
 import type { TFile } from 'obsidian';
 import type { TesseraReader } from './mosaicCanvasTesserae';
 import type { OpenedMap } from './TesseraDecoderClient';
@@ -40,10 +40,12 @@ export interface MosaicCanvasDeps {
   /** Runs the tessera layer's updates and the texture uploads, once per frame. */
   ticker: Ticker;
   /** The renderer that draws the tesserae; null uploads nothing ahead. */
-  renderer: (TesseraUploader & { resolution: number }) | null;
+  renderer: (TesseraUploader & { resolution: number; runners: { contextChange: SystemRunner } }) | null;
   requestRender: () => void;
   /** Read when a tessera appears: true draws it at once instead of fading it in. */
   drawAtOnce?: () => boolean;
+  /** Whether nothing of the canvas is rendered now (a load holds its renders): the tesserae that arrived upload all at once instead of a few a frame. */
+  uploadAtOnce?: () => boolean;
   /** The size of the pictures of the whole map taken (thumbnails), whose tesserae stay loaded. */
   picture?: { width: number; height: number };
   /** Plays animated maps; without it a video map shows its first frame. */

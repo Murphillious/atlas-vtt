@@ -6,12 +6,13 @@ import { OVERLAY_PARTS, type OverlayPart } from '../tableStream/streamProtocol';
 import type { InitiativeLayout } from '../initiative/initiativeLayout';
 import { playerWindowWorldPoint } from './playerWindowPoint';
 import { App } from 'obsidian';
-import { initiativeScaleOf } from './playerInitiativeList';
+import { initiativeScaleOf } from './playerInitiativeView';
 import { turnBannerScaleFor } from '../initiative/banner/turnBannerElement';
 import type { ViewAtlasState } from '../storeFactory';
 import type { StoreApi } from 'zustand';
 import type { SettingsService } from './SettingsService';
 import { playerWindowStore, resetPlayerWindowStore } from '../stores/playerWindowStore';
+import { tableControlsStore } from '../stores/tableControlsStore';
 import './player-window.scss';
 import { PlayerInitiativePanel } from './PlayerInitiativePanel';
 import { PlayerTurnBanner } from './PlayerTurnBanner';
@@ -381,6 +382,8 @@ export class PlayerWindowService {
    */
   public setCurtain(down: boolean): void {
     const win = this.getWindow();
+    // The curtain is the table's: online players are curtained by the same press
+    if (tableControlsStore.getState().curtain !== down) tableControlsStore.setState({ curtain: down });
     if (!win || this.curtained === down) return;
     this.curtained = down;
     playerWindowStore.setState({ curtain: down });
@@ -541,7 +544,9 @@ export class PlayerWindowService {
     this.playerWindow = view.contentEl.win;
     this.streamSource = source;
     this.shownCamera = null;
-    this.curtained = view.getState().curtain === true;
+    // A curtain lowered for online players while the window was closed stays down here, and one a restored window had comes down for them too
+    this.curtained = view.getState().curtain === true || tableControlsStore.getState().curtain;
+    if (this.curtained) tableControlsStore.setState({ curtain: true });
     this.sceneFade.cancel();
     this.pinFrozenCamera();
     this.mirror?.markStale();
@@ -551,7 +556,7 @@ export class PlayerWindowService {
     this.destroySceneOverlays();
     this.sceneOverlays = [
       new PlayerWidgetBar(this.settingsService),
-      new PlayerInitiativePanel(this.app, this.settingsService),
+      new PlayerInitiativePanel(this.app, this.settingsService, () => this.isTrueScale()),
       new PlayerDiceRolls(this.app, this.settingsService),
       new PlayerTurnBanner(this.app, this.settingsService),
     ];
@@ -562,7 +567,7 @@ export class PlayerWindowService {
       const layout = (): InitiativeLayout => streamInitiativeLayout(this.settingsService.getTableStreamLayout());
       const copies: Record<OverlayPart, PlayerOverlay> = {
         widgets: new PlayerWidgetBar(this.settingsService, layout),
-        initiative: new PlayerInitiativePanel(this.app, this.settingsService, { layout, portraitSrc: mirroredImageSrc }),
+        initiative: new PlayerInitiativePanel(this.app, this.settingsService, undefined, { layout, portraitSrc: mirroredImageSrc }),
         dice: new PlayerDiceRolls(this.app, this.settingsService, { imageSrc: mirroredImageSrc }),
       };
       const parts = this.streamOverlayParts();
@@ -634,7 +639,7 @@ export class PlayerWindowService {
     const existing = new Set(
       Array.from(doc.head.querySelectorAll('link[rel="stylesheet"], style')).map(getStyleNodeKey),
     );
-    document.head.querySelectorAll('link[rel="stylesheet"], style').forEach((node) => {
+    this.app.workspace.containerEl.doc.head.querySelectorAll('link[rel="stylesheet"], style').forEach((node) => {
       if (existing.has(getStyleNodeKey(node))) return;
       doc.head.appendChild(doc.importNode(node, true));
     });
@@ -1061,6 +1066,8 @@ export class PlayerWindowService {
     this.shownCamera = null;
     this.glass.showSetup(null);
     resetPlayerWindowStore();
+    // With no online table the curtain and the pause were this window's alone, and close with it
+    if (!tableControlsStore.getState().online) tableControlsStore.setState({ curtain: false, paused: false });
     this.glass.cameraChanged();
     // The window is gone: drop the singleton so the next present binds to the presenting view's store.
     if (PlayerWindowService.instance === this) {

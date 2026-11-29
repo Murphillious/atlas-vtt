@@ -6,6 +6,7 @@ import { armarium } from './armarium';
 import { armariumFindings } from './armariumFindings';
 import { armariumListing } from './armariumListing';
 import { armariumShare } from './armariumShare';
+import { armariumMusic } from './armariumMusic';
 import { armariumUpload } from './armariumUpload';
 import { assetGrid } from './assetGrid';
 import { atlasLinks } from './atlasLinks';
@@ -75,6 +76,7 @@ import { migration } from './migration';
 import { names } from './names';
 import { notice } from './notice';
 import { online } from './online';
+import { gmScreen } from './gmScreen';
 import { openings } from './openings';
 import { palette } from './palette';
 import { picker } from './picker';
@@ -118,6 +120,7 @@ import { tokens } from './tokens';
 import { toolbar } from './toolbar';
 import { toolbarEdit } from './toolbarEdit';
 import { tour } from './tour';
+import { appearance } from './appearance';
 import { transfer } from './transfer';
 import { uvtt } from './uvtt';
 import { uvttFloors } from './uvttFloors';
@@ -140,6 +143,7 @@ export const de: Translation = {
   ...armariumFindings,
   ...armariumListing,
   ...armariumShare,
+  ...armariumMusic,
   ...armariumUpload,
   ...assetGrid,
   ...atlasLinks,
@@ -209,6 +213,7 @@ export const de: Translation = {
   ...names,
   ...notice,
   ...online,
+  ...gmScreen,
   ...openings,
   ...palette,
   ...picker,
@@ -252,6 +257,7 @@ export const de: Translation = {
   ...toolbar,
   ...toolbarEdit,
   ...tour,
+  ...appearance,
   ...transfer,
   ...uvtt,
   ...uvttFloors,

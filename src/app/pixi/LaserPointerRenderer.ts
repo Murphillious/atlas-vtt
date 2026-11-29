@@ -3,7 +3,7 @@ import type { Viewport } from 'pixi-viewport';
 import type { SceneSource } from '../host/sceneSource';
 import type { ViewState } from '../types/viewState';
 import { LASER_FADE_TIME, type LaserPointerSettings } from '../tools/laserPointerSettings';
-import { setCanvasCursor } from './utils/canvasCursor';
+import { clearToolCursor, setToolCursor } from './utils/canvasCursor';
 import { destroyTree } from './utils/destroyTree';
 import { isPrimaryPress } from './utils/pointerButtons';
 import { MAX_TRAIL_SAMPLES, type BeamPoint } from './laser/laserBeamGeometry';
@@ -115,10 +115,10 @@ export class LaserPointerRenderer {
     const wasActive = this.isToolActive;
     this.isToolActive = tool === 'laser-pointer';
     if (this.isToolActive && !wasActive) {
-      setCanvasCursor(this.canvasEl, 'none');
+      setToolCursor(this.canvasEl, 'laser', 'none');
       this.redraw();
     } else if (!this.isToolActive && wasActive) {
-      setCanvasCursor(this.canvasEl, 'auto');
+      if (!this.isQuickMode) clearToolCursor(this.canvasEl, 'laser');
       this.isPointing = false;
       this.redraw();
     }
@@ -154,7 +154,7 @@ export class LaserPointerRenderer {
 
     if (quick) {
       this.isQuickMode = true;
-      setCanvasCursor(this.canvasEl, 'none');
+      setToolCursor(this.canvasEl, 'laser', 'none');
     }
     this.isPointing = true;
     this.trackPointer(world);
@@ -195,37 +195,33 @@ export class LaserPointerRenderer {
   }
 
   private handlePointerUp(e: FederatedPointerEvent): void {
-    const button: number = e.button;
-
-    if (button === 1 && this.isQuickMode) {
-      this.endQuickMode();
-      e.stopPropagation();
-      return;
-    }
-
-    if (button === 0 && this.isToolActive && this.isPointing) {
-      this.isPointing = false;
-      this.redraw();
-      e.stopPropagation();
-    }
+    if (this.endPress()) e.stopPropagation();
   }
 
   private handlePointerUpOutside(): void {
+    this.endPress();
+  }
+
+  /**
+   * Ends the beam a press began, whichever button the release names: a release comes only once the
+   * last button is up, with that button. Returns whether a press was under way.
+   */
+  private endPress(): boolean {
     if (this.isQuickMode) {
       this.endQuickMode();
-      return;
+      return true;
     }
-    if (this.isPointing) {
-      this.isPointing = false;
-      this.redraw();
-    }
+    if (!this.isPointing) return false;
+    this.isPointing = false;
+    this.redraw();
+    return true;
   }
 
   private endQuickMode(): void {
     this.isQuickMode = false;
     this.isPointing = false;
     if (!this.isToolActive) {
-      setCanvasCursor(this.canvasEl, 'auto');
+      clearToolCursor(this.canvasEl, 'laser');
     }
     this.redraw();
   }
@@ -312,6 +308,7 @@ export class LaserPointerRenderer {
     this.viewport.off('pointercancel', this.onPointerUpOutside);
     this.viewport.off('moved', this.onViewportMoved);
     this.canvasEl.removeEventListener('pointerleave', this.onCanvasLeave);
+    clearToolCursor(this.canvasEl, 'laser');
 
     this.trailPoints = [];
     destroyTree(this.container);

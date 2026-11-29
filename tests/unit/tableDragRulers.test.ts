@@ -13,6 +13,7 @@ const center = (col: number, row: number): { x: number; y: number } => ({ x: CEL
 interface FakeView {
   draw: ReturnType<typeof vi.fn>;
   clear: ReturnType<typeof vi.fn>;
+  dissolve: ReturnType<typeof vi.fn>;
   destroy: ReturnType<typeof vi.fn>;
   layers: { visible: boolean }[];
 }
@@ -34,7 +35,7 @@ function table(): Table {
   };
   const settings = { mode: 'metric', unitType: 'feet', unitDistance: 5, diagonalRule: 'equidistant', rangeBands: [] } as unknown as MeasurementSettings;
   const makeRuler = (): DragRuler => {
-    const view: FakeView = { draw: vi.fn(), clear: vi.fn(), destroy: vi.fn(), layers: [{ visible: true }, { visible: true }] };
+    const view: FakeView = { draw: vi.fn(), clear: vi.fn(), dissolve: vi.fn((gone: () => void) => gone()), destroy: vi.fn(), layers: [{ visible: true }, { visible: true }] };
     views.push(view);
     return new DragRuler(view as unknown as DragRulerView, gridSystem as unknown as GridSystem, store, () => settings, () => true, () => true, null, false);
   };

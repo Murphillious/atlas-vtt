@@ -158,6 +158,16 @@ if (typeof Node !== 'undefined' && !('win' in Node.prototype)) {
     win: { configurable: true, get(this: Node) { return this.ownerDocument?.defaultView ?? window; } },
   });
 }
+// Obsidian's cross-window `instanceof` is on every node, a text node too, and an event names its target as a node.
+if (typeof Node !== 'undefined' && !('instanceOf' in Node.prototype)) {
+  Object.defineProperty(Node.prototype, 'instanceOf', { configurable: true, writable: true, value: helpers.instanceOf });
+}
+if (typeof UIEvent !== 'undefined' && !('targetNode' in UIEvent.prototype)) {
+  Object.defineProperty(UIEvent.prototype, 'targetNode', {
+    configurable: true,
+    get(this: UIEvent) { return this.target instanceof Node ? this.target : null; },
+  });
+}
 
 // jsdom implements neither the Web Animations API nor media queries; Electron has both.
 if (typeof Element !== 'undefined' && typeof Element.prototype.animate !== 'function') {
@@ -200,4 +210,17 @@ if (typeof window !== 'undefined' && typeof window.ResizeObserver !== 'function'
 // Obsidian's Chromium has Element.checkVisibility; jsdom lays nothing out, so every element counts as visible.
 if (typeof Element !== 'undefined' && !('checkVisibility' in Element.prototype)) {
   Object.defineProperty(Element.prototype, 'checkVisibility', { value: () => true, configurable: true, writable: true });
+}
+
+// Obsidian's Chromium has constructed stylesheets that shadow roots adopt; jsdom has neither.
+if (typeof CSSStyleSheet !== 'undefined' && typeof CSSStyleSheet.prototype.replaceSync !== 'function') {
+  Object.defineProperty(CSSStyleSheet.prototype, 'replaceSync', { value: () => undefined, configurable: true, writable: true });
+}
+if (typeof ShadowRoot !== 'undefined' && !('adoptedStyleSheets' in ShadowRoot.prototype)) {
+  const adopted = new WeakMap<ShadowRoot, CSSStyleSheet[]>();
+  Object.defineProperty(ShadowRoot.prototype, 'adoptedStyleSheets', {
+    configurable: true,
+    get(this: ShadowRoot): CSSStyleSheet[] { return adopted.get(this) ?? []; },
+    set(this: ShadowRoot, sheets: CSSStyleSheet[]) { adopted.set(this, sheets); },
+  });
 }

@@ -18,6 +18,7 @@ const TABLE_DRAGS_PER_SECOND = 240;
 /** The view store of the scene the player window shows, written as the GM writes it. */
 export interface TableStore extends MoveStore {
   getState(): MoveState & ViewAtlasState;
+  subscribe(listener: (state: MoveState & ViewAtlasState) => void): () => void;
 }
 
 /**

@@ -2,19 +2,23 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { TFile } from 'obsidian';
 import type { LootDraw } from '../../src/app/loot/lootRoller';
+import { imageDisplayChanged } from '../../src/app/services/imageDisplayChanges';
+import { createInMemoryApp } from '../mocks/inMemoryVault';
 import { SettingsService } from '../../src/app/services/SettingsService';
 import { playerWindowStore, resetPlayerWindowStore } from '../../src/app/stores/playerWindowStore';
+import { tableControlsStore } from '../../src/app/stores/tableControlsStore';
 
 const context = vi.hoisted(() => ({
   settings: null as unknown,
-  service: { getWindow: vi.fn<() => Window | null>(), setCurtain: vi.fn(), toggleCameraFreeze: vi.fn(), toggleTableDrawing: vi.fn(), isTrueScale: vi.fn(() => false), destroy: vi.fn() },
-  closeImageDisplay: vi.fn(),
+  service: { getWindow: vi.fn<() => Window | null>(), setCurtain: vi.fn(), toggleTableDrawing: vi.fn(), freezeCamera: vi.fn(), unfreezeCamera: vi.fn(), isFrozen: vi.fn(() => false), isWindowOpen: vi.fn(() => true), isTrueScale: vi.fn(() => false), destroy: vi.fn() },
   fullScreen: { available: false, set: vi.fn(async () => undefined) },
+  openPlayerWindow: vi.fn(async () => undefined),
 }));
 vi.mock('../../src/app/services/PlayerWindowService', () => ({ PlayerWindowService: { getInstance: () => context.service } }));
-vi.mock('../../src/app/services/ImageDisplayService', () => ({ ImageDisplayService: { getInstance: () => ({ closeImageDisplay: context.closeImageDisplay }) } }));
-vi.mock('../../src/app/services/PlayerWindowPresenter', () => ({ presentTab: vi.fn() }));
+vi.mock('../../src/app/services/PlayerWindowPresenter', () => ({ presentTab: vi.fn(), openPlayerWindow: context.openPlayerWindow }));
+vi.mock('../../src/app/platform/desktopOnly', () => ({ isDesktopApp: () => true, desktopOnly: <T,>(...items: T[]): T[] => items }));
 vi.mock('../../src/app/services/playerWindowDisplay', () => ({
   fullScreenAvailable: () => context.fullScreen.available,
   setPlayerWindowFullScreen: context.fullScreen.set,
@@ -27,6 +31,10 @@ vi.mock('../../src/app/keyboard/useMapHotkeys', () => ({ useAtlasSettings: () =>
 
 const { PlayerWindowBar } = await import('../../src/app/packages/components/player-window-bar/PlayerWindowBar');
 const { PlayerLootDisplay } = await import('../../src/app/services/PlayerLootDisplay');
+const { ImageDisplayService } = await import('../../src/app/services/ImageDisplayService');
+const { ImageTakeover } = await import('../../src/app/online/gm/image/imageTakeover');
+
+const ART = 'Art/handout.png';
 
 const ROPE: LootDraw = { id: 'rope', notePath: 'Loot.md', source: [], name: 'Rope', price: '1 sp', description: '', properties: [] };
 const takeBack = (): HTMLElement | null => screen.queryByRole('button', { name: 'Take back the handout' });
@@ -44,6 +52,7 @@ describe('the player window bar', () => {
     act(() => PlayerLootDisplay.get().close());
     cleanup();
     resetPlayerWindowStore();
+    tableControlsStore.setState({ curtain: false, paused: false, playMode: 'table', online: false });
     vi.clearAllMocks();
     context.fullScreen.available = false;
   });
@@ -58,18 +67,19 @@ describe('the player window bar', () => {
     render(<PlayerWindowBar view={null} />);
     fireEvent.click(screen.getByRole('button', { name: 'Hide the map' }));
     expect(context.service.setCurtain).toHaveBeenCalledWith(true);
-    act(() => playerWindowStore.setState({ curtain: true }));
+    expect(tableControlsStore.getState().curtain).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Reveal the map' }));
     expect(context.service.setCurtain).toHaveBeenLastCalledWith(false);
   });
 
   it('pauses the player view and plays it again, with TrueScale off', () => {
     render(<PlayerWindowBar view={null} />);
+    context.service.freezeCamera.mockImplementation(() => context.service.isFrozen.mockReturnValue(true))
     fireEvent.click(screen.getByRole('button', { name: 'Pause the player view' }));
-    expect(context.service.toggleCameraFreeze).toHaveBeenCalledOnce();
+    expect(context.service.freezeCamera).toHaveBeenCalledOnce();
     act(() => playerWindowStore.setState({ isFrozen: true }));
     fireEvent.click(screen.getByRole('button', { name: 'Play: the player view follows you again' }));
-    expect(context.service.toggleCameraFreeze).toHaveBeenCalledTimes(2);
+    expect(context.service.unfreezeCamera).toHaveBeenCalledOnce();
   });
 
   it('keeps the pause button but disables it while TrueScale is on', () => {
@@ -78,19 +88,131 @@ describe('the player window bar', () => {
     const freeze = screen.getByRole('button', { name: 'With TrueScale on, pin the players on the frame on your map' });
     expect(freeze.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(freeze);
-    expect(context.service.toggleCameraFreeze).not.toHaveBeenCalled();
+    expect(context.service.freezeCamera).not.toHaveBeenCalled();
   });
 
-  it('offers taking back an image only while one is shown, as its last button', () => {
+  it('shows the table\'s controls while an online table runs, without the player window', () => {
+    playerWindowStore.setState({ isOpen: false });
+    context.service.isWindowOpen.mockReturnValue(false);
+    act(() => tableControlsStore.setState({ online: true }));
+    render(<PlayerWindowBar view={null} />);
+    expect(screen.queryByRole('button', { name: 'TrueScale' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the map' }));
+    expect(tableControlsStore.getState().curtain).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /Pause the player view/ }));
+    expect(tableControlsStore.getState().paused).toBe(true);
+    expect(context.service.freezeCamera).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /Play: the player view/ }));
+    expect(tableControlsStore.getState().paused).toBe(false);
+  });
+
+  it('opens the player window for a shared screen beside online play, and closes it from the same button once it is open', () => {
+    playerWindowStore.setState({ isOpen: false });
+    act(() => tableControlsStore.setState({ online: true }));
+    render(<PlayerWindowBar view={null} />);
+    fireEvent.click(screen.getByRole('button', { name: /Open player window/ }));
+    expect(context.openPlayerWindow).toHaveBeenCalledOnce();
+    act(() => playerWindowStore.setState({ isOpen: true }));
+    expect(screen.queryByRole('button', { name: /Open player window/ })).toBeNull();
+    expect(screen.getAllByRole('button')[0]).toBe(screen.getByRole('button', { name: 'Close player window' }));
+    expect(screen.getByRole('button', { name: 'TrueScale' })).toBeTruthy();
+  });
+
+  it('says how online players play in what players see, with online play\'s own switches, and drops the window\'s rows while it is closed', () => {
+    playerWindowStore.setState({ isOpen: false });
+    vi.spyOn(context.settings as SettingsService, 'isExperimentalOn').mockReturnValue(true);
+    act(() => tableControlsStore.setState({ online: true }));
+    render(<PlayerWindowBar view={null} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Table settings' }));
+    expect(screen.getByRole('radiogroup', { name: 'Play mode' })).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Show initiative panel' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Close player window' })).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Remote control' }));
+    expect(tableControlsStore.getState().playMode).toBe('remote');
+    act(() => tableControlsStore.setState({ online: false }));
+    expect(screen.queryByRole('button', { name: 'Table settings' })).toBeNull();
+  });
+
+  it('lets the GM set the play mode before a table runs, while online play is switched on', () => {
+    vi.spyOn(context.settings as SettingsService, 'isExperimentalOn').mockReturnValue(true);
+    render(<PlayerWindowBar view={null} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Table settings' }));
+    expect(screen.getByRole('radiogroup', { name: 'Play mode' })).toBeTruthy();
+  });
+
+  it('keeps the play mode out of what players see while online play is switched off', () => {
+    render(<PlayerWindowBar view={null} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Table settings' }));
+    expect(screen.queryByRole('radiogroup', { name: 'Play mode' })).toBeNull();
+  });
+
+  /** Atlas's image display, over a vault that holds the handout. */
+  function imageDisplay(): { service: InstanceType<typeof ImageDisplayService>; file: TFile } {
+    const { app } = createInMemoryApp({ files: { [ART]: 'the handout' } });
+    return { service: new ImageDisplayService(app), file: app.vault.getFileByPath(ART)! };
+  }
+
+  /**
+   * The image an online table shows its players, as online play's table holds it, and what online play
+   * does on every change of its table: it looks at the image display again (`ImageTakeover.sync`).
+   */
+  function onlineTable(service: InstanceType<typeof ImageDisplayService>): { show(): void; takeover: InstanceType<typeof ImageTakeover<TFile>> } {
+    let shown = false;
+    const changed = (): void => takeover.sync();
+    const share = {
+      get isShown(): boolean { return shown; },
+      show: () => Promise.resolve('shown' as const),
+      dismiss: (): boolean => {
+        const was = shown;
+        shown = false;
+        changed();
+        return was;
+      },
+    };
+    const takeover = new ImageTakeover<TFile>(() => service, {
+      share: () => share,
+      readFile: () => Promise.resolve(null),
+      pathOf: (file) => file.path,
+      localWindowOpen: () => false,
+      notice: () => undefined,
+      changed: imageDisplayChanged,
+    });
+    takeover.sync();
+    return { takeover, show: () => ((shown = true), changed()) };
+  }
+
+  it('offers taking back an image the player window shows, as its last button, and takes it back', async () => {
+    const { service, file } = imageDisplay();
+    // The player window, a document of its own; the overlay's entrance and exit, which jsdom does not play
+    context.service.isWindowOpen.mockReturnValue(true);
+    context.service.getWindow.mockReturnValue(Object.assign(new EventTarget(), { document: document.implementation.createHTMLDocument('player') }) as unknown as Window);
+    HTMLElement.prototype.animate = vi.fn(() => ({ finished: Promise.resolve(), playState: 'finished', pause: vi.fn(), play: vi.fn(), cancel: vi.fn(), commitStyles: vi.fn() }) as unknown as Animation);
     render(<PlayerWindowBar view={null} />);
     expect(takeBack()).toBeNull();
-    act(() => playerWindowStore.setState({ imageShown: true }));
+    await act(() => service.displayImageOnPlayerView(file));
     const buttons = screen.getAllByRole('button');
     expect(buttons.at(-1)).toBe(takeBack());
-    fireEvent.click(takeBack()!);
-    expect(context.closeImageDisplay).toHaveBeenCalledWith({ quiet: true });
-    act(() => playerWindowStore.setState({ imageShown: false }));
+    act(() => fireEvent.click(takeBack()!));
+    expect(service.isImageDisplayed()).toBe(false);
     expect(takeBack()).toBeNull();
+    service.destroy();
+  });
+
+  it('offers taking back an image only players at an online table see, without a player window, at once, and drops it once pressed', () => {
+    playerWindowStore.setState({ isOpen: false });
+    context.service.isWindowOpen.mockReturnValue(false);
+    act(() => tableControlsStore.setState({ online: true }));
+    const { service } = imageDisplay();
+    const table = onlineTable(service);
+    render(<PlayerWindowBar view={null} />);
+    expect(takeBack()).toBeNull();
+    act(() => table.show());
+    expect(takeBack()).not.toBeNull();
+    act(() => fireEvent.click(takeBack()!));
+    expect(service.isImageDisplayed()).toBe(false);
+    expect(takeBack()).toBeNull();
+    table.takeover.dispose();
+    service.destroy();
   });
 
   it('offers taking back the loot window while players see it', () => {
@@ -98,28 +220,28 @@ describe('the player window bar', () => {
     act(() => PlayerLootDisplay.get().toggle(ROPE));
     fireEvent.click(takeBack()!);
     expect(PlayerLootDisplay.get().showsInWindow()).toBe(false);
-    expect(context.closeImageDisplay).not.toHaveBeenCalled();
     expect(takeBack()).toBeNull();
   });
 
-  it('switches what players see from its menu and closes the window from its last row', () => {
+  it('switches what players see from its menu, and closes the window from its own button', () => {
     render(<PlayerWindowBar view={null} />);
-    fireEvent.click(screen.getByRole('button', { name: 'What players see' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Table settings' }));
     const settings = context.settings as SettingsService;
     const before = settings.getLocalPlayerViewSettings().showInitiative;
     fireEvent.click(screen.getByRole('switch', { name: 'Show initiative panel' }));
     expect(settings.getLocalPlayerViewSettings().showInitiative).toBe(!before);
 
+    fireEvent.keyDown(document, { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: 'Close player window' }));
     expect(context.service.destroy).toHaveBeenCalledTimes(1);
   });
 
   it('closes its menu on Escape', () => {
     render(<PlayerWindowBar view={null} />);
-    fireEvent.click(screen.getByRole('button', { name: 'What players see' }));
-    expect(screen.getByRole('dialog', { name: 'What players see' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Table settings' }));
+    expect(screen.getByRole('dialog', { name: 'Table settings' })).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: 'What players see' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Table settings' })).toBeNull();
   });
 
   it('offers full screen only where the window can be reached, and asks for a second screen', () => {

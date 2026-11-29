@@ -11,9 +11,9 @@ import { isDiceDisplay, type DiceDisplay } from '../dice3d/diceDisplay';
 import type { ExperimentalFeatureId } from '../experimental/experimentalFeatures';
 import { DEFAULT_DICE_LOOK, isDiceColour, isDiceFont, type DiceLook } from '../dice3d/diceLook';
 import { readToolbarLayout, type StoredToolbarLayout } from '../toolbar/toolbarLayout';
+import type { GmScreenKeys } from './gmScreenKeysSettings';
 import {
   DEFAULT_SETTINGS,
-  isRecord,
   defaultInputMode,
   readStoredSettings,
   storedSettings,
@@ -23,6 +23,7 @@ import {
   type TutorialId,
   TUTORIAL_IDS,
 } from './atlasSettings';
+import { isRecord } from '../utils/guards';
 import {
   loadAnimateMaps, loadGmFogOpacity, loadGraphicsChoice, loadInputMode, loadLightingQuality, loadPickedLightingQuality, loadPlayerView4k,
   loadSelectionBarShown,
@@ -197,6 +198,11 @@ export class SettingsService {
     return this.settings.onboarding.enabled && !this.settings.onboarding.completed[id];
   }
 
+  /** Whether this GM has been through the welcome wizard, which every GM sees once, with tutorials switched on or off. */
+  hasBeenWelcomed(): boolean {
+    return this.settings.onboarding.completed.welcome === true;
+  }
+
   completeTutorial(id: TutorialId): void {
     this.settings.onboarding = { ...this.settings.onboarding, completed: { ...this.settings.onboarding.completed, [id]: true } };
     this.commit();
@@ -226,7 +232,6 @@ export class SettingsService {
     this.commit();
   }
 
-  // Navigation settings
   getNavigationSettings(): NavigationSettings {
     return { ...this.settings.navigation };
   }
@@ -563,6 +568,17 @@ export class SettingsService {
     this.commit();
   }
 
+  /** The GM screen's grids of keys that the GM changed, by kind of device. */
+  getGmScreenKeys(): GmScreenKeys {
+    return this.settings.gmScreenKeys ?? {};
+  }
+
+  setGmScreenKeys(next: GmScreenKeys): void {
+    if (JSON.stringify(next) === JSON.stringify(this.getGmScreenKeys())) return;
+    this.settings.gmScreenKeys = next;
+    this.commit();
+  }
+
   /** Whether the map's bars hide until the pointer comes near them: off unless the file says `true`. */
   isToolbarAutoHide(): boolean {
     return this.settings.toolbarAutoHide === true;
@@ -674,7 +690,6 @@ export class SettingsService {
     this.commit();
   }
 
-  // Get all settings
   getAllSettings(): AtlasSettings {
     return { ...this.settings };
   }

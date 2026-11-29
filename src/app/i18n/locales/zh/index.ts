@@ -75,6 +75,7 @@ import { validation } from './validation';
 import { issue } from './issue';
 import { changelog } from './changelog';
 import { tour } from './tour';
+import { appearance } from './appearance';
 import { creatureFilter } from './creatureFilter';
 import { encounter } from './encounter';
 import { migration } from './migration';
@@ -86,6 +87,7 @@ import { armarium } from './armarium';
 import { armariumFindings } from './armariumFindings';
 import { armariumListing } from './armariumListing';
 import { armariumShare } from './armariumShare';
+import { armariumMusic } from './armariumMusic';
 import { armariumUpload } from './armariumUpload';
 import { campaign } from './campaign';
 import { deviceFiles } from './deviceFiles';
@@ -108,6 +110,7 @@ import { levels } from './levels';
 import { mapFeature } from './mapFeature';
 import { measure } from './measure';
 import { online } from './online';
+import { gmScreen } from './gmScreen';
 import { openings } from './openings';
 import { playerBar } from './playerBar';
 import { quest } from './quest';
@@ -210,6 +213,7 @@ export const zh: Translation = {
   ...issue,
   ...changelog,
   ...tour,
+  ...appearance,
   ...creatureFilter,
   ...encounter,
   ...migration,
@@ -221,6 +225,7 @@ export const zh: Translation = {
   ...armariumFindings,
   ...armariumListing,
   ...armariumShare,
+  ...armariumMusic,
   ...armariumUpload,
   ...campaign,
   ...deviceFiles,
@@ -243,6 +248,7 @@ export const zh: Translation = {
   ...mapFeature,
   ...measure,
   ...online,
+  ...gmScreen,
   ...openings,
   ...playerBar,
   ...quest,

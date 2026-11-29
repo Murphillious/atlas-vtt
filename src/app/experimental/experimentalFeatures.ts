@@ -23,6 +23,11 @@ export const EXPERIMENTAL_FEATURES = [
     label: t('experimental.tableStream'),
     hint: t('experimental.tableStreamHint'),
   },
+  {
+    id: 'roomBucket',
+    label: t('rooms.experimental.label'),
+    hint: t('rooms.experimental.hint'),
+  },
 ] as const;
 
 export type ExperimentalFeatureId = (typeof EXPERIMENTAL_FEATURES)[number]['id'];
