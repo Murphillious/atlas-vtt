@@ -1,3 +1,4 @@
+import { newPopOut, type PopOut } from '../../../../tokenRings/popOut';
 import { type App } from 'obsidian';
 import type { AssetService } from '../../../../services/AssetService';
 import type { AssetThumbnailService } from '../../../../services/AssetThumbnailService';
@@ -22,6 +23,17 @@ export interface EditedPreviewSave extends SaveImageContext {
   collectionId: string;
 }
 
+/** The pop-out a preview's token is saved with: only a framed token has one. */
+export function savedPopOut(preview: Pick<TokenPreview, 'showRing' | 'popOut'>): PopOut | undefined {
+  return preview.popOut && preview.showRing !== false ? newPopOut() : undefined;
+}
+
+/** `popOut` for a new asset, left out where the token has none. */
+export function popOutField(preview: Pick<TokenPreview, 'showRing' | 'popOut'>): { popOut?: PopOut } {
+  const popOut = savedPopOut(preview);
+  return popOut ? { popOut } : {};
+}
+
 /**
  * An edit without an upload crops the stored image when zoom or position changed,
  * or the ring was just turned on (the stored image is then the whole artwork).
@@ -30,6 +42,7 @@ function cropsStoredImage(preview: TokenPreview, editToken: EditTokenInput): boo
   if (preview.file) return false;
   const { imageScale, imagePosition } = preview;
   const initial = cropReset(preview);
+  if (Boolean(preview.popOut) !== Boolean(editToken.popOut)) return true;
   return (preview.showRing !== false && editToken.showRing === false) || imageScale !== initial.imageScale || imagePosition.x !== 0 || imagePosition.y !== 0;
 }
 
@@ -59,7 +72,7 @@ export async function saveEditedPreview(save: EditedPreviewSave): Promise<number
   const before = await assetService.getAssetById(editToken.id);
   const previousThumbnail = before?.type === 'token' || before?.type === 'map' ? before.thumbnailPath : undefined;
   await assetService.updateAsset(editToken.id, {
-    name: preview.name, imagePath, showRing: preview.showRing !== false, ringStyleId: preview.ringStyleId, size: preview.size, tags: preview.tags ?? tags,
+    name: preview.name, imagePath, showRing: preview.showRing !== false, ringStyleId: preview.ringStyleId, popOut: savedPopOut(preview), size: preview.size, tags: preview.tags ?? tags,
     ...(source && { thumbnailPath }),
   });
   // A new image path (an upload, or stored art renamed to .webp) gets a thumbnail of its own

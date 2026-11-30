@@ -1,6 +1,6 @@
 import type { ProcessedImage } from '../../../../imageProcessing/imageProcessing';
 import { cropReset } from './cropMath';
-import { cropTokenImage, optimizeUpload } from './tokenImages';
+import { cropTokenImage, optimizeUpload, popOutTokenImage } from './tokenImages';
 import type { CreatorMode, TokenPreview } from './types';
 import type { PreviewConversionKind } from './useTokenPreviews';
 
@@ -17,7 +17,7 @@ function isUntouchedCrop(preview: TokenPreview): boolean {
 
 /**
  * The image a preview saves: a framed token cropped as the card shows it, a map
- * or untouched unframed token whole. Edited unframed art fills a square at its
+ * or untouched unframed token whole, a pop-out token the whole well. Edited unframed art fills a square at its
  * chosen scale. The background conversion is reused when it made exactly that
  * (an untouched crop, the whole image), so the upload is decoded once;
  * otherwise the image is converted now.
@@ -25,6 +25,9 @@ function isUntouchedCrop(preview: TokenPreview): boolean {
 export async function prepareSaveImage(file: File, preview: TokenPreview, context: SaveImageContext, signal?: AbortSignal): Promise<ProcessedImage> {
   if (context.mode === 'token' && preview.showRing === false && !isUntouchedCrop(preview)) {
     return cropTokenImage(file, preview.imageScale, preview.imagePosition, signal, false, false);
+  }
+  if (context.mode === 'token' && preview.showRing !== false && preview.popOut) {
+    return popOutTokenImage(file, preview.imageScale, preview.imagePosition, signal);
   }
   if (context.mode === 'token' && preview.showRing !== false) {
     const background = isUntouchedCrop(preview) ? await context.waitForOptimized(preview.id, 'default-crop') : undefined;

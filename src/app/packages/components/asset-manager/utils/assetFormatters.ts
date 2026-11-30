@@ -1,3 +1,4 @@
+import { readPopOut, type PopOut } from '../../../../tokenRings/popOut';
 import { TFile, App as ObsidianApp } from 'obsidian';
 import type { AnyAsset, Asset, EncounterTokenPreview } from '../types';
 import type {
@@ -37,6 +38,7 @@ interface TokenPreviewSource {
   thumbnailPath?: string | undefined;
   showRing?: boolean | undefined;
   ringStyleId?: string | undefined;
+  popOut?: PopOut | undefined;
 }
 
 /** Token asset preview data keyed by image path. */
@@ -98,7 +100,7 @@ export function partitionByTab(assets: readonly ServiceAsset[]): AssetsByTab {
 }
 
 export function tokenPreviewSources(tokens: readonly ServiceTokenAsset[]): TokenPreviewSources {
-  return new Map(tokens.map((token) => [token.imagePath, { thumbnailPath: token.thumbnailPath, showRing: token.showRing, ringStyleId: token.ringStyleId }]));
+  return new Map(tokens.map((token) => [token.imagePath, { thumbnailPath: token.thumbnailPath, showRing: token.showRing, ringStyleId: token.ringStyleId, popOut: token.popOut }]));
 }
 
 /**
@@ -117,11 +119,13 @@ function encounterTokenPreview(
   const showRing = ref.state ? ref.state.showRing : source?.showRing;
   const ringColor = ref.state?.ringColor;
   const ringStyleId = ref.state ? ref.state.ringStyleId : source?.ringStyleId;
+  const popOut = readPopOut(ref.state ? ref.state.popOut : source?.popOut);
   return {
     url,
     ...(showRing !== undefined && { showRing }),
     ...(ringColor !== undefined && { ringColor }),
     ...(ringStyleId !== undefined && { ringStyleId }),
+    ...(popOut !== undefined && { popOut }),
   };
 }
 
@@ -197,6 +201,7 @@ export function formatServiceAsset(
         imagePath: asset.imagePath,
         ...(asset.showRing !== undefined && { showRing: asset.showRing }),
         ...(asset.ringStyleId !== undefined && { ringStyleId: asset.ringStyleId }),
+        ...(asset.popOut !== undefined && { popOut: asset.popOut }),
         ...(asset.size !== undefined && { size: asset.size }),
         ...(asset.statblockPath !== undefined && { statblockPath: asset.statblockPath }),
         ...(isPlayerCharacter(asset) && { playerCharacter: true as const }),

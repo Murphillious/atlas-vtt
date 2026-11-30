@@ -5,6 +5,7 @@
  * holder), no name where the list shows none, and a placeholder for a combatant the GM's map leaves unnamed.
  */
 
+import { readPopOut, type PopOut } from '../../tokenRings/popOut';
 import { formatList } from '../../i18n';
 import { tokenDisplayName } from '../../pixi/token-renderer/tokenDisplayName';
 import { nameShownToPlayers } from '../../pixi/token-renderer/nameplateVisibility';
@@ -21,6 +22,7 @@ export interface TurnBannerPortrait {
   readonly showRing: boolean;
   readonly ringColor?: string | undefined;
   readonly ringStyleId?: string | undefined;
+  readonly popOut?: PopOut | undefined;
 }
 
 export interface TurnBanner {
@@ -81,7 +83,7 @@ export function turnBannerOf(
   const title = viewer.kind === 'gm'
     ? (token ? tokenDisplayName(token) : null) ?? entry.name
     : token ? nameShownToPlayers(entry.name, token, viewer.mapShowsNameplates, viewer.showNames) : viewer.showNames ? entry.name : null;
-  const portrait = entry.imagePath ? { imagePath: entry.imagePath, showRing: token?.showRing !== false, ringColor: token?.ringColor, ringStyleId: token?.ringStyleId } : null;
+  const portrait = entry.imagePath ? { imagePath: entry.imagePath, showRing: token?.showRing !== false, ringColor: token?.ringColor, ringStyleId: token?.ringStyleId, popOut: readPopOut(token?.popOut) } : null;
   const color = turnColor(token);
   return { key, round, title: title || null, portrait, ...(color ? { color } : {}) };
 }

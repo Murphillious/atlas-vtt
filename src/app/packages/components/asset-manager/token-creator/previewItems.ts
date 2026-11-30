@@ -27,11 +27,12 @@ export function previewFromEdit(token: EditTokenInput): TokenPreview {
     tags: token.tags,
     showRing: token.showRing ?? true,
     ...(token.ringStyleId !== undefined && { ringStyleId: token.ringStyleId }),
+    ...(token.popOut && { popOut: true }),
     ...(token.size !== undefined && { size: token.size }),
     file: null,
     previewUrl: token.imageUrl,
     name: token.name,
-    ...cropReset({ file: null, showRing: token.showRing ?? true }),
+    ...cropReset({ file: null, showRing: token.showRing ?? true, popOut: token.popOut }),
     isSelected: true,
     isOptimizing: false,
   };

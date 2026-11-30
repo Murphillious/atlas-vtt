@@ -1,4 +1,5 @@
-import { ART_INSET_VARIABLE, FIXED_RING_CLASS, portraitRing, RING_COLOR_VARIABLE, RING_IMAGE_VARIABLE } from './tokenPortraitRing';
+import type { PopOut } from '../../../tokenRings/popOut';
+import { ART_BLEED_VARIABLE, ART_INSET_VARIABLE, FIXED_RING_CLASS, POP_OUT_CLASS, POP_OUT_INSET_VARIABLE, portraitRing, RING_COLOR_VARIABLE, RING_IMAGE_VARIABLE } from './tokenPortraitRing';
 import './token-portrait.scss';
 
 interface TokenPortraitElementOptions {
@@ -9,23 +10,31 @@ interface TokenPortraitElementOptions {
   ringColor?: string | undefined;
   /** The token's ring style (`tokenRings/`); the classic ring when omitted. */
   ringStyleId?: string | undefined;
+  /** The token's pop-out (`tokenRings/popOut.ts`): its art rises over the ring as on the canvas. */
+  popOut?: PopOut | undefined;
   cls?: string | undefined;
 }
 
 /** `TokenPortrait` for panels built with the DOM instead of React: the same elements and classes. */
-export function createTokenPortrait(parent: HTMLElement, { src, alt, showRing, ringColor, ringStyleId, cls }: TokenPortraitElementOptions): HTMLElement {
+export function createTokenPortrait(parent: HTMLElement, { src, alt, showRing, ringColor, ringStyleId, popOut, cls }: TokenPortraitElementOptions): HTMLElement {
   const portrait = parent.createDiv({ cls: 'atlas-token-portrait' });
   if (!showRing) portrait.addClass('atlas-token-portrait--unframed');
   if (cls) portrait.addClass(cls);
   portrait.createDiv({ cls: 'atlas-token-image-wrapper' })
     .createEl('img', { attr: { src, alt, draggable: 'false', decoding: 'async' } });
   if (showRing) {
-    const look = portraitRing(ringStyleId);
+    const look = portraitRing(ringStyleId, popOut);
     if (look.artInset) portrait.style.setProperty(ART_INSET_VARIABLE, look.artInset);
     const ring = portrait.createDiv({ cls: 'atlas-token-ring', attr: { 'data-ring-style': look.styleId } });
     if (look.fixed) ring.addClass(FIXED_RING_CLASS);
     if (look.image) ring.style.setProperty(RING_IMAGE_VARIABLE, look.image);
     if (ringColor) ring.style.setProperty(RING_COLOR_VARIABLE, ringColor);
+    if (look.popOut) {
+      portrait.addClass(POP_OUT_CLASS);
+      portrait.style.setProperty(ART_BLEED_VARIABLE, look.popOut.bleed);
+      portrait.style.setProperty(POP_OUT_INSET_VARIABLE, look.popOut.inset);
+      portrait.createDiv({ cls: 'atlas-token-popout' }).style.setProperty('background-image', `url("${src}")`);
+    }
   }
   return portrait;
 }

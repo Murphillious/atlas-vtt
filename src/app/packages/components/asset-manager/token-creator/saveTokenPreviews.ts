@@ -1,3 +1,4 @@
+import { popOutField } from './saveEditedPreview';
 import { App, TFile } from 'obsidian';
 import { AssetRegistrationUncertainError } from '../../../../services/assetRegistrationRecovery';
 import { withStatblockImportLock } from '../../../../services/statblockImportLock';
@@ -128,6 +129,7 @@ async function savePreviews(options: SaveTokenPreviewsOptions): Promise<number> 
           type: 'token', showRing: preview.showRing !== false, name: preview.name, imagePath,
           ...(preview.size !== undefined && { size: preview.size }),
           ...(preview.ringStyleId !== undefined && { ringStyleId: preview.ringStyleId }),
+          ...popOutField(preview),
           ...(preview.statblockPath ? { statblockPath: preview.statblockPath } : {}),
           ...(options.playerCharacters && { playerCharacter: true as const }), ...metadata,
         };

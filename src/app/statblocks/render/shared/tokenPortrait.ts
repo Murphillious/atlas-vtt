@@ -1,3 +1,4 @@
+import type { PopOut } from '../../../tokenRings/popOut';
 import { useMemo } from 'react';
 import { TFile, type App } from 'obsidian';
 import type { TokenVitals } from '../../../services/statblockVitalsSync';
@@ -8,6 +9,7 @@ export interface StatblockPortrait {
   ringColor?: string | undefined;
   showRing?: boolean | undefined;
   ringStyleId?: string | undefined;
+  popOut?: PopOut | undefined;
 }
 
 /**
@@ -23,11 +25,12 @@ export function useTokenPortrait(app: App, tokens: readonly TokenVitals[]): Stat
   const ringColor = token?.ringColor;
   const showRing = token?.showRing;
   const ringStyleId = token?.ringStyleId;
+  const popOut = token?.popOut;
 
   return useMemo((): StatblockPortrait | undefined => {
     if (!path) return undefined;
     const file = app.vault.getAbstractFileByPath(path);
     if (!(file instanceof TFile)) return undefined;
-    return { src: app.vault.getResourcePath(file), ringColor, showRing, ringStyleId };
-  }, [app, path, ringColor, showRing, ringStyleId]);
+    return { src: app.vault.getResourcePath(file), ringColor, showRing, ringStyleId, popOut };
+  }, [app, path, ringColor, showRing, ringStyleId, popOut]);
 }

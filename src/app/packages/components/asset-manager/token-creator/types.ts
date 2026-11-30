@@ -5,6 +5,8 @@ export type CreatorMode = 'token' | 'map';
 export interface EditTokenInput {
   showRing?: boolean;
   ringStyleId?: string | undefined;
+  /** The stored image is a pop-out token's: wider than its disc. */
+  popOut?: boolean | undefined;
   size?: number | undefined;
   id: string;
   name: string;
@@ -24,6 +26,7 @@ export interface PreviewImage {
   tags?: string[];
   showRing?: boolean;
   ringStyleId?: string | undefined;
+  popOut?: boolean | undefined;
   size?: number | undefined;
   name?: string;
   statblockPath?: string;
@@ -42,6 +45,8 @@ export interface TokenPreview {
   showRing?: boolean;
   /** The ring style saved on the asset (`tokenRings/`); undefined is the classic ring. */
   ringStyleId?: string | undefined;
+  /** Saved as a pop-out token (`tokenRings/popOut.ts`): the whole well is kept and the art rises over the ring. */
+  popOut?: boolean | undefined;
   /** Default footprint saved on the asset; undefined keeps 1×1. */
   size?: number | undefined;
   id: string;
@@ -61,7 +66,7 @@ export interface TokenPreview {
   refused?: string | undefined;
 }
 
-export type TokenPreviewPatch = Partial<Pick<TokenPreview, 'name' | 'imageScale' | 'imagePosition' | 'showRing' | 'ringStyleId' | 'size' | 'tags'>>;
+export type TokenPreviewPatch = Partial<Pick<TokenPreview, 'name' | 'imageScale' | 'imagePosition' | 'showRing' | 'ringStyleId' | 'popOut' | 'size' | 'tags'>>;
 
 export const ZOOM_MIN = 0.5;
 export const ZOOM_MAX = 3;

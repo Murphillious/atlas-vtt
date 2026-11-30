@@ -12,11 +12,11 @@ export const TOKEN_CROP_FRACTION = 0.8;
 export const STORED_IMAGE_SCALE = TOKEN_CROP_FRACTION;
 
 /**
- * Fresh uploads fill the well; a stored ringed image fits the crop circle.
- * Ringless images fit the whole well at their natural aspect ratio.
+ * Fresh uploads fill the well; a stored ringed image fits the crop circle, and a stored pop-out
+ * token's the well, which is what it kept. Ringless images fit the whole well at their natural aspect ratio.
  */
-export function cropReset(preview: Pick<TokenPreview, 'file' | 'showRing'>): Required<Pick<TokenPreviewPatch, 'imageScale' | 'imagePosition'>> {
-  return { imageScale: preview.showRing === false || preview.file ? 1 : STORED_IMAGE_SCALE, imagePosition: { x: 0, y: 0 } };
+export function cropReset(preview: Pick<TokenPreview, 'file' | 'showRing' | 'popOut'>): Required<Pick<TokenPreviewPatch, 'imageScale' | 'imagePosition'>> {
+  return { imageScale: preview.showRing === false || preview.file || preview.popOut ? 1 : STORED_IMAGE_SCALE, imagePosition: { x: 0, y: 0 } };
 }
 
 export interface ImageAspect {
@@ -66,4 +66,13 @@ export function tokenCropPlacement(scale: number, position: ImagePosition, frame
     width: width / fraction,
     ...(!framed && { fit: 'contain' as const }),
   };
+}
+
+/**
+ * Where the image sits in the square a pop-out token keeps: the whole well, of which the crop
+ * circle is the token's disc (`POP_OUT_BLEED` is the well over the circle).
+ */
+export function popOutPlacement(scale: number, position: ImagePosition): FramePlacement {
+  const { left, top, width, height } = renderedImageRect(scale, position, null);
+  return { centerX: left + width / 2, centerY: top + height / 2, width };
 }

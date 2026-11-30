@@ -3,6 +3,7 @@
 - Tokens can wear other rings: pick a ring style in the token creator or from a token's menu. Atlas brings three rings that take the ring colour and two fixed designs
 - Add your own rings from "Token rings…" in the token creator, as colour-configurable or fixed designs; the upload shows how to design one
 - A collection can name the ring its new tokens start with
+- Pop-out tokens: switch on "Pop-out" in the token creator and the art rises over the top half of its ring, with the bottom half behind it. Use art with a transparent background
 
 ## Improved
 

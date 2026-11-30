@@ -17,3 +17,21 @@ $built-in-rings: (band, meander, beaded, gilded-meander, bronze-beaded);
   -webkit-mask: none;
   mask: none;
 }
+
+// A pop-out token's image is wider than its disc (`tokenRings/popOut.ts`): the disc shows its middle,
+// and its top half is drawn once more over the ring, as the canvas does.
+.atlas-token-portrait--popout .atlas-token-image-wrapper img {
+  position: absolute;
+  inset: calc((1 - var(--atlas-token-art-bleed, 1)) * 50%);
+  width: calc(var(--atlas-token-art-bleed, 1) * 100%);
+  height: calc(var(--atlas-token-art-bleed, 1) * 100%);
+  max-width: none;
+}
+
+.atlas-token-popout {
+  position: absolute;
+  inset: var(--atlas-token-popout-inset, 0);
+  background: center / 100% 100% no-repeat;
+  clip-path: inset(0 0 50% 0);
+  pointer-events: none;
+}

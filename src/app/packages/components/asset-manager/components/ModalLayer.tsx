@@ -141,6 +141,7 @@ export function ModalLayer({
               tags: crud.editingToken.tags || [],
               showRing: (crud.editingToken as TokenAsset).showRing ?? true,
               ringStyleId: (crud.editingToken as TokenAsset).ringStyleId,
+              popOut: (crud.editingToken as TokenAsset).popOut !== undefined,
               size: (crud.editingToken as TokenAsset).size,
             } : null}
           />

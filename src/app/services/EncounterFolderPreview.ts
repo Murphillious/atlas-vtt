@@ -118,7 +118,7 @@ export class EncounterFolderPreview implements IPreviewWindow {
     });
     const faces = row.createDiv({ cls: 'atlas-encounter-folder-preview__faces' });
     for (const preview of encounter.tokenPreviews.slice(0, ROW_PORTRAITS)) {
-      createTokenPortrait(faces, { src: preview.url, alt: '', showRing: preview.showRing ?? true, ringColor: preview.ringColor, ringStyleId: preview.ringStyleId, cls: 'atlas-encounter-folder-preview__face' });
+      createTokenPortrait(faces, { src: preview.url, alt: '', showRing: preview.showRing ?? true, ringColor: preview.ringColor, ringStyleId: preview.ringStyleId, popOut: preview.popOut, cls: 'atlas-encounter-folder-preview__face' });
     }
     if (encounter.tokenPreviews.length === 0) setIcon(faces, 'swords');
     row.createSpan({ cls: 'atlas-encounter-folder-preview__row-name', text: encounter.name });

@@ -1,5 +1,6 @@
 import { TokenRingToggle } from './TokenRingToggle';
 import { RingStyleSelect } from './RingStyleSelect';
+import { TokenPopOutToggle } from './TokenPopOutToggle';
 import { ringStyleOf } from '../../../../tokenRings/ringStyleRegistry';
 import { TokenSizeSelect } from './TokenSizeSelect';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -205,6 +206,8 @@ export const TokenPreviewCard = React.memo(function TokenPreviewCard({ preview, 
       {preview.isOptimizing && <Skeleton className="atlas-token-card__pending" live />}
       {preview.refused !== undefined && <p className="atlas-token-card__refused" role="alert">{preview.refused}</p>}
       {framed && <><div className="atlas-token-card__mask" />{ringImage(preview.ringStyleId)}</>}
+      {/* A pop-out token keeps the whole well: its top half lies over the ring, as on the map. */}
+      {framed && preview.popOut && <div className="atlas-token-card__popout" style={imageStyle} />}
 
       <LabelTooltip label={t('creator.select', { name: preview.name })}>
         <button
@@ -254,6 +257,7 @@ export const TokenPreviewCard = React.memo(function TokenPreviewCard({ preview, 
       {mode === 'token' && <>
         <TokenRingToggle label={t('creator.toggleRingFor', { name: preview.name })} value={preview.showRing !== false} onChange={showRing => onChange({ showRing })} />
         <RingStyleSelect className="atlas-setting-dropdown" value={preview.ringStyleId} disabled={preview.showRing === false} onChange={ringStyleId => onChange({ ringStyleId })} />
+        <TokenPopOutToggle label={t('creator.popOutFor', { name: preview.name })} value={preview.popOut === true} disabled={preview.showRing === false} onChange={popOut => onChange({ popOut })} />
         <TokenSizeSelect className="atlas-setting-dropdown" value={preview.size} onChange={size => onChange({ size })} />
       </>}
       {isCropEditable && (

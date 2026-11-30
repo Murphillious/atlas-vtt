@@ -4,6 +4,7 @@ import type { CollectionMetadata, EncounterAsset as StoredEncounterAsset } from 
 import type { ExternalImport } from '../../../services/collectionBundle/externalImport';
 import { ATLAS_NATIVE_MODAL_CLASSES } from '../../../ui/nativeModal';
 import { t } from '../../../i18n';
+import type { PopOut } from '../../../tokenRings/popOut';
 import { createAtlasButton } from '../../../ui/atlasButton';
 import type { MapPick } from './mapPick';
 
@@ -52,6 +53,8 @@ export interface TokenAsset extends Asset {
   showRing?: boolean;
   /** The ring style its tokens are framed in; unset is the classic ring. */
   ringStyleId?: string;
+  /** Its image is larger than its disc and rises over the ring. */
+  popOut?: PopOut;
   type: 'tokens';
   imageUrl: string;
   imagePath?: string;
@@ -81,6 +84,7 @@ export interface EncounterTokenPreview {
   showRing?: boolean;
   ringColor?: string;
   ringStyleId?: string;
+  popOut?: PopOut;
 }
 
 export interface EncounterAsset extends Asset {

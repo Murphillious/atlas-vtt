@@ -1,3 +1,4 @@
+import { readPopOut, type PopOut } from '../tokenRings/popOut';
 import type { ResourceHolder } from '../resources/resourceTypes';
 
 /**
@@ -18,6 +19,7 @@ export interface TokenVitals extends ResourceHolder {
   ringColor?: string | undefined;
   showRing?: boolean | undefined;
   ringStyleId?: string | undefined;
+  popOut?: PopOut | undefined;
 }
 
 /**
@@ -26,8 +28,8 @@ export interface TokenVitals extends ResourceHolder {
  * values locked rather than syncing anything.
  */
 export function toTokenVitals(entity: unknown): TokenVitals {
-  const { id, name, imagePath, ringColor, showRing, ringStyleId, instanceNumber, resources, overriddenMax } = (entity ?? {}) as TokenVitals;
-  return { id, name, imagePath, ringColor, showRing, ringStyleId, instanceNumber, resources, overriddenMax };
+  const { id, name, imagePath, ringColor, showRing, ringStyleId, popOut, instanceNumber, resources, overriddenMax } = (entity ?? {}) as TokenVitals;
+  return { id, name, imagePath, ringColor, showRing, ringStyleId, popOut: readPopOut(popOut), instanceNumber, resources, overriddenMax };
 }
 
 /** The tracks the Fantasy Statblocks Daggerheart layout renders, by the resource key that drives each. */
