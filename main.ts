@@ -105,6 +105,7 @@ import { pluginDataStore } from './src/app/plugin/pluginDataStore';
 import { SystemPresetFiles } from './src/app/services/systemPresets/SystemPresetFiles';
 import { DiceSetFiles } from './src/app/services/diceSets/DiceSetFiles';
 import { RingFiles } from './src/app/services/tokenRings/RingFiles';
+import { releaseRingImages } from './src/app/tokenRings/ringStyles';
 import { RingStyleService } from './src/app/services/tokenRings/RingStyleService';
 import { registerChromeVisibility } from './src/app/plugin/chromeVisibility';
 import { registerObsidianSyncNotice } from './src/app/plugin/obsidianSyncNotice';
@@ -399,6 +400,7 @@ export default class AtlasVTTPlugin extends Plugin {
     SoundLibrary.release(this.app);
     DiceSetFiles.release(this.app);
     RingStyleService.release(this.app);
+    releaseRingImages();
     RingFiles.release(this.app);
     this.widgetSyncService?.destroy();
     this.widgetSyncService = undefined;

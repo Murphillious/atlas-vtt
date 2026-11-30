@@ -37,6 +37,36 @@ const ART_UNDERLAP = 1.03;
 export const MIN_RING_OPENING = 0.4;
 export const MAX_RING_OPENING = 0.95;
 
+/** Object URLs of Atlas' ring images, by the data URL the build inlined each as. */
+const shortUrls = new Map<string, string>();
+
+/**
+ * A short URL for a bundled ring image. The build inlines each as a data URL of tens of kilobytes,
+ * which every portrait that names it inline would make the browser parse again; an object URL of
+ * the same bytes is a few characters, and the canvas loads it as well.
+ */
+function shortUrl(dataUrl: string): string {
+  const held = shortUrls.get(dataUrl);
+  if (held) return held;
+  const comma = dataUrl.indexOf(',');
+  if (!dataUrl.startsWith('data:') || comma < 0 || typeof URL.createObjectURL !== 'function') return dataUrl;
+  try {
+    const type = /^data:([^;,]+)/.exec(dataUrl)?.[1] ?? 'image/webp';
+    const bytes = Uint8Array.from(atob(dataUrl.slice(comma + 1)), (char) => char.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type }));
+    shortUrls.set(dataUrl, url);
+    return url;
+  } catch {
+    return dataUrl;
+  }
+}
+
+/** Gives back the object URLs of Atlas' ring images, when the plugin unloads. */
+export function releaseRingImages(): void {
+  for (const url of shortUrls.values()) URL.revokeObjectURL(url);
+  shortUrls.clear();
+}
+
 /** The ring every token had before styles existed. */
 export function classicRingStyle(): RingStyle {
   return { id: CLASSIC_RING_ID, name: t('token.ringStyleClassic'), kind: 'tint', image: classicUrl };
@@ -46,16 +76,12 @@ export function classicRingStyle(): RingStyle {
 export function builtInRingStyles(): RingStyle[] {
   return [
     classicRingStyle(),
-    { id: 'builtin:band', name: t('token.ringStyleBand'), kind: 'tint', image: bandUrl, opening: 0.84 },
-    { id: 'builtin:meander', name: t('token.ringStyleMeander'), kind: 'tint', image: meanderUrl, opening: 0.76 },
-    { id: 'builtin:beaded', name: t('token.ringStyleBeaded'), kind: 'tint', image: beadedUrl, opening: 0.8 },
-    { id: 'builtin:gilded-meander', name: t('token.ringStyleGildedMeander'), kind: 'fixed', image: gildedMeanderUrl, opening: 0.76 },
-    { id: 'builtin:bronze-beaded', name: t('token.ringStyleBronzeBeaded'), kind: 'fixed', image: bronzeBeadedUrl, opening: 0.8 },
+    { id: 'builtin:band', name: t('token.ringStyleBand'), kind: 'tint', image: shortUrl(bandUrl), opening: 0.84 },
+    { id: 'builtin:meander', name: t('token.ringStyleMeander'), kind: 'tint', image: shortUrl(meanderUrl), opening: 0.76 },
+    { id: 'builtin:beaded', name: t('token.ringStyleBeaded'), kind: 'tint', image: shortUrl(beadedUrl), opening: 0.8 },
+    { id: 'builtin:gilded-meander', name: t('token.ringStyleGildedMeander'), kind: 'fixed', image: shortUrl(gildedMeanderUrl), opening: 0.76 },
+    { id: 'builtin:bronze-beaded', name: t('token.ringStyleBronzeBeaded'), kind: 'fixed', image: shortUrl(bronzeBeadedUrl), opening: 0.8 },
   ];
-}
-
-export function isBuiltInRing(id: string): boolean {
-  return id.startsWith(BUILT_IN_RING_PREFIX);
 }
 
 /** An opening a ring can have, from a value of any kind; undefined when it is none. */
