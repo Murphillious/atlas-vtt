@@ -27,6 +27,8 @@ import { TokenStatblockLinkService } from '../services/TokenStatblockLinkService
 import { createStatblockEntry, newStatblockOption, type TokenCreationContext } from '../statblocks/editor/create/entryPoints';
 import type { ViewAtlasState } from '../storeFactory';
 import { initiativeEntryForToken } from '../stores/initiativeEntries';
+import { ringStyleOf, ringStyles } from '../tokenRings/ringStyleRegistry';
+import { CLASSIC_RING_ID } from '../tokenRings/ringStyles';
 import { mapTokens } from '../tokens/offMap';
 import type { Character, TokenEntity } from '../types';
 import type { ConditionDefinition } from '../types/collectionSettingsTypes';
@@ -245,9 +247,21 @@ export function tokenActions(host: TokenActionHost, token: TokenEntity, at: { x:
     if (create) add(actionOf('create-statblock', create));
   }
 
-  // Ring colour of the selection in one undo step; the token's colour is ticked
+  // Ring style of the selection in one undo step; the classic ring is no style, so it removes the field
+  const ringStyle = ringStyleOf(token.ringStyleId);
   add({
-    kind: 'choices', id: 'ring', enabled: true, label: t('token.ringColor'), icon: 'circle',
+    kind: 'choices', id: 'ring-style', enabled: true, label: t('token.ringStyle'), icon: 'circle-dot',
+    choices: ringStyles().map((style) => ({
+      type: 'item' as const,
+      label: style.name,
+      checked: style.id === ringStyle.id,
+      onClick: () => store.getState().updateTokens(targets.map((id) => ({ id, changes: { ringStyleId: style.id === CLASSIC_RING_ID ? undefined : style.id } }))),
+    })),
+  });
+
+  // Ring colour of the selection in one undo step; the token's colour is ticked. A fixed design takes none.
+  add({
+    kind: 'choices', id: 'ring', enabled: ringStyle.kind === 'tint', label: t('token.ringColor'), icon: 'circle',
     choices: RING_COLORS().map((color) => ({
       type: 'item' as const,
       label: color.name,

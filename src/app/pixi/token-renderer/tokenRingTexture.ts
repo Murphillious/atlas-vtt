@@ -1,24 +1,28 @@
 import { Texture } from 'pixi.js';
-import tokenRingImageUrl from '../../assets/token-ring.webp';
+import { classicRingStyle, type RingStyle } from '../../tokenRings/ringStyles';
 import { loadAsset } from '../utils/assetLifecycle';
 
-// Loaded once per app session and shared by every token and preview that draws a ring.
-let loadedTexture: Texture | null = null;
-let pendingLoad: Promise<Texture | null> | null = null;
+// Each ring image is loaded once per app session and shared by every token and preview that draws it.
+const loaded = new Map<string, Texture>();
+const pending = new Map<string, Promise<Texture | null>>();
 
-/** The token ring texture, or null until it has loaded. */
-export function loadedTokenRingTexture(): Texture | null {
-  return loadedTexture;
+/** The texture of a ring style (the classic ring without one), or null until it has loaded. */
+export function loadedTokenRingTexture(style: RingStyle = classicRingStyle()): Texture | null {
+  return loaded.get(style.image) ?? null;
 }
 
-/** Loads the token ring texture once; resolves to null when it cannot be loaded. */
-export function loadTokenRingTexture(): Promise<Texture | null> {
-  if (loadedTexture) return Promise.resolve(loadedTexture);
+/** Loads a ring style's texture once; resolves to null when it cannot be loaded. */
+export function loadTokenRingTexture(style: RingStyle = classicRingStyle()): Promise<Texture | null> {
+  const src = style.image;
+  const ready = loaded.get(src);
+  if (ready) return Promise.resolve(ready);
+  const waiting = pending.get(src);
+  if (waiting) return waiting;
 
-  pendingLoad ??= (async (): Promise<Texture | null> => {
+  const load = (async (): Promise<Texture | null> => {
     try {
       const texture = await loadAsset<Texture>({
-        src: tokenRingImageUrl,
+        src,
         parser: 'texture',
         data: {
           autoGenerateMipmaps: true,
@@ -26,16 +30,17 @@ export function loadTokenRingTexture(): Promise<Texture | null> {
         },
       });
       if (texture instanceof Texture && texture !== Texture.EMPTY) {
-        loadedTexture = texture;
+        loaded.set(src, texture);
         return texture;
       }
       return null;
     } catch (error) {
-      console.error('[TokenRing] Failed to load the token ring texture:', error);
+      console.error(`[TokenRing] Failed to load the ring texture of ${style.id}:`, error);
       return null;
     } finally {
-      pendingLoad = null;
+      pending.delete(src);
     }
   })();
-  return pendingLoad;
+  pending.set(src, load);
+  return load;
 }

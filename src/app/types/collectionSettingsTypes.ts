@@ -170,6 +170,8 @@ export interface CollectionSettings {
   party?: PartyMember[];
   /** Vault path of the picture an enemy added by name starts with. Read with `collectionEnemyImage`. */
   enemyImagePath?: string | undefined;
+  /** The ring style new tokens of the collection start with in the token creator (`tokenRings/`); unset is the classic ring. */
+  defaultRingStyleId?: string | undefined;
 }
 
 /** A player at the table: in the initiative tracker without a token, with the number they rolled themselves. */

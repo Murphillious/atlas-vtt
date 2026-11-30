@@ -45,6 +45,8 @@ export interface BaseAsset {
 export interface TokenAsset extends BaseAsset {
   /** False preserves the whole artwork without an Atlas frame. Defaults to true. */
   showRing?: boolean;
+  /** The ring style tokens placed from this asset are framed in (`tokenRings/`); unset is the classic ring. */
+  ringStyleId?: string;
   type: 'token';
   imagePath: string;
   /** Default footprint of spawned tokens as the size multiplier from `tokenSizing.ts`; missing means 1×1. */

@@ -1,3 +1,9 @@
+## New
+
+- Tokens can wear other rings: pick a ring style in the token creator or from a token's menu. Atlas brings three rings that take the ring colour and two fixed designs
+- Add your own rings from "Token rings…" in the token creator, as colour-configurable or fixed designs; the upload shows how to design one
+- A collection can name the ring its new tokens start with
+
 ## Improved
 
 - One popover stands open on the map at a time: opening the popover of stairs or of an opening closes the popover of a light, a zone or a measurement, and the other way round

@@ -54,6 +54,8 @@ export const creator = {
   "creator.statblocksHint": "Aggiungi le creature del vault alle stesse schede di anteprima delle immagini caricate.",
   "creator.tags": "Etichette",
   "creator.toggleAllRings": "Anello per tutti i token",
+  "creator.ringStyleForAll": "Stile del bordo per tutti",
+  "creator.manageRings": "Bordi dei token…",
   "creator.toggleRing": "Anello del token",
   "creator.toggleRingFor": "Anello del token {name}",
   "creator.token.browse": "oppure fai clic per cercare immagini di token",

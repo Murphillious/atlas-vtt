@@ -52,6 +52,8 @@ export const IMAGE_PRESETS = {
    * PNG beyond WebP's sides), since lossy WebP blurs fine lines and halves the resolution of colour.
    */
   map: { maxWidth: MAP_MAX_SIDE, maxHeight: MAP_MAX_SIDE, maxPixels: MAP_MAX_PIXELS, quality: 1 },
+  /** A token ring the user adds: square, written losslessly, since a lossy ring frays at its edges. */
+  ring: { maxWidth: 1024, maxHeight: 1024, quality: 1 },
 } as const satisfies Record<string, ImagePreset>;
 
 export interface ProcessOptions {

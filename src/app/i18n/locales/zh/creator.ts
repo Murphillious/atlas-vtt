@@ -49,6 +49,8 @@ export const creator: Translation = {
   'creator.statblocksHint': '把库里的生物加到与上传图片相同的预览卡片上。',
   'creator.tags': '标签',
   'creator.toggleAllRings': '全部指示物环',
+  'creator.ringStyleForAll': '全部指示物环样式',
+  'creator.manageRings': '指示物环…',
   'creator.toggleRing': '指示物环',
   'creator.toggleRingFor': '{name} 的指示物环',
   'creator.token.browse': '或点击浏览指示物图片',

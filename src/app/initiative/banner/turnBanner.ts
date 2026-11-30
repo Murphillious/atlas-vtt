@@ -20,6 +20,7 @@ export interface TurnBannerPortrait {
   readonly imagePath: string;
   readonly showRing: boolean;
   readonly ringColor?: string | undefined;
+  readonly ringStyleId?: string | undefined;
 }
 
 export interface TurnBanner {
@@ -80,7 +81,7 @@ export function turnBannerOf(
   const title = viewer.kind === 'gm'
     ? (token ? tokenDisplayName(token) : null) ?? entry.name
     : token ? nameShownToPlayers(entry.name, token, viewer.mapShowsNameplates, viewer.showNames) : viewer.showNames ? entry.name : null;
-  const portrait = entry.imagePath ? { imagePath: entry.imagePath, showRing: token?.showRing !== false, ringColor: token?.ringColor } : null;
+  const portrait = entry.imagePath ? { imagePath: entry.imagePath, showRing: token?.showRing !== false, ringColor: token?.ringColor, ringStyleId: token?.ringStyleId } : null;
   const color = turnColor(token);
   return { key, round, title: title || null, portrait, ...(color ? { color } : {}) };
 }

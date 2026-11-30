@@ -59,7 +59,7 @@ export async function saveEditedPreview(save: EditedPreviewSave): Promise<number
   const before = await assetService.getAssetById(editToken.id);
   const previousThumbnail = before?.type === 'token' || before?.type === 'map' ? before.thumbnailPath : undefined;
   await assetService.updateAsset(editToken.id, {
-    name: preview.name, imagePath, showRing: preview.showRing !== false, size: preview.size, tags: preview.tags ?? tags,
+    name: preview.name, imagePath, showRing: preview.showRing !== false, ringStyleId: preview.ringStyleId, size: preview.size, tags: preview.tags ?? tags,
     ...(source && { thumbnailPath }),
   });
   // A new image path (an upload, or stored art renamed to .webp) gets a thumbnail of its own

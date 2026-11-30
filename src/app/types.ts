@@ -71,6 +71,8 @@ export interface BaseToken extends OnOneLevel {
   tags?: string[];
   /** Hex colour for the Atlas ring; undefined uses white. */
   ringColor?: string;
+  /** The ring style the token is framed in (`tokenRings/`); undefined is the classic ring. */
+  ringStyleId?: string;
   /** Active condition IDs referencing ConditionDefinition.id from collection settings */
   conditions?: string[];
   /** Numbers of active valued conditions, by condition id; a valued condition without one has 1. */

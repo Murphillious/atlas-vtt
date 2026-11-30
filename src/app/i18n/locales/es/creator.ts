@@ -53,6 +53,8 @@ export const creator: Translation = {
   'creator.statblocksHint': 'Añade criaturas de tu bóveda a las mismas tarjetas de vista previa que las imágenes subidas.',
   'creator.tags': 'Etiquetas',
   'creator.toggleAllRings': 'Anillo de token para todos',
+  'creator.ringStyleForAll': 'Estilo de anillo para todos',
+  'creator.manageRings': 'Anillos de token…',
   'creator.toggleRing': 'Anillo de token',
   'creator.toggleRingFor': 'Anillo de token para {name}',
   'creator.token.browse': 'o haz clic para buscar imágenes de tokens',

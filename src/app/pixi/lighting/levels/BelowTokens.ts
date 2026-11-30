@@ -2,6 +2,8 @@ import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { TokenEntity } from '../../../types';
 import type { TokenPerception } from '../../../vision/tokenPerception';
 import { HIDDEN_TOKEN_ALPHA } from '../../playerSafeFrame';
+import { ringStyleOf } from '../../../tokenRings/ringStyleRegistry';
+import { ringArtShare } from '../../../tokenRings/ringStyles';
 import { getTokenRingOuterDiameter, tokenArtBox } from '../../token-renderer/tokenRingMetrics';
 import { loadedTokenRingTexture, loadTokenRingTexture } from '../../token-renderer/tokenRingTexture';
 import { computeTokenPixelSize, computeTokenStrokeWidth } from '../../token-renderer/tokenSizing';
@@ -111,12 +113,10 @@ export class BelowTokens {
 
   private place(shown: Shown, token: TokenEntity): void {
     shown.token = token;
-    const size = computeTokenPixelSize(this.cellSize, token.size || 1);
     shown.group.position.set(token.x, token.y);
     shown.group.zIndex = token.layer ?? 0;
     shown.art.rotation = ((token.rotation ?? 0) * Math.PI) / 180;
     shown.ring.rotation = shown.art.rotation;
-    shown.mask.clear().circle(0, 0, size / 2).fill({ color: 0xffffff });
     this.fitArt(shown);
     this.drawRing(shown);
     const path = token.imagePath ?? '';
@@ -128,9 +128,12 @@ export class BelowTokens {
     const { art, mask, token } = shown;
     const framed = token.showRing !== false;
     const size = computeTokenPixelSize(this.cellSize, token.size || 1);
-    const box = tokenArtBox(size, computeTokenStrokeWidth(this.cellSize), framed, art.texture.width, art.texture.height);
+    const artShare = framed ? ringArtShare(ringStyleOf(token.ringStyleId)) : null;
+    const box = tokenArtBox(size, computeTokenStrokeWidth(this.cellSize), framed, art.texture.width, art.texture.height, artShare);
     art.width = box.width;
     art.height = box.height;
+    // The art's circle: the token's own in the classic ring, the hole of a ring style with an opening
+    if (framed) mask.clear().circle(0, 0, box.width / 2).fill({ color: 0xffffff });
     art.mask = framed ? mask : null;
     mask.visible = framed;
   }
@@ -138,11 +141,12 @@ export class BelowTokens {
   /** The ring the map draws around the token (`SpriteFactory.createTokenRing`): its texture, tinted, white without a colour. */
   private drawRing(shown: Shown): void {
     const { ring, token } = shown;
-    const texture = loadedTokenRingTexture();
+    const style = ringStyleOf(token.ringStyleId);
+    const texture = loadedTokenRingTexture(style);
     ring.visible = token.showRing !== false && texture !== null;
     if (token.showRing === false) return;
     if (!texture) {
-      void loadTokenRingTexture().then((loaded) => {
+      void loadTokenRingTexture(style).then((loaded) => {
         if (!loaded || ring.destroyed) return;
         this.drawRing(shown);
         this.onArt();
@@ -153,7 +157,8 @@ export class BelowTokens {
     ring.texture = texture;
     ring.width = ring.height = getTokenRingOuterDiameter(size, computeTokenStrokeWidth(this.cellSize), this.ringScale);
     const tint = Number.parseInt((token.ringColor || '#ffffff').replace('#', ''), 16);
-    ring.tint = Number.isFinite(tint) ? tint : 0xffffff;
+    // A fixed design keeps its own colours
+    ring.tint = style.kind === 'tint' && Number.isFinite(tint) ? tint : 0xffffff;
   }
 
   /** Takes the art of `path` for the token, letting go of what it held; a later load wins over an earlier one still on its way. */

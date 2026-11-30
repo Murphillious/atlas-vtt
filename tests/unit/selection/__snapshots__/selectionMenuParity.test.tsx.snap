@@ -795,6 +795,37 @@ exports[`the desktop menus of what is selected > a token alone 1`] = `
   },
   {
     "follows": false,
+    "icon": "circle-dot",
+    "rows": [
+      {
+        "checked": true,
+        "item": "Classic",
+      },
+      {
+        "checked": false,
+        "item": "Plain band",
+      },
+      {
+        "checked": false,
+        "item": "Meander",
+      },
+      {
+        "checked": false,
+        "item": "Beaded",
+      },
+      {
+        "checked": false,
+        "item": "Gilded meander",
+      },
+      {
+        "checked": false,
+        "item": "Bronze beaded",
+      },
+    ],
+    "submenu": "Ring Style",
+  },
+  {
+    "follows": false,
     "icon": "circle",
     "rows": [
       {
@@ -1008,6 +1039,37 @@ exports[`the desktop menus of what is selected > a token of a selection of token
   {
     "icon": "eye",
     "item": "Preview",
+  },
+  {
+    "follows": false,
+    "icon": "circle-dot",
+    "rows": [
+      {
+        "checked": true,
+        "item": "Classic",
+      },
+      {
+        "checked": false,
+        "item": "Plain band",
+      },
+      {
+        "checked": false,
+        "item": "Meander",
+      },
+      {
+        "checked": false,
+        "item": "Beaded",
+      },
+      {
+        "checked": false,
+        "item": "Gilded meander",
+      },
+      {
+        "checked": false,
+        "item": "Bronze beaded",
+      },
+    ],
+    "submenu": "Ring Style",
   },
   {
     "follows": false,
@@ -1231,6 +1293,37 @@ exports[`the desktop menus of what is selected > a token of a selection of token
   },
   {
     "follows": false,
+    "icon": "circle-dot",
+    "rows": [
+      {
+        "checked": true,
+        "item": "Classic",
+      },
+      {
+        "checked": false,
+        "item": "Plain band",
+      },
+      {
+        "checked": false,
+        "item": "Meander",
+      },
+      {
+        "checked": false,
+        "item": "Beaded",
+      },
+      {
+        "checked": false,
+        "item": "Gilded meander",
+      },
+      {
+        "checked": false,
+        "item": "Bronze beaded",
+      },
+    ],
+    "submenu": "Ring Style",
+  },
+  {
+    "follows": false,
     "icon": "circle",
     "rows": [
       {
@@ -1451,6 +1544,37 @@ exports[`the desktop menus of what is selected > a token outside the selection 1
   },
   {
     "follows": false,
+    "icon": "circle-dot",
+    "rows": [
+      {
+        "checked": true,
+        "item": "Classic",
+      },
+      {
+        "checked": false,
+        "item": "Plain band",
+      },
+      {
+        "checked": false,
+        "item": "Meander",
+      },
+      {
+        "checked": false,
+        "item": "Beaded",
+      },
+      {
+        "checked": false,
+        "item": "Gilded meander",
+      },
+      {
+        "checked": false,
+        "item": "Bronze beaded",
+      },
+    ],
+    "submenu": "Ring Style",
+  },
+  {
+    "follows": false,
     "icon": "circle",
     "rows": [
       {
@@ -1663,6 +1787,37 @@ exports[`the desktop menus of what is selected > a token without values of its o
   },
   {
     "follows": false,
+    "icon": "circle-dot",
+    "rows": [
+      {
+        "checked": true,
+        "item": "Classic",
+      },
+      {
+        "checked": false,
+        "item": "Plain band",
+      },
+      {
+        "checked": false,
+        "item": "Meander",
+      },
+      {
+        "checked": false,
+        "item": "Beaded",
+      },
+      {
+        "checked": false,
+        "item": "Gilded meander",
+      },
+      {
+        "checked": false,
+        "item": "Bronze beaded",
+      },
+    ],
+    "submenu": "Ring Style",
+  },
+  {
+    "follows": false,
     "icon": "circle",
     "rows": [
       {
@@ -1872,6 +2027,37 @@ exports[`the desktop menus of what is selected > a token without values of its o
   {
     "icon": "eye",
     "item": "Preview",
+  },
+  {
+    "follows": false,
+    "icon": "circle-dot",
+    "rows": [
+      {
+        "checked": true,
+        "item": "Classic",
+      },
+      {
+        "checked": false,
+        "item": "Plain band",
+      },
+      {
+        "checked": false,
+        "item": "Meander",
+      },
+      {
+        "checked": false,
+        "item": "Beaded",
+      },
+      {
+        "checked": false,
+        "item": "Gilded meander",
+      },
+      {
+        "checked": false,
+        "item": "Bronze beaded",
+      },
+    ],
+    "submenu": "Ring Style",
   },
   {
     "follows": false,

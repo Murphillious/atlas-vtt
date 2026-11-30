@@ -49,6 +49,8 @@ export const creator: Translation = {
   'creator.statblocksHint': 'Добавляйте существ из хранилища в те же карточки, что и загруженные изображения.',
   'creator.tags': 'Теги',
   'creator.toggleAllRings': 'Кольцо токена для всех',
+  'creator.ringStyleForAll': 'Стиль кольца для всех',
+  'creator.manageRings': 'Кольца токенов…',
   'creator.toggleRing': 'Кольцо токена',
   'creator.toggleRingFor': 'Кольцо токена: {name}',
   'creator.token.browse': 'или нажмите, чтобы выбрать изображения токенов',

@@ -1,0 +1,135 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// Token rings – the vault's own rings and the form that adds one
+// ═══════════════════════════════════════════════════════════════════════════
+
+@use '../../../../../../styles/tokens' as *;
+@use '../../../../../../styles/mixins' as *;
+
+.atlas-ring-library-modal {
+  @include atlas-modal-overlay;
+}
+
+.atlas-ring-library {
+  @include atlas-modal-window;
+  width: 480px;
+  max-height: min(640px, 90vh);
+}
+
+.atlas-ring-library__header {
+  @include atlas-modal-header;
+}
+
+.atlas-ring-library__body {
+  @include atlas-flex-col($gap: $spacing-l);
+  padding: $spacing-l;
+  overflow-y: auto;
+}
+
+.atlas-ring-library__default {
+  @include atlas-flex-row($gap: $spacing-m);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.atlas-ring-library__list {
+  @include atlas-flex-col($gap: $spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.atlas-ring-library__empty {
+  color: var(--text-muted);
+  font-size: $font-ui-small;
+}
+
+.atlas-ring-library__row {
+  @include atlas-flex-row($gap: $spacing-m);
+  align-items: center;
+}
+
+.atlas-ring-library__thumb {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.atlas-ring-library__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atlas-ring-library__kind {
+  color: var(--text-muted);
+  font-size: $font-ui-smaller;
+}
+
+.atlas-ring-library__upload {
+  @include atlas-flex-row($gap: $spacing-m);
+  align-items: center;
+}
+
+.atlas-ring-library__info {
+  display: inline-flex;
+  color: var(--text-muted);
+  cursor: help;
+}
+
+.atlas-ring-library__form {
+  @include atlas-flex-row($gap: $spacing-l);
+  align-items: flex-start;
+}
+
+// The ring as a token will wear it: over a disc as wide as its opening.
+.atlas-ring-library__preview {
+  position: relative;
+  flex-shrink: 0;
+  width: 160px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+.atlas-ring-library__disc {
+  border-radius: 50%;
+  background: var(--background-modifier-border-hover);
+}
+
+.atlas-ring-library__fields {
+  @include atlas-flex-col($gap: $spacing-s);
+  flex: 1;
+  min-width: 0;
+
+  input[type='text'] {
+    width: 100%;
+  }
+}
+
+.atlas-ring-library__warning {
+  margin: 0;
+  color: var(--text-warning);
+  font-size: $font-ui-smaller;
+}
+
+.atlas-ring-library__error {
+  margin: 0;
+  color: var(--text-error);
+  font-size: $font-ui-smaller;
+}
+
+.atlas-ring-library__footer {
+  @include atlas-flex-row($gap: $spacing-m);
+  justify-content: flex-end;
+  padding: $spacing-l;
+}

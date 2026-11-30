@@ -104,6 +104,8 @@ import { migrateSettingsToPluginData } from './src/app/plugin/settingsMigration'
 import { pluginDataStore } from './src/app/plugin/pluginDataStore';
 import { SystemPresetFiles } from './src/app/services/systemPresets/SystemPresetFiles';
 import { DiceSetFiles } from './src/app/services/diceSets/DiceSetFiles';
+import { RingFiles } from './src/app/services/tokenRings/RingFiles';
+import { RingStyleService } from './src/app/services/tokenRings/RingStyleService';
 import { registerChromeVisibility } from './src/app/plugin/chromeVisibility';
 import { registerObsidianSyncNotice } from './src/app/plugin/obsidianSyncNotice';
 import { registerVaultSync } from './src/app/plugin/vaultSync';
@@ -231,6 +233,10 @@ export default class AtlasVTTPlugin extends Plugin {
     registerPlayerTokens(this, campaignPlayers, campaignsRead);
     // The vault's dice sets are vault files too; collections and templates pick from them.
     void DiceSetFiles.open(this.app).load().catch((error: unknown) => console.error('[Atlas] Reading the dice sets failed:', error));
+    // And so are the token rings the user added, which tokens are framed in beside Atlas' own.
+    const ringFiles = RingFiles.open(this.app);
+    const rings = RingStyleService.open(this.app, ringFiles);
+    void ringFiles.load().then(() => rings.refresh()).catch((error: unknown) => console.error('[Atlas] Reading the token rings failed:', error));
     const data = pluginDataStore(this, this.app.vault.adapter, normalizePath(`${this.manifest.dir ?? ''}/data.json`));
     // Settings carried over even when the data file migration failed, so they are not lost to the defaults.
     const settingsReady = storageReady.catch(() => undefined).then(async () => {
@@ -392,6 +398,8 @@ export default class AtlasVTTPlugin extends Plugin {
     SoundRecordStore.release(this.app);
     SoundLibrary.release(this.app);
     DiceSetFiles.release(this.app);
+    RingStyleService.release(this.app);
+    RingFiles.release(this.app);
     this.widgetSyncService?.destroy();
     this.widgetSyncService = undefined;
 

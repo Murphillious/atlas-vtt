@@ -53,6 +53,8 @@ export const creator: Translation = {
   'creator.statblocksHint': 'Adicione criaturas do seu cofre aos mesmos cartões de prévia que as imagens enviadas.',
   'creator.tags': 'Tags',
   'creator.toggleAllRings': 'Anel do token para todos',
+  'creator.ringStyleForAll': 'Estilo de anel para todos',
+  'creator.manageRings': 'Anéis de token…',
   'creator.toggleRing': 'Anel do token',
   'creator.toggleRingFor': 'Anel do token de {name}',
   'creator.token.browse': 'ou clique para procurar imagens de token',

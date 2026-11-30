@@ -36,6 +36,7 @@ export interface AssetsByTab {
 interface TokenPreviewSource {
   thumbnailPath?: string | undefined;
   showRing?: boolean | undefined;
+  ringStyleId?: string | undefined;
 }
 
 /** Token asset preview data keyed by image path. */
@@ -97,7 +98,7 @@ export function partitionByTab(assets: readonly ServiceAsset[]): AssetsByTab {
 }
 
 export function tokenPreviewSources(tokens: readonly ServiceTokenAsset[]): TokenPreviewSources {
-  return new Map(tokens.map((token) => [token.imagePath, { thumbnailPath: token.thumbnailPath, showRing: token.showRing }]));
+  return new Map(tokens.map((token) => [token.imagePath, { thumbnailPath: token.thumbnailPath, showRing: token.showRing, ringStyleId: token.ringStyleId }]));
 }
 
 /**
@@ -115,10 +116,12 @@ function encounterTokenPreview(
   if (!url) return null;
   const showRing = ref.state ? ref.state.showRing : source?.showRing;
   const ringColor = ref.state?.ringColor;
+  const ringStyleId = ref.state ? ref.state.ringStyleId : source?.ringStyleId;
   return {
     url,
     ...(showRing !== undefined && { showRing }),
     ...(ringColor !== undefined && { ringColor }),
+    ...(ringStyleId !== undefined && { ringStyleId }),
   };
 }
 
@@ -193,6 +196,7 @@ export function formatServiceAsset(
         imageUrl,
         imagePath: asset.imagePath,
         ...(asset.showRing !== undefined && { showRing: asset.showRing }),
+        ...(asset.ringStyleId !== undefined && { ringStyleId: asset.ringStyleId }),
         ...(asset.size !== undefined && { size: asset.size }),
         ...(asset.statblockPath !== undefined && { statblockPath: asset.statblockPath }),
         ...(isPlayerCharacter(asset) && { playerCharacter: true as const }),
