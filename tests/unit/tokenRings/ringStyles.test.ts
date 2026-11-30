@@ -61,14 +61,14 @@ describe('ring styles', () => {
 
 describe('portrait rings', () => {
   it('leaves the classic ring to the stylesheet', () => {
-    expect(portraitRing(undefined)).toEqual({ styleId: CLASSIC_RING_ID, fixed: false, image: undefined, artInset: undefined });
+    expect(portraitRing(undefined)).toEqual({ styleId: CLASSIC_RING_ID, fixed: false, image: undefined, artInset: undefined, popOut: undefined });
   });
 
-  it('names a built-in ring by its id and insets the art to its opening', () => {
+  it('names a built-in ring by its id, sets its image and insets the art to its opening', () => {
     const ring = portraitRing('builtin:gilded-meander');
     expect(ring.styleId).toBe('builtin:gilded-meander');
     expect(ring.fixed).toBe(true);
-    expect(ring.image).toBeUndefined();
+    expect(ring.image).toBe(`url("${ringStyleOf('builtin:gilded-meander').image}")`);
     expect(ring.artInset).toBe(`${((1 - 0.76 * 1.03) / 2 * 100).toFixed(2)}%`);
   });
 

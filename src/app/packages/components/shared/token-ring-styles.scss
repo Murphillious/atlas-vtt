@@ -1,15 +1,7 @@
 // Ring styles of a token portrait (`tokenPortraitRing.ts`). Kept apart from `token-portrait.scss`:
 // that sheet is also what an online player's device draws a statblock with, which gets the classic ring.
 
-// Atlas' other rings, found by the style's id (`tokenRings/ringStyles.ts`); a ring the
-// user added sets the image inline, as a short URL of the vault's file.
-$built-in-rings: (band, meander, beaded, gilded-meander, bronze-beaded);
-
-@each $ring in $built-in-rings {
-  .atlas-token-ring[data-ring-style='builtin:#{$ring}'] {
-    --atlas-token-ring-image: url('../../../assets/token-rings/#{$ring}.webp');
-  }
-}
+// Every ring but the classic one sets its image inline, as a short object URL (`ringStyles.ts`).
 
 // A fixed design is drawn in its own colours: no tint, so no mask to restore after one.
 .atlas-token-ring--fixed {

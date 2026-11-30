@@ -1,6 +1,6 @@
 import { readPopOut } from '../../../tokenRings/popOut';
 import { ringStyleOf } from '../../../tokenRings/ringStyleRegistry';
-import { isBuiltInRing, ringArtShare } from '../../../tokenRings/ringStyles';
+import { CLASSIC_RING_ID, ringArtShare } from '../../../tokenRings/ringStyles';
 import './token-ring-styles.scss';
 
 /** What a portrait needs to draw a ring style as the canvas does; both portrait twins read it. */
@@ -9,7 +9,7 @@ export interface PortraitRing {
   styleId: string;
   /** A fixed design: drawn in its own colours, never tinted. */
   fixed: boolean;
-  /** `--atlas-token-ring-image` for a ring the stylesheet does not hold (one the user added). */
+  /** `--atlas-token-ring-image` for every ring but the classic one, which the stylesheet holds. */
   image: string | undefined;
   /** `--atlas-token-art-inset`: how far the art lies inside the ring's outer edge; unset is the classic ring's. */
   artInset: string | undefined;
@@ -43,7 +43,7 @@ export function portraitRing(ringStyleId: string | undefined, popOutOf?: unknown
   return {
     styleId: style.id,
     fixed: style.kind === 'fixed',
-    image: isBuiltInRing(style.id) ? undefined : `url("${style.image}")`,
+    image: style.id === CLASSIC_RING_ID ? undefined : `url("${style.image}")`,
     artInset: share === null ? undefined : `${((1 - share) / 2 * 100).toFixed(2)}%`,
     popOut: popOut && { bleed: String(popOut.bleed), inset: `${((1 - artShare * popOut.bleed) / 2 * 100).toFixed(2)}%` },
   };
