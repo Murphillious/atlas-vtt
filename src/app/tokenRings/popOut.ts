@@ -17,6 +17,14 @@ export interface PopOut {
   bleed: number;
 }
 
+/** How a library token is framed, which the tokens placed from it take over. */
+export interface TokenFraming {
+  /** The ring style (`ringStyles.ts`); unset is the classic ring. */
+  ringStyleId?: string;
+  /** The token's image is larger than its disc and rises over the ring. */
+  popOut?: PopOut;
+}
+
 /**
  * The bleed of a new pop-out token: the token creator's whole well around its crop circle
  * (`TOKEN_CROP_FRACTION`), so what the well shows is what the token keeps.
