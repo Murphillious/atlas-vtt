@@ -1,7 +1,7 @@
 import React from 'react';
 import { RevealImage } from '../primitives/RevealImage';
 import { Skeleton } from '../primitives/Skeleton';
-import { ART_BLEED_VARIABLE, ART_INSET_VARIABLE, FIXED_RING_CLASS, POP_OUT_CLASS, POP_OUT_INSET_VARIABLE, portraitRing, RING_COLOR_VARIABLE, RING_IMAGE_VARIABLE } from './tokenPortraitRing';
+import { ART_BLEED_VARIABLE, ART_INSET_VARIABLE, FIXED_RING_CLASS, POP_OUT_CLASS, POP_OUT_INSET_VARIABLE, POP_OUT_REACH_VARIABLE, portraitRing, RING_COLOR_VARIABLE, RING_IMAGE_VARIABLE } from './tokenPortraitRing';
 import type { PopOut } from '../../../tokenRings/popOut';
 import './token-portrait.scss';
 
@@ -42,7 +42,7 @@ export function TokenPortrait({ src, alt, ringColor, ringStyleId, popOut, showRi
   const frameStyle = {
     ...style,
     ...(showRing && ring.artInset && { [ART_INSET_VARIABLE]: ring.artInset }),
-    ...(ring.popOut && { [ART_BLEED_VARIABLE]: ring.popOut.bleed, [POP_OUT_INSET_VARIABLE]: ring.popOut.inset }),
+    ...(ring.popOut && { [ART_BLEED_VARIABLE]: ring.popOut.bleed, [POP_OUT_INSET_VARIABLE]: ring.popOut.inset, [POP_OUT_REACH_VARIABLE]: ring.popOut.reach }),
   } as React.CSSProperties;
 
   return (

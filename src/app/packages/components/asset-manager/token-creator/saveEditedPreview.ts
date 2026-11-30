@@ -24,12 +24,12 @@ export interface EditedPreviewSave extends SaveImageContext {
 }
 
 /** The pop-out a preview's token is saved with: only a framed token has one. */
-export function savedPopOut(preview: Pick<TokenPreview, 'showRing' | 'popOut'>): PopOut | undefined {
-  return preview.popOut && preview.showRing !== false ? newPopOut() : undefined;
+export function savedPopOut(preview: Pick<TokenPreview, 'showRing' | 'popOut' | 'popOutReach'>): PopOut | undefined {
+  return preview.popOut && preview.showRing !== false ? newPopOut(preview.popOutReach) : undefined;
 }
 
 /** `popOut` for a new asset, left out where the token has none. */
-export function popOutField(preview: Pick<TokenPreview, 'showRing' | 'popOut'>): { popOut?: PopOut } {
+export function popOutField(preview: Pick<TokenPreview, 'showRing' | 'popOut' | 'popOutReach'>): { popOut?: PopOut } {
   const popOut = savedPopOut(preview);
   return popOut ? { popOut } : {};
 }

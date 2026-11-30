@@ -1,5 +1,5 @@
 import { Mesh, MeshGeometry, type Sprite } from 'pixi.js';
-import type { PopOut } from '../../tokenRings/popOut';
+import { readPopOutReach, type PopOut } from '../../tokenRings/popOut';
 import type { TokenGroupContainer } from './types';
 
 /** The part of a pop-out token's art drawn over its ring. */
@@ -8,18 +8,19 @@ export const TOKEN_POP_OUT_LABEL = 'tokenPopOut';
 const POP_OUT_Z = 3;
 
 /** Each token's pop-out layer and what its geometry was built for. */
-const layers = new WeakMap<TokenGroupContainer, { mesh: Mesh<MeshGeometry>; side: number }>();
+const layers = new WeakMap<TokenGroupContainer, { mesh: Mesh<MeshGeometry>; side: number; reach: number }>();
 
 /**
- * The top half of the token's image as a quad: `side` wide, from its top edge down to the token's
- * middle. A quad of the texture's top half, never a mask: a mask is a stencil pass that breaks
+ * The top of the token's image as a quad: `side` wide, from its top edge down `reach` of its
+ * height. A quad of that part of the texture, never a mask: a mask is a stencil pass that breaks
  * PIXI's batch.
  */
-function topHalfGeometry(side: number): MeshGeometry {
+function topGeometry(side: number, reach: number): MeshGeometry {
   const half = side / 2;
+  const bottom = side * reach - half;
   const geometry = new MeshGeometry({
-    positions: new Float32Array([-half, -half, half, -half, half, 0, -half, 0]),
-    uvs: new Float32Array([0, 0, 1, 0, 1, 0.5, 0, 0.5]),
+    positions: new Float32Array([-half, -half, half, -half, half, bottom, -half, bottom]),
+    uvs: new Float32Array([0, 0, 1, 0, 1, reach, 0, reach]),
     indices: new Uint32Array([0, 1, 2, 0, 2, 3]),
   });
   geometry.batchMode = 'batch';
@@ -38,15 +39,17 @@ export function syncTokenPopOut(container: TokenGroupContainer, sprite: Sprite, 
     return;
   }
   const side = artDiameter * popOut.bleed;
+  const reach = readPopOutReach(popOut.reach);
   if (!layer || layer.mesh.destroyed) {
-    const mesh = new Mesh({ geometry: topHalfGeometry(side), texture: sprite.texture, label: TOKEN_POP_OUT_LABEL, eventMode: 'none', zIndex: POP_OUT_Z });
+    const mesh = new Mesh({ geometry: topGeometry(side, reach), texture: sprite.texture, label: TOKEN_POP_OUT_LABEL, eventMode: 'none', zIndex: POP_OUT_Z });
     container.addChild(mesh);
-    layer = { mesh, side };
+    layer = { mesh, side, reach };
     layers.set(container, layer);
-  } else if (layer.side !== side) {
+  } else if (layer.side !== side || layer.reach !== reach) {
     const old = layer.mesh.geometry;
-    layer.mesh.geometry = topHalfGeometry(side);
+    layer.mesh.geometry = topGeometry(side, reach);
     layer.side = side;
+    layer.reach = reach;
     old.destroy();
   }
   layer.mesh.texture = sprite.texture;
