@@ -16,6 +16,7 @@ import { loadedTokenRingTexture, loadTokenRingTexture } from './tokenRingTexture
 import { ringStyleOf } from '../../tokenRings/ringStyleRegistry';
 import { CLASSIC_RING_ID, type RingStyle } from '../../tokenRings/ringStyles';
 import { OVERLAYS_LABEL } from './TokenOverlays';
+import { TOKEN_POP_OUT_LABEL } from './tokenPopOut';
 import { computeTokenPixelSize, computeTokenStrokeWidth } from './tokenSizing';
 
 // Cached textures - generated once, reused for all tokens
@@ -133,7 +134,7 @@ export class SpriteFactory {
   /** Turns the token's art, its ring and the overlays other plugins draw on it, never the container: its UI and glass stay upright. */
   updateTokenRotation(container: Container, rotation: number): void {
     const radians = (rotation * Math.PI) / 180;
-    for (const label of ['tokenSprite', TOKEN_ART_DISC_LABEL, 'tokenRing', OVERLAYS_LABEL]) {
+    for (const label of ['tokenSprite', TOKEN_ART_DISC_LABEL, TOKEN_POP_OUT_LABEL, 'tokenRing', OVERLAYS_LABEL]) {
       const part = container.getChildByLabel(label);
       if (part) part.rotation = radians;
     }

@@ -25,6 +25,7 @@ function addTokenRow(artEl: HTMLElement, previews: readonly EncounterTokenPrevie
       showRing: preview.showRing ?? true,
       ringColor: preview.ringColor,
       ringStyleId: preview.ringStyleId,
+      popOut: preview.popOut,
       cls: 'atlas-link-embed__token',
     });
   }

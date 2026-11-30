@@ -364,6 +364,15 @@
   pointer-events: none;
 }
 
+// The part of a pop-out token's art that lies over its ring: the top half of the well.
+.atlas-token-card__popout {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  clip-path: inset(0 0 50% 0);
+  pointer-events: none;
+}
+
 .atlas-token-card__tags {
   color: var(--text-muted);
   font-size: $font-ui-smaller;

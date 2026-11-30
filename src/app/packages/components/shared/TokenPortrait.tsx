@@ -1,7 +1,8 @@
 import React from 'react';
 import { RevealImage } from '../primitives/RevealImage';
 import { Skeleton } from '../primitives/Skeleton';
-import { ART_INSET_VARIABLE, FIXED_RING_CLASS, portraitRing, RING_COLOR_VARIABLE, RING_IMAGE_VARIABLE } from './tokenPortraitRing';
+import { ART_BLEED_VARIABLE, ART_INSET_VARIABLE, FIXED_RING_CLASS, POP_OUT_CLASS, POP_OUT_INSET_VARIABLE, portraitRing, RING_COLOR_VARIABLE, RING_IMAGE_VARIABLE } from './tokenPortraitRing';
+import type { PopOut } from '../../../tokenRings/popOut';
 import './token-portrait.scss';
 
 interface TokenPortraitProps {
@@ -13,6 +14,8 @@ interface TokenPortraitProps {
   ringColor?: string | undefined;
   /** The token's ring style (`tokenRings/`); the classic ring when omitted. */
   ringStyleId?: string | undefined;
+  /** The token's pop-out (`tokenRings/popOut.ts`): its art rises over the ring as on the canvas. */
+  popOut?: PopOut | undefined;
   className?: string | undefined;
   style?: React.CSSProperties | undefined;
   /** Defer loading until the portrait nears the viewport, for long lists. */
@@ -30,20 +33,25 @@ function Art({ src, alt, lazy, reveal, pending }: Pick<TokenPortraitProps, 'src'
 }
 
 /** Circular token art framed by the same ring image the canvas draws. */
-export function TokenPortrait({ src, alt, ringColor, ringStyleId, showRing = true, className, style, lazy, reveal, pending }: TokenPortraitProps): React.JSX.Element {
-  const ring = portraitRing(ringStyleId);
+export function TokenPortrait({ src, alt, ringColor, ringStyleId, popOut, showRing = true, className, style, lazy, reveal, pending }: TokenPortraitProps): React.JSX.Element {
+  const ring = portraitRing(ringStyleId, showRing ? popOut : undefined);
   const ringStyle = {
     ...(ringColor && { [RING_COLOR_VARIABLE]: ringColor }),
     ...(ring.image && { [RING_IMAGE_VARIABLE]: ring.image }),
   } as React.CSSProperties;
-  const frameStyle = showRing && ring.artInset ? ({ ...style, [ART_INSET_VARIABLE]: ring.artInset } as React.CSSProperties) : style;
+  const frameStyle = {
+    ...style,
+    ...(showRing && ring.artInset && { [ART_INSET_VARIABLE]: ring.artInset }),
+    ...(ring.popOut && { [ART_BLEED_VARIABLE]: ring.popOut.bleed, [POP_OUT_INSET_VARIABLE]: ring.popOut.inset }),
+  } as React.CSSProperties;
 
   return (
-    <div className={`atlas-token-portrait ${showRing ? '' : 'atlas-token-portrait--unframed'} ${className ?? ''}`} style={frameStyle}>
+    <div className={`atlas-token-portrait ${showRing ? '' : 'atlas-token-portrait--unframed'} ${ring.popOut ? POP_OUT_CLASS : ''} ${className ?? ''}`} style={frameStyle}>
       <div className="atlas-token-image-wrapper">
         <Art src={src} alt={alt} lazy={lazy} reveal={reveal} pending={pending} />
       </div>
       {showRing && <div className={`atlas-token-ring ${ring.fixed ? FIXED_RING_CLASS : ''}`} data-ring-style={ring.styleId} style={ringStyle} />}
+      {ring.popOut && !pending && src && <div className="atlas-token-popout" style={{ backgroundImage: `url("${src}")` }} />}
     </div>
   );
 }

@@ -2,7 +2,8 @@ import { convertVideoMap } from '../../../../import/videoMaps/videoMapConversion
 import { isVideoMapPath } from '../../../../pixi/mosaicCanvas/video/videoMapFiles';
 import { IMAGE_PRESETS, optimizeImage, renderFramedImage, type ProcessedImage, type ThumbnailSpec } from '../../../../imageProcessing/imageProcessing';
 import { THUMBNAIL_SPEC } from '../../../../services/AssetThumbnailService';
-import { cropReset, tokenCropPlacement } from './cropMath';
+import { POP_OUT_BLEED } from '../../../../tokenRings/popOut';
+import { cropReset, popOutPlacement, tokenCropPlacement } from './cropMath';
 import type { CreatorMode, ImagePosition } from './types';
 
 /** Token images never get fewer pixels than this, so small art stays usable on the map. */
@@ -76,6 +77,15 @@ export function cropTokenImage(file: File, scale: number, position: ImagePositio
     renderFramedImage(file, tokenCropPlacement(scale, position, framed), {
       minSize: MIN_TOKEN_SIZE, maxSize: maxWidth, quality, thumbnail: THUMBNAIL_SPEC, signal: shareSignal, background,
       ...(background && { sourcePreview: TOKEN_CARD_PREVIEW }),
+    }));
+}
+
+/** A pop-out token's image: the whole well, with as many pixels in its disc as any token's. */
+export function popOutTokenImage(file: File, scale: number, position: ImagePosition, signal?: AbortSignal): Promise<ProcessedImage> {
+  const { maxWidth, quality } = IMAGE_PRESETS.token;
+  return shared(file, `popout:${scale}:${position.x}:${position.y}`, signal, (shareSignal) =>
+    renderFramedImage(file, popOutPlacement(scale, position), {
+      minSize: Math.round(MIN_TOKEN_SIZE * POP_OUT_BLEED), maxSize: Math.round(maxWidth * POP_OUT_BLEED), quality, thumbnail: THUMBNAIL_SPEC, signal: shareSignal,
     }));
 }
 

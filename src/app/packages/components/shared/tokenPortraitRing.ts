@@ -1,3 +1,4 @@
+import { readPopOut } from '../../../tokenRings/popOut';
 import { ringStyleOf } from '../../../tokenRings/ringStyleRegistry';
 import { isBuiltInRing, ringArtShare } from '../../../tokenRings/ringStyles';
 import './token-ring-styles.scss';
@@ -12,20 +13,38 @@ export interface PortraitRing {
   image: string | undefined;
   /** `--atlas-token-art-inset`: how far the art lies inside the ring's outer edge; unset is the classic ring's. */
   artInset: string | undefined;
+  /** Set for a pop-out token: how its larger image lies in the disc, and where the part over the ring lies. */
+  popOut: PortraitPopOut | undefined;
+}
+
+export interface PortraitPopOut {
+  /** `--atlas-token-art-bleed`: the image's side as a multiple of the disc's. */
+  bleed: string;
+  /** `--atlas-token-popout-inset`: where the image's square lies in the portrait; negative where it reaches past it. */
+  inset: string;
 }
 
 export const RING_IMAGE_VARIABLE = '--atlas-token-ring-image';
 export const RING_COLOR_VARIABLE = '--atlas-token-ring-color';
 export const ART_INSET_VARIABLE = '--atlas-token-art-inset';
 export const FIXED_RING_CLASS = 'atlas-token-ring--fixed';
+export const POP_OUT_CLASS = 'atlas-token-portrait--popout';
+export const ART_BLEED_VARIABLE = '--atlas-token-art-bleed';
+export const POP_OUT_INSET_VARIABLE = '--atlas-token-popout-inset';
 
-export function portraitRing(ringStyleId: string | undefined): PortraitRing {
+/** The classic ring's art inset as a share of the portrait (`token-portrait.scss`). */
+const CLASSIC_ART_INSET = 0.05;
+
+export function portraitRing(ringStyleId: string | undefined, popOutOf?: unknown): PortraitRing {
   const style = ringStyleOf(ringStyleId);
   const share = ringArtShare(style);
+  const popOut = readPopOut(popOutOf);
+  const artShare = share ?? 1 - 2 * CLASSIC_ART_INSET;
   return {
     styleId: style.id,
     fixed: style.kind === 'fixed',
     image: isBuiltInRing(style.id) ? undefined : `url("${style.image}")`,
     artInset: share === null ? undefined : `${((1 - share) / 2 * 100).toFixed(2)}%`,
+    popOut: popOut && { bleed: String(popOut.bleed), inset: `${((1 - artShare * popOut.bleed) / 2 * 100).toFixed(2)}%` },
   };
 }

@@ -12,6 +12,7 @@ import { rulesLookup } from '../../../../services/mapRules';
 import { placementVision } from '../../../../creatures/placementVision';
 import { isPlayerCharacter } from '../../../../characters/playerCharacters';
 import { t } from '../../../../i18n';
+import { readPopOut, type PopOut } from '../../../../tokenRings/popOut';
 import { loadStatblockOverrides, type StatblockOverrides } from './statblockLoader';
 import type { SpawnContext, SpawnTarget } from './spawnTarget';
 
@@ -27,6 +28,7 @@ export interface TokenSpawnData extends Omit<StatblockOverrides, 'hitDice'> {
   size?: number;
   showRing?: boolean;
   ringStyleId?: string;
+  popOut?: PopOut;
   vision?: TokenVision;
   overriddenMax?: string[];
 }
@@ -41,6 +43,7 @@ export interface TokenSource {
   size?: number | undefined;
   showRing?: boolean | undefined;
   ringStyleId?: string | undefined;
+  popOut?: PopOut | undefined;
   /** Placed from one of the players' characters (`isPlayerCharacter`): its token sees by default. */
   playerCharacter: boolean;
 }
@@ -55,6 +58,7 @@ export interface TokenSourceRef {
   size?: number;
   showRing?: boolean;
   ringStyleId?: string;
+  popOut?: PopOut;
 }
 
 /** What the scene tokens join decides about them: its collection's resources, vision defaults and initiative rules. */
@@ -82,6 +86,7 @@ export async function resolveTokenSource(ctx: SpawnContext, ref: TokenSourceRef)
     size: record?.size ?? ref.size,
     showRing: record?.showRing ?? ref.showRing,
     ringStyleId: record?.ringStyleId ?? ref.ringStyleId,
+    popOut: readPopOut(record ? record.popOut : ref.popOut),
     playerCharacter: record !== null && isPlayerCharacter(record),
   };
 }
@@ -118,7 +123,7 @@ export interface BuiltToken {
 export async function buildTokenData(
   app: ObsidianApp,
   pos: { x: number; y: number },
-  { assetId, imagePath, name, statblockPath, size, showRing, ringStyleId, playerCharacter }: TokenSource,
+  { assetId, imagePath, name, statblockPath, size, showRing, ringStyleId, popOut, playerCharacter }: TokenSource,
   rules: SpawnRules,
 ): Promise<BuiltToken> {
   const data: TokenSpawnData = {
@@ -133,6 +138,7 @@ export async function buildTokenData(
   if (size !== undefined) data.size = size;
   if (showRing !== undefined) data.showRing = showRing;
   if (ringStyleId !== undefined) data.ringStyleId = ringStyleId;
+  if (popOut !== undefined) data.popOut = popOut;
 
   let hitDice: string | undefined;
   if (statblockPath) {

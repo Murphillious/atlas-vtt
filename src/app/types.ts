@@ -1,6 +1,7 @@
 // types.ts
 // Shared interfaces and types for Atlas VTT
 
+import type { PopOut } from './tokenRings/popOut';
 import type { SideId } from './types/initiativeRulesTypes';
 import type { LightEmission, TokenVision } from './types/lightingTypes';
 import type { OnOneLevel } from './types/sceneLevelTypes';
@@ -73,6 +74,8 @@ export interface BaseToken extends OnOneLevel {
   ringColor?: string;
   /** The ring style the token is framed in (`tokenRings/`); undefined is the classic ring. */
   ringStyleId?: string;
+  /** Art that rises over the ring (`tokenRings/popOut.ts`): the image is larger than the token's disc. */
+  popOut?: PopOut;
   /** Active condition IDs referencing ConditionDefinition.id from collection settings */
   conditions?: string[];
   /** Numbers of active valued conditions, by condition id; a valued condition without one has 1. */
