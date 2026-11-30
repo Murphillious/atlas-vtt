@@ -29,7 +29,7 @@ import { isKnownAssetType, isPayloadUnread, serializeRecord } from './library/re
 import { assetKey, emptyLibraryState, libraryClock, parseLibraryState } from './library/libraryState';
 import { indexText, snapshotIndex } from './library/indexSnapshot';
 import { showNotice } from '../ui/notice';
-import type { PopOut } from '../tokenRings/popOut';
+import type { TokenFraming } from '../tokenRings/popOut';
 import { workSlices } from '../utils/workSlices';
 
 export interface BaseAsset {
@@ -43,13 +43,9 @@ export interface BaseAsset {
   modifiedAt: number;
 }
 
-export interface TokenAsset extends BaseAsset {
+export interface TokenAsset extends BaseAsset, TokenFraming {
   /** False preserves the whole artwork without an Atlas frame. Defaults to true. */
   showRing?: boolean;
-  /** The ring style tokens placed from this asset are framed in (`tokenRings/`); unset is the classic ring. */
-  ringStyleId?: string;
-  /** The token's image is larger than its disc and rises over the ring (`tokenRings/popOut.ts`). */
-  popOut?: PopOut;
   type: 'token';
   imagePath: string;
   /** Default footprint of spawned tokens as the size multiplier from `tokenSizing.ts`; missing means 1×1. */

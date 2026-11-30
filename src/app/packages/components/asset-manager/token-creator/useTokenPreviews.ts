@@ -4,7 +4,7 @@ import { ImageTooLargeError, ImageUnsupportedError } from '../../../../imageProc
 import { VideoMapRefusedError } from '../../../../import/videoMaps/videoMapConversion';
 import { isVideoMapPath } from '../../../../pixi/mosaicCanvas/video/videoMapFiles';
 import { convertForPreview } from './tokenImages';
-import type { CreatorMode, EditTokenInput, PreviewImage, TokenPreview, TokenPreviewPatch } from './types';
+import type { CreatorMode, EditTokenInput, PreviewImage, RingStyleDefaults, TokenPreview, TokenPreviewPatch } from './types';
 import { cropReset } from './cropMath';
 import { previewFromEdit, previewFromFile, revokeIfBlob, withQueuedPatches } from './previewItems';
 import { useBatchProgress } from './useBatchProgress';
@@ -13,16 +13,10 @@ import { creatorDraft, forgetCreatorDraft, keepCreatorDraft, type KeptConversion
 
 export type { PreviewConversionKind } from './creatorDraft';
 
-export interface TokenPreviewsApi {
+export interface TokenPreviewsApi extends RingStyleDefaults {
   previews: TokenPreview[];
   defaultRing: boolean;
   setAllRings: (showRing: boolean) => void;
-  /** The ring style new images start with, and what the rail's picker shows without images. */
-  defaultRingStyle: string | undefined;
-  /** Gives every preview the style and makes it the default of images added later. */
-  setAllRingStyles: (ringStyleId: string | undefined) => void;
-  /** Sets the default of images added later alone (the collection's default ring). */
-  setDefaultRingStyle: (ringStyleId: string | undefined) => void;
   selectedIds: string[];
   addFiles: (files: File[]) => void;
   addImages: (images: PreviewImage[]) => void;

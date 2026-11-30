@@ -1,4 +1,4 @@
-import { normalizePath, TFile, type App } from 'obsidian';
+import { normalizePath, TFile, type App, type EventRef } from 'obsidian';
 import { t } from '../../i18n';
 import { setUserRingStyles } from '../../tokenRings/ringStyleRegistry';
 import type { RingKind, RingStyle } from '../../tokenRings/ringStyles';
@@ -46,11 +46,17 @@ export class RingStyleService {
   /** Object URLs of the images held, by vault path, with the file time each was read at. */
   private readonly images = new Map<string, { url: string; mtime: number }>();
   private readonly stop: () => void;
+  private readonly imageArrived: EventRef;
   private refreshing: Promise<void> = Promise.resolve();
   private destroyed = false;
 
   private constructor(private readonly app: App, private readonly files: RingFiles) {
     this.stop = files.onChange(() => { void this.refresh(); });
+    // A ring's image can arrive after its record: at startup the vault lists its files only after
+    // the plugin loaded (each as a `create`), and a sync tool brings files in any order.
+    this.imageArrived = app.vault.on('create', (file) => {
+      if (file.path.startsWith(`${RING_FOLDER}/`) && this.list().some((ring) => ring.imagePath === file.path)) void this.refresh();
+    });
   }
 
   /** The rings as stored, in alphabetical order, each id once. */
@@ -145,6 +151,7 @@ export class RingStyleService {
   private destroy(): void {
     this.destroyed = true;
     this.stop();
+    this.app.vault.offref(this.imageArrived);
     for (const held of this.images.values()) URL.revokeObjectURL(held.url);
     this.images.clear();
     setUserRingStyles([]);

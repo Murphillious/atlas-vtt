@@ -75,3 +75,13 @@ export const ZOOM_STEP = 0.1;
 export function clampZoom(scale: number): number {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, scale));
 }
+
+/** The ring style of the token creator's previews as a whole. */
+export interface RingStyleDefaults {
+  /** The ring style new images start with, and what the rail's picker shows without images. */
+  defaultRingStyle: string | undefined;
+  /** Gives every preview the style and makes it the default of images added later. */
+  setAllRingStyles: (ringStyleId: string | undefined) => void;
+  /** Sets the default of images added later alone (the collection's default ring). */
+  setDefaultRingStyle: (ringStyleId: string | undefined) => void;
+}

@@ -259,12 +259,14 @@ export function tokenActions(host: TokenActionHost, token: TokenEntity, at: { x:
     })),
   });
 
-  // Ring colour of the selection in one undo step; the token's colour is ticked. A fixed design takes none.
+  // Ring colour in one undo step, the token's ticked. A fixed design takes none: a submenu's row cannot be disabled, so its colours are.
+  const tintable = ringStyle.kind === 'tint';
   add({
-    kind: 'choices', id: 'ring', enabled: ringStyle.kind === 'tint', label: t('token.ringColor'), icon: 'circle',
+    kind: 'choices', id: 'ring', enabled: tintable, label: t('token.ringColor'), icon: 'circle',
     choices: RING_COLORS().map((color) => ({
       type: 'item' as const,
       label: color.name,
+      ...(!tintable && { disabled: true }),
       checked: color.value === token.ringColor || (color.value === null && !token.ringColor),
       onClick: () => store.getState().updateTokens(targets.map((id) => ({ id, changes: { ringColor: color.value ?? undefined } }))),
     })),
