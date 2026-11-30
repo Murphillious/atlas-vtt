@@ -33,6 +33,25 @@ describe('pop-out tokens', () => {
     expect(cropReset({ file: null, showRing: true }).imageScale).toBe(TOKEN_CROP_FRACTION);
   });
 
+  it('reaches to the middle unless the token says how far', () => {
+    expect(readPopOut({ zone: 'top-half', bleed: 1.25 })).toEqual({ zone: 'top-half', bleed: 1.25 });
+    expect(readPopOut({ zone: 'top-half', bleed: 1.25, reach: 0.8 })?.reach).toBe(0.8);
+    expect(readPopOut({ zone: 'top-half', bleed: 1.25, reach: 7 })?.reach).toBe(1);
+    expect(readPopOut({ zone: 'top-half', bleed: 1.25, reach: 0 })?.reach).toBe(0.25);
+    expect(readPopOut({ zone: 'top-half', bleed: 1.25, reach: 'low' })).toEqual({ zone: 'top-half', bleed: 1.25 });
+  });
+
+  it('saves the reach the card was set to, and none for the middle', () => {
+    expect(savedPopOut({ showRing: true, popOut: true, popOutReach: 0.85 })).toEqual({ zone: 'top-half', bleed: POP_OUT_BLEED, reach: 0.85 });
+    expect(savedPopOut({ showRing: true, popOut: true, popOutReach: 0.5 })).toEqual(newPopOut());
+    expect(samePopOut(newPopOut(0.85), newPopOut())).toBe(false);
+  });
+
+  it('tells a portrait where its art over the ring ends', () => {
+    expect(portraitRing(undefined, newPopOut())?.popOut?.reach).toBe('50.00%');
+    expect(portraitRing(undefined, newPopOut(0.85))?.popOut?.reach).toBe('85.00%');
+  });
+
   it('saves a pop-out only on a token with a ring', () => {
     expect(savedPopOut({ showRing: true, popOut: true })).toEqual(newPopOut());
     expect(savedPopOut({ showRing: false, popOut: true })).toBeUndefined();
@@ -53,7 +72,7 @@ describe('pop-out tokens', () => {
   it('lays the larger image over the portrait so its disc is the ring\'s opening', () => {
     const classic = portraitRing(undefined, newPopOut()).popOut;
     // The classic disc is 90 % of the portrait; the image 1.25 times that, centred
-    expect(classic).toEqual({ bleed: '1.25', inset: `${((1 - 0.9 * 1.25) / 2 * 100).toFixed(2)}%` });
+    expect(classic).toEqual({ bleed: '1.25', inset: `${((1 - 0.9 * 1.25) / 2 * 100).toFixed(2)}%`, reach: '50.00%' });
     expect(portraitRing(undefined).popOut).toBeUndefined();
   });
 });

@@ -1,5 +1,5 @@
 import type { PopOut } from '../../../tokenRings/popOut';
-import { ART_BLEED_VARIABLE, ART_INSET_VARIABLE, FIXED_RING_CLASS, POP_OUT_CLASS, POP_OUT_INSET_VARIABLE, portraitRing, RING_COLOR_VARIABLE, RING_IMAGE_VARIABLE } from './tokenPortraitRing';
+import { ART_BLEED_VARIABLE, ART_INSET_VARIABLE, FIXED_RING_CLASS, POP_OUT_CLASS, POP_OUT_INSET_VARIABLE, POP_OUT_REACH_VARIABLE, portraitRing, RING_COLOR_VARIABLE, RING_IMAGE_VARIABLE } from './tokenPortraitRing';
 import './token-portrait.scss';
 
 interface TokenPortraitElementOptions {
@@ -33,6 +33,7 @@ export function createTokenPortrait(parent: HTMLElement, { src, alt, showRing, r
       portrait.addClass(POP_OUT_CLASS);
       portrait.style.setProperty(ART_BLEED_VARIABLE, look.popOut.bleed);
       portrait.style.setProperty(POP_OUT_INSET_VARIABLE, look.popOut.inset);
+      portrait.style.setProperty(POP_OUT_REACH_VARIABLE, look.popOut.reach);
       portrait.createDiv({ cls: 'atlas-token-popout' }).style.setProperty('background-image', `url("${src}")`);
     }
   }

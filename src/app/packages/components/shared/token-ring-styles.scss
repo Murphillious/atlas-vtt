@@ -11,7 +11,7 @@
 }
 
 // A pop-out token's image is wider than its disc (`tokenRings/popOut.ts`): the disc shows its middle,
-// and its top half is drawn once more over the ring, as the canvas does.
+// and its top, down to its reach, is drawn once more over the ring, as the canvas does.
 .atlas-token-portrait--popout .atlas-token-image-wrapper img {
   position: absolute;
   inset: calc((1 - var(--atlas-token-art-bleed, 1)) * 50%);
@@ -24,6 +24,6 @@
   position: absolute;
   inset: var(--atlas-token-popout-inset, 0);
   background: center / 100% 100% no-repeat;
-  clip-path: inset(0 0 50% 0);
+  clip-path: inset(0 0 calc(100% - var(--atlas-token-popout-reach, 50%)) 0);
   pointer-events: none;
 }

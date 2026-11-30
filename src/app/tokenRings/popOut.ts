@@ -3,8 +3,8 @@
  *
  * A pop-out token's image is larger than its disc by `bleed`: the disc shows the middle of it
  * under the ring, as every framed token's art, and the part of the image in the token's zone is
- * drawn once more over the ring. The zone turns with the art. `top-half` is the first zone:
- * everything above the token's middle pops out, everything below stays under the ring.
+ * drawn once more over the ring. The zone turns with the art. `top-half` is the first zone: the
+ * image's top pops out, down to its middle or as far as `reach` says, and the rest stays under the ring.
  */
 
 import { isRecord } from '../utils/guards';
@@ -15,6 +15,8 @@ export interface PopOut {
   zone: PopOutZone;
   /** Side of the token's image as a multiple of its disc's diameter. */
   bleed: number;
+  /** How far down the image the part over the ring reaches, as a share of its height; unset is its middle. */
+  reach?: number;
 }
 
 /** How a library token is framed, which the tokens placed from it take over. */
@@ -31,10 +33,20 @@ export interface TokenFraming {
  */
 export const POP_OUT_BLEED = 1.25;
 const MAX_BLEED = 3;
+export const DEFAULT_POP_OUT_REACH = 0.5;
+export const MIN_POP_OUT_REACH = 0.25;
+export const MAX_POP_OUT_REACH = 1;
 
-/** The pop-out a new token is saved with. */
-export function newPopOut(): PopOut {
-  return { zone: 'top-half', bleed: POP_OUT_BLEED };
+/** A reach a pop-out can have, from a value of any kind; the middle when it is none. */
+export function readPopOutReach(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_POP_OUT_REACH;
+  return Math.min(MAX_POP_OUT_REACH, Math.max(MIN_POP_OUT_REACH, value));
+}
+
+/** The pop-out a new token is saved with; a reach to the middle is not written, as before reaches existed. */
+export function newPopOut(reach?: number): PopOut {
+  const kept = readPopOutReach(reach);
+  return { zone: 'top-half', bleed: POP_OUT_BLEED, ...(kept !== DEFAULT_POP_OUT_REACH && { reach: kept }) };
 }
 
 /** The pop-out a token or asset holds, from a value of any kind; undefined when it holds none this Atlas draws. */
@@ -42,10 +54,10 @@ export function readPopOut(value: unknown): PopOut | undefined {
   if (!isRecord(value) || value.zone !== 'top-half') return undefined;
   const { bleed } = value;
   if (typeof bleed !== 'number' || !Number.isFinite(bleed) || bleed <= 1) return undefined;
-  return { zone: 'top-half', bleed: Math.min(MAX_BLEED, bleed) };
+  return { ...newPopOut(readPopOutReach(value.reach)), bleed: Math.min(MAX_BLEED, bleed) };
 }
 
 /** Whether two pop-outs are drawn alike. */
 export function samePopOut(a: PopOut | undefined, b: PopOut | undefined): boolean {
-  return a?.zone === b?.zone && a?.bleed === b?.bleed;
+  return a?.zone === b?.zone && a?.bleed === b?.bleed && a?.reach === b?.reach;
 }

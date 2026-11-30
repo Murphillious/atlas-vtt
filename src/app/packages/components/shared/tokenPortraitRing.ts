@@ -1,4 +1,4 @@
-import { readPopOut } from '../../../tokenRings/popOut';
+import { readPopOut, readPopOutReach } from '../../../tokenRings/popOut';
 import { ringStyleOf } from '../../../tokenRings/ringStyleRegistry';
 import { CLASSIC_RING_ID, ringArtShare } from '../../../tokenRings/ringStyles';
 import './token-ring-styles.scss';
@@ -22,6 +22,8 @@ export interface PortraitPopOut {
   bleed: string;
   /** `--atlas-token-popout-inset`: where the image's square lies in the portrait; negative where it reaches past it. */
   inset: string;
+  /** `--atlas-token-popout-reach`: how far down the image the part over the ring reaches. */
+  reach: string;
 }
 
 export const RING_IMAGE_VARIABLE = '--atlas-token-ring-image';
@@ -31,6 +33,7 @@ export const FIXED_RING_CLASS = 'atlas-token-ring--fixed';
 export const POP_OUT_CLASS = 'atlas-token-portrait--popout';
 export const ART_BLEED_VARIABLE = '--atlas-token-art-bleed';
 export const POP_OUT_INSET_VARIABLE = '--atlas-token-popout-inset';
+export const POP_OUT_REACH_VARIABLE = '--atlas-token-popout-reach';
 
 /** The classic ring's art inset as a share of the portrait (`token-portrait.scss`). */
 const CLASSIC_ART_INSET = 0.05;
@@ -45,6 +48,6 @@ export function portraitRing(ringStyleId: string | undefined, popOutOf?: unknown
     fixed: style.kind === 'fixed',
     image: style.id === CLASSIC_RING_ID ? undefined : `url("${style.image}")`,
     artInset: share === null ? undefined : `${((1 - share) / 2 * 100).toFixed(2)}%`,
-    popOut: popOut && { bleed: String(popOut.bleed), inset: `${((1 - artShare * popOut.bleed) / 2 * 100).toFixed(2)}%` },
+    popOut: popOut && { bleed: String(popOut.bleed), inset: `${((1 - artShare * popOut.bleed) / 2 * 100).toFixed(2)}%`, reach: `${(readPopOutReach(popOut.reach) * 100).toFixed(2)}%` },
   };
 }
