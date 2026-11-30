@@ -25,7 +25,8 @@
 
 .atlas-token-image-wrapper {
   position: absolute;
-  inset: 5%;
+  // A ring style with an opening sets the inset (`portraitRing`); the classic ring's is 5%.
+  inset: var(--atlas-token-art-inset, 5%);
   border-radius: 50%;
   overflow: hidden;
   box-shadow: 0 2px 6px color-mix(in oklch, #{$shadow-color} 35%, transparent);

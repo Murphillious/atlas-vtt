@@ -53,6 +53,8 @@ export const creator: Translation = {
   'creator.statblocksHint': 'Ajoutez des créatures de votre coffre aux mêmes cartes d\'aperçu que les images envoyées.',
   'creator.tags': 'Étiquettes',
   'creator.toggleAllRings': 'Anneau pour tous',
+  'creator.ringStyleForAll': 'Style d\'anneau pour tous',
+  'creator.manageRings': 'Anneaux de jeton…',
   'creator.toggleRing': 'Anneau du jeton',
   'creator.toggleRingFor': 'Anneau du jeton pour {name}',
   'creator.token.browse': 'ou cliquez pour parcourir les images de jeton',

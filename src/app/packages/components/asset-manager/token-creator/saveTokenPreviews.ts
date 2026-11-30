@@ -127,6 +127,7 @@ async function savePreviews(options: SaveTokenPreviewsOptions): Promise<number> 
         : {
           type: 'token', showRing: preview.showRing !== false, name: preview.name, imagePath,
           ...(preview.size !== undefined && { size: preview.size }),
+          ...(preview.ringStyleId !== undefined && { ringStyleId: preview.ringStyleId }),
           ...(preview.statblockPath ? { statblockPath: preview.statblockPath } : {}),
           ...(options.playerCharacters && { playerCharacter: true as const }), ...metadata,
         };

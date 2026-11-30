@@ -1,4 +1,5 @@
 import { TokenRingToggle } from './TokenRingToggle';
+import { RingStyleSelect } from './RingStyleSelect';
 import { TokenSizeSelect } from './TokenSizeSelect';
 import React, { useId, useState } from 'react';
 import { Check, FolderOpen, Minus, MoveHorizontal, Plus, ScrollText, Trash2, Upload, X } from 'lucide-react';
@@ -34,6 +35,8 @@ interface TokenCreatorRailProps {
   availableTags: string[];
   selectedTags: string[];
   onToggleTag: (tag: string) => void;
+  /** Opens the vault's own token rings. */
+  onManageRings: () => void;
   onCreateTag: (tag: string) => Promise<string>;
   tagsDisabled: boolean;
   /** The Statblocks row; offered only while creating tokens with the statblock editor on. */
@@ -105,6 +108,18 @@ export function TokenCreatorRail(props: TokenCreatorRailProps): React.JSX.Elemen
       </section>
       {!sourceHint && <>
       {mode === 'token' && <TokenRingToggle label={t('creator.toggleAllRings')} mixed={previews.previews.some(p => p.showRing !== false) && previews.previews.some(p => p.showRing === false)} value={count ? previews.previews.every(p => p.showRing !== false) : previews.defaultRing} onChange={previews.setAllRings} />}
+      {mode === 'token' && (
+        <LabelTooltip label={t('creator.ringStyleForAll')}>
+          <span className="atlas-token-creator__ring-style">
+            <RingStyleSelect
+              className="atlas-setting-dropdown"
+              value={count && previews.previews.every(p => p.ringStyleId === previews.previews[0]?.ringStyleId) ? previews.previews[0]?.ringStyleId : previews.defaultRingStyle}
+              onChange={previews.setAllRingStyles}
+            />
+          </span>
+        </LabelTooltip>
+      )}
+      {mode === 'token' && <Button variant="outline" className="atlas-token-creator__rings" onClick={props.onManageRings}>{t('creator.manageRings')}</Button>}
 
       {count > 0 && !isEditing && (
         <section className="atlas-token-creator__section">

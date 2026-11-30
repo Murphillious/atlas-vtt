@@ -53,6 +53,8 @@ export const creator = {
   'creator.statblocksHint': 'Add creatures from your vault to the same preview cards as uploaded images.',
   'creator.tags': 'Tags',
   'creator.toggleAllRings': 'Token ring for all',
+  'creator.ringStyleForAll': 'Ring style for all',
+  'creator.manageRings': 'Token rings…',
   'creator.toggleRing': 'Token ring',
   'creator.toggleRingFor': 'Token ring for {name}',
   'creator.token.browse': 'or click to browse for token images',

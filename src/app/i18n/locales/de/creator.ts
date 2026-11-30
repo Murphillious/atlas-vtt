@@ -53,6 +53,8 @@ export const creator: Translation = {
   'creator.statblocksHint': 'Füge Kreaturen aus deinem Tresor zu denselben Vorschaukarten hinzu wie hochgeladene Bilder.',
   'creator.tags': 'Tags',
   'creator.toggleAllRings': 'Token-Ring für alle',
+  'creator.ringStyleForAll': 'Ringstil für alle',
+  'creator.manageRings': 'Token-Ringe…',
   'creator.toggleRing': 'Token-Ring',
   'creator.toggleRingFor': 'Token-Ring für {name}',
   'creator.token.browse': 'oder klicke, um Token-Bilder auszuwählen',

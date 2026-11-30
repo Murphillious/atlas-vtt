@@ -26,6 +26,7 @@ export interface TokenSpawnData extends Omit<StatblockOverrides, 'hitDice'> {
   statblockPath?: string;
   size?: number;
   showRing?: boolean;
+  ringStyleId?: string;
   vision?: TokenVision;
   overriddenMax?: string[];
 }
@@ -39,6 +40,7 @@ export interface TokenSource {
   statblockPath: string | null;
   size?: number | undefined;
   showRing?: boolean | undefined;
+  ringStyleId?: string | undefined;
   /** Placed from one of the players' characters (`isPlayerCharacter`): its token sees by default. */
   playerCharacter: boolean;
 }
@@ -52,6 +54,7 @@ export interface TokenSourceRef {
   statblockPath?: string;
   size?: number;
   showRing?: boolean;
+  ringStyleId?: string;
 }
 
 /** What the scene tokens join decides about them: its collection's resources, vision defaults and initiative rules. */
@@ -78,6 +81,7 @@ export async function resolveTokenSource(ctx: SpawnContext, ref: TokenSourceRef)
     statblockPath: record?.statblockPath ?? ref.statblockPath ?? null,
     size: record?.size ?? ref.size,
     showRing: record?.showRing ?? ref.showRing,
+    ringStyleId: record?.ringStyleId ?? ref.ringStyleId,
     playerCharacter: record !== null && isPlayerCharacter(record),
   };
 }
@@ -114,7 +118,7 @@ export interface BuiltToken {
 export async function buildTokenData(
   app: ObsidianApp,
   pos: { x: number; y: number },
-  { assetId, imagePath, name, statblockPath, size, showRing, playerCharacter }: TokenSource,
+  { assetId, imagePath, name, statblockPath, size, showRing, ringStyleId, playerCharacter }: TokenSource,
   rules: SpawnRules,
 ): Promise<BuiltToken> {
   const data: TokenSpawnData = {
@@ -128,6 +132,7 @@ export async function buildTokenData(
   if (assetId !== undefined) data.assetId = assetId;
   if (size !== undefined) data.size = size;
   if (showRing !== undefined) data.showRing = showRing;
+  if (ringStyleId !== undefined) data.ringStyleId = ringStyleId;
 
   let hitDice: string | undefined;
   if (statblockPath) {

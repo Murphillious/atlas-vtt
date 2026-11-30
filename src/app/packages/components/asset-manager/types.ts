@@ -50,6 +50,8 @@ export interface Asset {
 export interface TokenAsset extends Asset {
   /** False preserves the whole artwork without an Atlas frame. Defaults to true. */
   showRing?: boolean;
+  /** The ring style its tokens are framed in; unset is the classic ring. */
+  ringStyleId?: string;
   type: 'tokens';
   imageUrl: string;
   imagePath?: string;
@@ -78,6 +80,7 @@ export interface EncounterTokenPreview {
   url: string;
   showRing?: boolean;
   ringColor?: string;
+  ringStyleId?: string;
 }
 
 export interface EncounterAsset extends Asset {

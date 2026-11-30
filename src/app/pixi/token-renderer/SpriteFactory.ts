@@ -13,6 +13,8 @@ import { destroyTree } from '../utils/destroyTree';
 import { textureCanvas } from '../utils/textureCanvas';
 import { getTokenRingOuterDiameter } from './tokenRingMetrics';
 import { loadedTokenRingTexture, loadTokenRingTexture } from './tokenRingTexture';
+import { ringStyleOf } from '../../tokenRings/ringStyleRegistry';
+import { CLASSIC_RING_ID, type RingStyle } from '../../tokenRings/ringStyles';
 import { OVERLAYS_LABEL } from './TokenOverlays';
 import { computeTokenPixelSize, computeTokenStrokeWidth } from './tokenSizing';
 
@@ -24,6 +26,7 @@ export class SpriteFactory {
   public isPlayerView: boolean;
   private onTokenRingTextureReady: (() => void) | undefined;
   private ringTextureLoad: Promise<Texture | null> | null = null;
+  private readonly styleTextureLoads = new Map<string, Promise<Texture | null>>();
 
   constructor(gridSystem: GridSystem, isPlayerView: boolean = false) {
     this.gridSystem = gridSystem;
@@ -182,7 +185,8 @@ export class SpriteFactory {
     const ringSize = getTokenRingOuterDiameter(tokenSize, strokeWidth, ringScale);
     const parsedColor = Number.parseInt(ringColor.replace('#', ''), 16);
     const ringTint = Number.isFinite(parsedColor) ? parsedColor : 0xffffff;
-    const ringTexture = this.getTokenRingTexture();
+    const style = ringStyleOf(container.tokenData?.ringStyleId);
+    const ringTexture = this.getTokenRingTexture(style);
 
     if (!ringTexture || ringTexture === Texture.EMPTY) {
       return this.createFallbackRing(container, tokenSize, ringSize, ringTint);
@@ -196,7 +200,8 @@ export class SpriteFactory {
     ring.zIndex = 2;
     ring.eventMode = 'none';
     ring.interactive = false;
-    ring.tint = ringTint;
+    // A fixed design keeps its own colours
+    if (style.kind === 'tint') ring.tint = ringTint;
     // The ring turns with the art it frames
     ring.rotation = container.getChildByLabel('tokenSprite')?.rotation ?? 0;
 
@@ -204,10 +209,24 @@ export class SpriteFactory {
     return ring;
   }
 
-  private getTokenRingTexture(): Texture | null {
-    const loaded = loadedTokenRingTexture();
-    if (!loaded) void this.preloadTokenRingTexture();
+  private getTokenRingTexture(style: RingStyle): Texture | null {
+    const loaded = loadedTokenRingTexture(style);
+    if (!loaded) void this.preloadStyleTexture(style);
     return loaded;
+  }
+
+  /** Loads a style's ring, once however many tokens ask meanwhile, and announces it like the classic ring's. */
+  private preloadStyleTexture(style: RingStyle): Promise<Texture | null> {
+    if (style.id === CLASSIC_RING_ID) return this.preloadTokenRingTexture();
+    const waiting = this.styleTextureLoads.get(style.image);
+    if (waiting) return waiting;
+    const load = loadTokenRingTexture(style).then((texture) => {
+      this.styleTextureLoads.delete(style.image);
+      if (texture) this.onTokenRingTextureReady?.();
+      return texture;
+    });
+    this.styleTextureLoads.set(style.image, load);
+    return load;
   }
 
   private createFallbackRing(container: Container, tokenSize: number, ringSize: number, ringTint: number): Graphics {

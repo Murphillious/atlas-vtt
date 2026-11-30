@@ -37,6 +37,15 @@ export function unframedArtDiameter(tokenSize: number, strokeWidth: number): num
   return getTokenRingOuterDiameter(tokenSize, strokeWidth);
 }
 
+/**
+ * Diameter of framed art. In the classic ring (`artShare` null) it is the token's own size; a ring
+ * style with an opening keeps the ring's outer edge and gives the art its hole (`ringArtShare`).
+ */
+export function framedArtDiameter(tokenSize: number, strokeWidth: number, artShare: number | null): number {
+  if (artShare === null) return tokenSize;
+  return getTokenRingOuterDiameter(tokenSize, strokeWidth) * artShare;
+}
+
 /** The size art is drawn at for a token `size` wide. */
 export interface TokenArtBox {
   width: number;
@@ -47,8 +56,11 @@ export interface TokenArtBox {
  * Framed art fills the disc inside its ring; unframed art keeps its proportions and fits the
  * ring's outer diameter, so the two look alike in size.
  */
-export function tokenArtBox(size: number, strokeWidth: number, framed: boolean, artWidth: number, artHeight: number): TokenArtBox {
-  if (framed) return { width: size, height: size };
+export function tokenArtBox(size: number, strokeWidth: number, framed: boolean, artWidth: number, artHeight: number, artShare: number | null = null): TokenArtBox {
+  if (framed) {
+    const diameter = framedArtDiameter(size, strokeWidth, artShare);
+    return { width: diameter, height: diameter };
+  }
   const diameter = unframedArtDiameter(size, strokeWidth);
   const width = artWidth || 1;
   const height = artHeight || 1;

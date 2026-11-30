@@ -22,6 +22,7 @@ import { useFocusReturn } from './hooks/useFocusReturn';
 import { isUvttFileName } from '../../../import/uvtt/uvttFileNames';
 import type { ImportMaps } from './hooks/useUvttImport';
 import { useFileDrop } from './token-creator/useFileDrop';
+import { RingLibraryDialog } from './token-creator/RingLibraryDialog';
 import { discardCreatorDraft, keepCreatorSettings, rememberedCollection } from './token-creator/creatorDraft';
 import type { CreatorMode, CreatorSource, EditTokenInput, PreviewImage } from './token-creator/types';
 import { t } from '../../../i18n';
@@ -43,7 +44,7 @@ interface TokenCreatorProps {
 
 export function TokenCreator({ isOpen, onClose, mode = 'token', selectedCollection = AssetService.defaultCollectionId(), editToken, initialSource = 'images', onImportMaps, initialFiles, playerCharacters = false }: TokenCreatorProps): React.JSX.Element | null {
   const { app } = useAtlasUI();
-  const { assetService, collections } = useAssetCatalog(app, isOpen);
+  const { assetService, collections, reload: reloadCollections } = useAssetCatalog(app, isOpen);
   // Creating keeps its work when the creator closes (decision #11); editing a token keeps nothing.
   const creating = !editToken;
   const previews = useTokenPreviews(mode, creating);
@@ -56,6 +57,7 @@ export function TokenCreator({ isOpen, onClose, mode = 'token', selectedCollecti
   // A source with a pane of its own shows it in place of the previews until its images are added.
   const choosingImages = usingStatblocks || usingVault;
 
+  const [ringsOpen, setRingsOpen] = useState(false);
   const [collection, setCollection] = useState(() => (creating ? rememberedCollection(mode, selectedCollection) : selectedCollection));
   const { tags: availableTags, createTag, isCreatingTag } = useAssetTags(assetService, isOpen, collection, mode === 'map' ? 'maps' : 'tokens');
   const statblockRow = useStatblockRow(app, collection, mode === 'token' && creating, mode);
@@ -98,6 +100,14 @@ export function TokenCreator({ isOpen, onClose, mode = 'token', selectedCollecti
     if (creating) keepCreatorSettings(mode, { collection: { openedFor: selectedCollection, chosen: collection } });
   }, [creating, mode, selectedCollection, collection]);
 
+  // New images start with the collection's default ring; a style picked in the rail holds until the collection changes
+  const collectionSettings = collections.find(c => c.id === collection)?.settings;
+  const collectionRing = collectionSettings?.defaultRingStyleId;
+  const { setDefaultRingStyle } = previews;
+  useEffect(() => {
+    if (creating) setDefaultRingStyle(collectionRing);
+  }, [creating, collectionRing, setDefaultRingStyle]);
+
   useEffect(() => {
     const first = collections[0];
     if (first && !collections.some(c => c.id === collection)) setCollection(first.id);
@@ -121,8 +131,9 @@ export function TokenCreator({ isOpen, onClose, mode = 'token', selectedCollecti
       const tags = current?.tags ?? editToken.tags;
       const showRing = current?.showRing ?? editToken.showRing ?? true;
       const size = current?.size ?? editToken.size;
+      const ringStyleId = current ? current.ringStyleId : editToken.ringStyleId;
       previews.reset(null);
-      previews.addImages([{ file, tags, showRing, size }]);
+      previews.addImages([{ file, tags, showRing, ringStyleId, size }]);
       return;
     }
     const maps = onImportMaps ? files.filter(file => isUvttFileName(file.name)) : [];
@@ -168,6 +179,7 @@ export function TokenCreator({ isOpen, onClose, mode = 'token', selectedCollecti
         {...drop.handlers}
       >
         <TokenCreatorRail
+          onManageRings={() => setRingsOpen(true)}
           source={source}
           onSourceChange={next => { if (next !== 'images') setImportController(new AbortController()); setSource(next); }}
           sourceDisabled={importRunning || isSubmitting}
@@ -224,6 +236,16 @@ export function TokenCreator({ isOpen, onClose, mode = 'token', selectedCollecti
             <span>{t(`creator.${mode}.drop`)}</span>
           </div>
         )}
+        <RingLibraryDialog
+          app={app}
+          isOpen={ringsOpen}
+          onClose={() => setRingsOpen(false)}
+          collectionName={collections.find(c => c.id === collection)?.name ?? collection}
+          collectionRing={collectionRing}
+          onCollectionRingChange={(defaultRingStyleId) => {
+            void assetService?.updateCollectionSettings(collection, { defaultRingStyleId }).then(reloadCollections);
+          }}
+        />
       </motion.div>
     </motion.div>
   );

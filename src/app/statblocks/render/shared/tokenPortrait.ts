@@ -7,6 +7,7 @@ export interface StatblockPortrait {
   src: string;
   ringColor?: string | undefined;
   showRing?: boolean | undefined;
+  ringStyleId?: string | undefined;
 }
 
 /**
@@ -21,11 +22,12 @@ export function useTokenPortrait(app: App, tokens: readonly TokenVitals[]): Stat
   const path = token?.imagePath;
   const ringColor = token?.ringColor;
   const showRing = token?.showRing;
+  const ringStyleId = token?.ringStyleId;
 
   return useMemo((): StatblockPortrait | undefined => {
     if (!path) return undefined;
     const file = app.vault.getAbstractFileByPath(path);
     if (!(file instanceof TFile)) return undefined;
-    return { src: app.vault.getResourcePath(file), ringColor, showRing };
-  }, [app, path, ringColor, showRing]);
+    return { src: app.vault.getResourcePath(file), ringColor, showRing, ringStyleId };
+  }, [app, path, ringColor, showRing, ringStyleId]);
 }

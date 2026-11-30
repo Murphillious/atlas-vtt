@@ -17,6 +17,12 @@ export interface TokenPreviewsApi {
   previews: TokenPreview[];
   defaultRing: boolean;
   setAllRings: (showRing: boolean) => void;
+  /** The ring style new images start with, and what the rail's picker shows without images. */
+  defaultRingStyle: string | undefined;
+  /** Gives every preview the style and makes it the default of images added later. */
+  setAllRingStyles: (ringStyleId: string | undefined) => void;
+  /** Sets the default of images added later alone (the collection's default ring). */
+  setDefaultRingStyle: (ringStyleId: string | undefined) => void;
   selectedIds: string[];
   addFiles: (files: File[]) => void;
   addImages: (images: PreviewImage[]) => void;
@@ -72,6 +78,7 @@ function updatedPreview(preview: TokenPreview, patch: TokenPreviewPatch): TokenP
 export function useTokenPreviews(mode: CreatorMode, keepsDraft = false): TokenPreviewsApi {
   const [restored] = useState(() => (keepsDraft ? creatorDraft(mode) : undefined));
   const [defaultRing, setDefaultRing] = useState(restored?.defaultRing ?? true);
+  const [defaultRingStyle, setDefaultRingStyle] = useState<string | undefined>(undefined);
   const [previews, setPreviews] = useState<TokenPreview[]>(() => [...(restored?.previews ?? [])]);
   const previewsRef = useRef(previews);
   const liveIds = useRef(new Set(previews.map((p) => p.id)));
@@ -197,11 +204,11 @@ export function useTokenPreviews(mode: CreatorMode, keepsDraft = false): TokenPr
       if (!takes || (source && paths.has(source))) return false;
       if (source) paths.add(source);
       return true;
-    }).map(image => ({ ...previewFromFile(image.file), ...image, tags: image.tags ?? [], showRing: image.showRing ?? defaultRing }));
+    }).map(image => ({ ...previewFromFile(image.file), ...image, tags: image.tags ?? [], showRing: image.showRing ?? defaultRing, ringStyleId: image.ringStyleId ?? defaultRingStyle }));
     if (fresh.length === 0) return;
     changePreviews((prev) => [...prev, ...fresh]);
     startConversions(fresh);
-  }, [mode, defaultRing, changePreviews, startConversions]);
+  }, [mode, defaultRing, defaultRingStyle, changePreviews, startConversions]);
 
   // A draft's images whose conversion had not finished convert again; the others keep theirs.
   useEffect(() => {
@@ -273,6 +280,9 @@ export function useTokenPreviews(mode: CreatorMode, keepsDraft = false): TokenPr
     previews,
     defaultRing,
     setAllRings: (showRing) => { setDefaultRing(showRing); changePreviews(current => current.map(p => updatedPreview(p, { showRing }))); },
+    defaultRingStyle,
+    setAllRingStyles: (ringStyleId) => { setDefaultRingStyle(ringStyleId); changePreviews(current => current.map(p => ({ ...p, ringStyleId }))); },
+    setDefaultRingStyle,
     selectedIds,
     addFiles: files => addImages(files.map(file => ({ file }))),
     addImages,

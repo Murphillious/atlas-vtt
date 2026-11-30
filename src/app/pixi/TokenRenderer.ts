@@ -29,6 +29,7 @@ import { EventEmitter } from '../utils/typedEmitter';
 import { AssetValidationService } from '../services/AssetValidationService';
 import { TokenStatblockLinkService } from '../services/TokenStatblockLinkService';
 import { SpriteFactory } from './token-renderer/SpriteFactory';
+import { onRingStylesChange } from '../tokenRings/ringStyleRegistry';
 import { computeTokenPixelSize } from './token-renderer/tokenSizing';
 import { TextureCache } from './token-renderer/TextureCache';
 import { ArtUploads } from './token-renderer/artUploads';
@@ -89,6 +90,7 @@ export class TokenRenderer {
   private assetValidationService?: AssetValidationService;
   private statblockSync: StatblockTokenSync;
   private spriteFactory: SpriteFactory;
+  private stopRingStyles: (() => void) | undefined;
   private textureCache: TextureCache;
   /** The art of the scene shown before this one, kept decoded so that switching back shows its tokens without decoding them again. */
   private previousSceneArt: string[] = [];
@@ -215,6 +217,8 @@ export class TokenRenderer {
       this.updateAllTokenSizes();
     });
     void this.spriteFactory.preloadTokenRingTexture();
+    // A ring the user added, changed or removed is drawn anew on every token
+    this.stopRingStyles = onRingStylesChange(() => this.updateAllTokenSizes());
 
     // The view's token art, which the levels below it show too
     this.textureCache = textureCache ?? new TextureCache(this.obsApp);
@@ -991,7 +995,7 @@ export class TokenRenderer {
         // Update ring color if it changed
         const newRingColor = token.ringColor;
         const prevRingColor = prevToken?.ringColor;
-        if (newRingColor !== prevRingColor || token.showRing !== prevToken?.showRing) {
+        if (newRingColor !== prevRingColor || token.showRing !== prevToken?.showRing || token.ringStyleId !== prevToken?.ringStyleId) {
           // Calculate token size for ring update
           const currentSize = tempSize !== undefined ? tempSize : (token.size || 1);
           const tokenSize = computeTokenPixelSize(this.gridSystem.getOptions().size, currentSize);
@@ -1164,7 +1168,7 @@ export class TokenRenderer {
     if (token.size !== prevToken.size) return true;
 
     // Ring color changes
-    if (token.ringColor !== prevToken.ringColor || token.showRing !== prevToken.showRing) return true;
+    if (token.ringColor !== prevToken.ringColor || token.showRing !== prevToken.showRing || token.ringStyleId !== prevToken.ringStyleId) return true;
 
     // Visibility/hidden state changes
     if (token.isHidden !== prevToken.isHidden) return true;
@@ -1244,6 +1248,7 @@ export class TokenRenderer {
 
   public destroy(): void {
     this.isDestroyed = true;
+    this.stopRingStyles?.();
     this.stopDrawingForAudience();
     this.exit.finishAll();
     this.artUploads.destroy();

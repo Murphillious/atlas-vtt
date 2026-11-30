@@ -17,6 +17,7 @@ export interface TokenVitals extends ResourceHolder {
   imagePath?: string | undefined;
   ringColor?: string | undefined;
   showRing?: boolean | undefined;
+  ringStyleId?: string | undefined;
 }
 
 /**
@@ -25,8 +26,8 @@ export interface TokenVitals extends ResourceHolder {
  * values locked rather than syncing anything.
  */
 export function toTokenVitals(entity: unknown): TokenVitals {
-  const { id, name, imagePath, ringColor, showRing, instanceNumber, resources, overriddenMax } = (entity ?? {}) as TokenVitals;
-  return { id, name, imagePath, ringColor, showRing, instanceNumber, resources, overriddenMax };
+  const { id, name, imagePath, ringColor, showRing, ringStyleId, instanceNumber, resources, overriddenMax } = (entity ?? {}) as TokenVitals;
+  return { id, name, imagePath, ringColor, showRing, ringStyleId, instanceNumber, resources, overriddenMax };
 }
 
 /** The tracks the Fantasy Statblocks Daggerheart layout renders, by the resource key that drives each. */

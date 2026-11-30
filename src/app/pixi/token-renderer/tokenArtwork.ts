@@ -1,4 +1,6 @@
 import { buildCircle, Circle, Mesh, MeshGeometry, Sprite } from 'pixi.js';
+import { ringStyleOf } from '../../tokenRings/ringStyleRegistry';
+import { ringArtShare } from '../../tokenRings/ringStyles';
 import { tokenArtBox } from './tokenRingMetrics';
 import type { TokenGroupContainer } from './types';
 
@@ -56,12 +58,17 @@ export function syncTokenArtwork(container: TokenGroupContainer, size: number): 
   const sprite = container.getChildByLabel('tokenSprite');
   if (!(sprite instanceof Sprite)) return;
   const framed = container.tokenData?.showRing !== false;
-  const glass = container.getChildByLabel('glassOverlay');
-  if (glass) glass.visible = framed;
-  const box = tokenArtBox(size, container.strokeWidth, framed, sprite.texture.width, sprite.texture.height);
+  const artShare = framed ? ringArtShare(ringStyleOf(container.tokenData?.ringStyleId)) : null;
+  const box = tokenArtBox(size, container.strokeWidth, framed, sprite.texture.width, sprite.texture.height, artShare);
   sprite.width = box.width;
   sprite.height = box.height;
-  syncArtDisc(container, sprite, framed, size);
+  const glass = container.getChildByLabel('glassOverlay');
+  if (glass) {
+    glass.visible = framed;
+    // The glass lies on the art's disc, which a ring style's opening may make smaller than the token
+    if (framed && glass instanceof Sprite) glass.setSize(box.width, box.height);
+  }
+  syncArtDisc(container, sprite, framed, box.width);
 }
 
 /** Fits the artwork to the token again after its texture changed. */
