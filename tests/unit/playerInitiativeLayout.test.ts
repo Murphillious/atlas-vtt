@@ -114,3 +114,19 @@ describe('the sides and the room on the players\' list', () => {
     expect(renderPlayerInitiative(document.body, list, { showNames: true, mapShowsNameplates: true, portraitSrc: () => null })!.querySelector('.atlas-player-initiative__more')).toBeNull();
   });
 });
+
+describe('the art of a card in the players\' list', () => {
+  it('lies on its token\'s backdrop where the map draws one', () => {
+    document.body.empty();
+    const entries = ['ringed', 'bare', 'plain'].map((name, order) => entry(name, order, { imagePath: `${name}.webp` }));
+    const tokens = {
+      ringed: token('ringed', { showRing: true, backdrop: 'gradient:teal-sage' }),
+      bare: token('bare', { backdrop: '#4b598b' }),
+      plain: token('plain', { showRing: true }),
+    };
+    const list = playersListOf({ entries, isActive: true, round: 1 }, tokens, { initiative: TURN_ORDER });
+    renderPlayerInitiative(document.body, list, { showNames: true, mapShowsNameplates: true, portraitSrc: (path) => `app://${path}` });
+    const backdrops = [...document.querySelectorAll<HTMLElement>('.atlas-initiative-card__art')].map((art) => art.style.getPropertyValue('--atlas-token-backdrop'));
+    expect(backdrops).toEqual(['linear-gradient(#789388, #2d5155)', '', '']);
+  });
+});

@@ -7,7 +7,9 @@ import { formatList, t } from '../i18n';
 import { cardShowsConditions, SHOWN_CARD_CONDITIONS } from '../initiative/combatantConditions';
 import { createConditionBadge } from '../packages/components/shared/conditionBadgeElement';
 import type { ActiveCondition } from '../utils/activeConditions';
-import type { Combatant, PlayerInitiativeEntry } from './playerInitiativeList';
+import { BACKDROP_VARIABLE } from '../packages/components/shared/tokenPortraitRing';
+import { backdropCss } from '../tokenRings/backdrop';
+import type { Combatant, EntryToken, PlayerInitiativeEntry } from './playerInitiativeList';
 import type { PlayerCardIcon, PlayerInitiativeLook } from './playerInitiativeView';
 
 /** What tells a combatant's card apart in the players' list (`TURN_KEY_ATTRIBUTE`): its token, else its name. */
@@ -43,7 +45,7 @@ export function renderPlayerCard(parent: HTMLElement, { entry, token }: Combatan
   const name = nameShownToPlayers(entry.name, token, look.mapShowsNameplates, look.showNames);
   // Players read hit points as the GM's card shows them: red rising in the art (`woundShare`), where they may see them
   const wound = token.hp ? woundShare([{ definition: { direction: 'drains' }, value: token.hp }]) : null;
-  const art = src ? renderArt(card, src, name === entry.name ? name : '', token.showRing, wound) : null;
+  const art = src ? renderArt(card, src, name === entry.name ? name : '', token, wound) : null;
   // Its art alone, where the image has transparent margins (a token cropped zoomed out), as the GM's card shows it
   const img = art?.querySelector('img');
   if (img) look.artViewBox?.(entry.imagePath, (viewBox) => img.style.setProperty('--atlas-art-view-box', viewBox));
@@ -74,9 +76,11 @@ function renderConditions(card: HTMLElement, conditions: readonly ActiveConditio
 }
 
 /** The token's art filling the card and the red of the life it lost rising in it. */
-function renderArt(card: HTMLElement, src: string, alt: string, ringed: boolean, wound: number | null): HTMLElement {
+function renderArt(card: HTMLElement, src: string, alt: string, token: Pick<EntryToken, 'showRing' | 'backdrop'>, wound: number | null): HTMLElement {
   const art = card.createDiv({ cls: 'atlas-initiative-card__art' });
-  if (!ringed) art.addClass('atlas-initiative-card__art--framed');
+  if (!token.showRing) art.addClass('atlas-initiative-card__art--framed');
+  const backdrop = backdropCss(token.backdrop);
+  if (backdrop) art.style.setProperty(BACKDROP_VARIABLE, backdrop);
   art.createEl('img', { attr: { src, alt, draggable: 'false', decoding: 'async' } });
   if (wound !== null) art.createDiv({ cls: 'atlas-initiative-wound', attr: { 'aria-hidden': 'true' } }).style.setProperty('--atlas-wound', String(wound));
   return art;
