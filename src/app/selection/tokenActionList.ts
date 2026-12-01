@@ -27,13 +27,12 @@ import { TokenStatblockLinkService } from '../services/TokenStatblockLinkService
 import { createStatblockEntry, newStatblockOption, type TokenCreationContext } from '../statblocks/editor/create/entryPoints';
 import type { ViewAtlasState } from '../storeFactory';
 import { initiativeEntryForToken } from '../stores/initiativeEntries';
-import { ringStyleOf, ringStyles } from '../tokenRings/ringStyleRegistry';
-import { CLASSIC_RING_ID } from '../tokenRings/ringStyles';
 import { mapTokens } from '../tokens/offMap';
 import type { Character, TokenEntity } from '../types';
 import type { ConditionDefinition } from '../types/collectionSettingsTypes';
 import { runInBackground } from '../utils/backgroundTask';
 import { actionOf, PRIMARY_ORDER, WHOLE_SELECTION, type SelectionAction } from './selectionActions';
+import { tokenFramingActions } from './tokenFramingActions';
 import { deleteWholeSelection, groupOf } from './wholeSelection';
 
 /** What the actions of a token need of the view it stands in. */
@@ -56,21 +55,6 @@ export interface TokenActionHost {
   /** Opens the token's statblock preview at a point of the window, as a held Mod over the token does. */
   preview(character: Character, at: { x: number; y: number }): void;
 }
-
-const RING_COLORS = (): { name: string; value: string | null }[] => [
-  { name: t('color.default'), value: null },
-  { name: t('color.blue'), value: '#086ddd' },
-  { name: t('color.orange'), value: '#ec7500' },
-  { name: t('color.red'), value: '#e93147' },
-  { name: t('color.yellow'), value: '#e0ac00' },
-  { name: t('color.brown'), value: '#a97142' },
-  { name: t('color.purple'), value: '#7852ee' },
-  { name: t('color.green'), value: '#08b94e' },
-  { name: t('color.pink'), value: '#d53984' },
-  { name: t('color.cyan'), value: '#00bfbc' },
-  { name: t('color.gray'), value: '#ababab' },
-  { name: t('color.white'), value: '#ffffff' },
-];
 
 /** The selected tokens when `tokenId` is one of them, otherwise that token alone. */
 function targetsOf(state: ViewAtlasState, tokenId: string): string[] {
@@ -247,30 +231,7 @@ export function tokenActions(host: TokenActionHost, token: TokenEntity, at: { x:
     if (create) add(actionOf('create-statblock', create));
   }
 
-  // Ring style of the selection in one undo step; the classic ring is no style, so it removes the field
-  const ringStyle = ringStyleOf(token.ringStyleId);
-  add({
-    kind: 'choices', id: 'ring-style', enabled: true, label: t('token.ringStyle'), icon: 'circle-dot',
-    choices: ringStyles().map((style) => ({
-      type: 'item' as const,
-      label: style.name,
-      checked: style.id === ringStyle.id,
-      onClick: () => store.getState().updateTokens(targets.map((id) => ({ id, changes: { ringStyleId: style.id === CLASSIC_RING_ID ? undefined : style.id } }))),
-    })),
-  });
-
-  // Ring colour in one undo step, the token's ticked. A fixed design takes none: a submenu's row cannot be disabled, so its colours are.
-  const tintable = ringStyle.kind === 'tint';
-  add({
-    kind: 'choices', id: 'ring', enabled: tintable, label: t('token.ringColor'), icon: 'circle',
-    choices: RING_COLORS().map((color) => ({
-      type: 'item' as const,
-      label: color.name,
-      ...(!tintable && { disabled: true }),
-      checked: color.value === token.ringColor || (color.value === null && !token.ringColor),
-      onClick: () => store.getState().updateTokens(targets.map((id) => ({ id, changes: { ringColor: color.value ?? undefined } }))),
-    })),
-  });
+  for (const action of tokenFramingActions(store, token, targets)) add(action);
 
   // One change of a resource for every selected token that holds it (an area's damage), the GM's
   const resources = host.resources();

@@ -880,6 +880,77 @@ exports[`the desktop menus of what is selected > a token alone 1`] = `
     "submenu": "Ring Color",
   },
   {
+    "follows": false,
+    "icon": "image",
+    "rows": [
+      {
+        "checked": true,
+        "item": "No backdrop",
+      },
+      {
+        "checked": false,
+        "item": "Dusty plum",
+      },
+      {
+        "checked": false,
+        "item": "Teal to sage",
+      },
+      {
+        "checked": false,
+        "item": "Slate blue",
+      },
+      {
+        "checked": false,
+        "item": "Ochre taupe",
+      },
+      {
+        "checked": false,
+        "item": "Blue",
+      },
+      {
+        "checked": false,
+        "item": "Orange",
+      },
+      {
+        "checked": false,
+        "item": "Red",
+      },
+      {
+        "checked": false,
+        "item": "Yellow",
+      },
+      {
+        "checked": false,
+        "item": "Brown",
+      },
+      {
+        "checked": false,
+        "item": "Purple",
+      },
+      {
+        "checked": false,
+        "item": "Green",
+      },
+      {
+        "checked": false,
+        "item": "Pink",
+      },
+      {
+        "checked": false,
+        "item": "Cyan",
+      },
+      {
+        "checked": false,
+        "item": "Gray",
+      },
+      {
+        "checked": false,
+        "item": "White",
+      },
+    ],
+    "submenu": "Backdrop",
+  },
+  {
     "icon": "rotate-ccw",
     "item": "Reset",
   },
@@ -1125,6 +1196,77 @@ exports[`the desktop menus of what is selected > a token of a selection of token
       },
     ],
     "submenu": "Ring Color",
+  },
+  {
+    "follows": false,
+    "icon": "image",
+    "rows": [
+      {
+        "checked": true,
+        "item": "No backdrop",
+      },
+      {
+        "checked": false,
+        "item": "Dusty plum",
+      },
+      {
+        "checked": false,
+        "item": "Teal to sage",
+      },
+      {
+        "checked": false,
+        "item": "Slate blue",
+      },
+      {
+        "checked": false,
+        "item": "Ochre taupe",
+      },
+      {
+        "checked": false,
+        "item": "Blue",
+      },
+      {
+        "checked": false,
+        "item": "Orange",
+      },
+      {
+        "checked": false,
+        "item": "Red",
+      },
+      {
+        "checked": false,
+        "item": "Yellow",
+      },
+      {
+        "checked": false,
+        "item": "Brown",
+      },
+      {
+        "checked": false,
+        "item": "Purple",
+      },
+      {
+        "checked": false,
+        "item": "Green",
+      },
+      {
+        "checked": false,
+        "item": "Pink",
+      },
+      {
+        "checked": false,
+        "item": "Cyan",
+      },
+      {
+        "checked": false,
+        "item": "Gray",
+      },
+      {
+        "checked": false,
+        "item": "White",
+      },
+    ],
+    "submenu": "Backdrop",
   },
   {
     "icon": "heart-pulse",
@@ -1378,6 +1520,77 @@ exports[`the desktop menus of what is selected > a token of a selection of token
     "submenu": "Ring Color",
   },
   {
+    "follows": false,
+    "icon": "image",
+    "rows": [
+      {
+        "checked": true,
+        "item": "No backdrop",
+      },
+      {
+        "checked": false,
+        "item": "Dusty plum",
+      },
+      {
+        "checked": false,
+        "item": "Teal to sage",
+      },
+      {
+        "checked": false,
+        "item": "Slate blue",
+      },
+      {
+        "checked": false,
+        "item": "Ochre taupe",
+      },
+      {
+        "checked": false,
+        "item": "Blue",
+      },
+      {
+        "checked": false,
+        "item": "Orange",
+      },
+      {
+        "checked": false,
+        "item": "Red",
+      },
+      {
+        "checked": false,
+        "item": "Yellow",
+      },
+      {
+        "checked": false,
+        "item": "Brown",
+      },
+      {
+        "checked": false,
+        "item": "Purple",
+      },
+      {
+        "checked": false,
+        "item": "Green",
+      },
+      {
+        "checked": false,
+        "item": "Pink",
+      },
+      {
+        "checked": false,
+        "item": "Cyan",
+      },
+      {
+        "checked": false,
+        "item": "Gray",
+      },
+      {
+        "checked": false,
+        "item": "White",
+      },
+    ],
+    "submenu": "Backdrop",
+  },
+  {
     "icon": "heart-pulse",
     "item": "Change HP of 1 token…",
   },
@@ -1629,6 +1842,77 @@ exports[`the desktop menus of what is selected > a token outside the selection 1
     "submenu": "Ring Color",
   },
   {
+    "follows": false,
+    "icon": "image",
+    "rows": [
+      {
+        "checked": true,
+        "item": "No backdrop",
+      },
+      {
+        "checked": false,
+        "item": "Dusty plum",
+      },
+      {
+        "checked": false,
+        "item": "Teal to sage",
+      },
+      {
+        "checked": false,
+        "item": "Slate blue",
+      },
+      {
+        "checked": false,
+        "item": "Ochre taupe",
+      },
+      {
+        "checked": false,
+        "item": "Blue",
+      },
+      {
+        "checked": false,
+        "item": "Orange",
+      },
+      {
+        "checked": false,
+        "item": "Red",
+      },
+      {
+        "checked": false,
+        "item": "Yellow",
+      },
+      {
+        "checked": false,
+        "item": "Brown",
+      },
+      {
+        "checked": false,
+        "item": "Purple",
+      },
+      {
+        "checked": false,
+        "item": "Green",
+      },
+      {
+        "checked": false,
+        "item": "Pink",
+      },
+      {
+        "checked": false,
+        "item": "Cyan",
+      },
+      {
+        "checked": false,
+        "item": "Gray",
+      },
+      {
+        "checked": false,
+        "item": "White",
+      },
+    ],
+    "submenu": "Backdrop",
+  },
+  {
     "custom": "<div class="atlas-ctx-destructive-row"><div role="menuitem" tabindex="0" class="atlas-ctx-destructive-btn"><span class="atlas-ctx-icon"></span><span>Delete</span></div></div>",
   },
 ]
@@ -1872,6 +2156,77 @@ exports[`the desktop menus of what is selected > a token without values of its o
     "submenu": "Ring Color",
   },
   {
+    "follows": false,
+    "icon": "image",
+    "rows": [
+      {
+        "checked": true,
+        "item": "No backdrop",
+      },
+      {
+        "checked": false,
+        "item": "Dusty plum",
+      },
+      {
+        "checked": false,
+        "item": "Teal to sage",
+      },
+      {
+        "checked": false,
+        "item": "Slate blue",
+      },
+      {
+        "checked": false,
+        "item": "Ochre taupe",
+      },
+      {
+        "checked": false,
+        "item": "Blue",
+      },
+      {
+        "checked": false,
+        "item": "Orange",
+      },
+      {
+        "checked": false,
+        "item": "Red",
+      },
+      {
+        "checked": false,
+        "item": "Yellow",
+      },
+      {
+        "checked": false,
+        "item": "Brown",
+      },
+      {
+        "checked": false,
+        "item": "Purple",
+      },
+      {
+        "checked": false,
+        "item": "Green",
+      },
+      {
+        "checked": false,
+        "item": "Pink",
+      },
+      {
+        "checked": false,
+        "item": "Cyan",
+      },
+      {
+        "checked": false,
+        "item": "Gray",
+      },
+      {
+        "checked": false,
+        "item": "White",
+      },
+    ],
+    "submenu": "Backdrop",
+  },
+  {
     "custom": "<div class="atlas-ctx-destructive-row"><div role="menuitem" tabindex="0" class="atlas-ctx-destructive-btn"><span class="atlas-ctx-icon"></span><span>Delete</span></div></div>",
   },
 ]
@@ -2113,6 +2468,77 @@ exports[`the desktop menus of what is selected > a token without values of its o
       },
     ],
     "submenu": "Ring Color",
+  },
+  {
+    "follows": false,
+    "icon": "image",
+    "rows": [
+      {
+        "checked": true,
+        "item": "No backdrop",
+      },
+      {
+        "checked": false,
+        "item": "Dusty plum",
+      },
+      {
+        "checked": false,
+        "item": "Teal to sage",
+      },
+      {
+        "checked": false,
+        "item": "Slate blue",
+      },
+      {
+        "checked": false,
+        "item": "Ochre taupe",
+      },
+      {
+        "checked": false,
+        "item": "Blue",
+      },
+      {
+        "checked": false,
+        "item": "Orange",
+      },
+      {
+        "checked": false,
+        "item": "Red",
+      },
+      {
+        "checked": false,
+        "item": "Yellow",
+      },
+      {
+        "checked": false,
+        "item": "Brown",
+      },
+      {
+        "checked": false,
+        "item": "Purple",
+      },
+      {
+        "checked": false,
+        "item": "Green",
+      },
+      {
+        "checked": false,
+        "item": "Pink",
+      },
+      {
+        "checked": false,
+        "item": "Cyan",
+      },
+      {
+        "checked": false,
+        "item": "Gray",
+      },
+      {
+        "checked": false,
+        "item": "White",
+      },
+    ],
+    "submenu": "Backdrop",
   },
   {
     "icon": "rotate-ccw",
