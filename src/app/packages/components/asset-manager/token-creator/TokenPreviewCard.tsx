@@ -1,9 +1,7 @@
-import { TokenRingToggle } from './TokenRingToggle';
-import { RingStyleSelect } from './RingStyleSelect';
-import { TokenPopOutToggle } from './TokenPopOutToggle';
+import { TokenCardControls } from './TokenCardControls';
+import { backdropCss } from '../../../../tokenRings/backdrop';
 import { readPopOutReach } from '../../../../tokenRings/popOut';
 import { ringStyleOf } from '../../../../tokenRings/ringStyleRegistry';
-import { TokenSizeSelect } from './TokenSizeSelect';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Check, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 import { cn } from '../../../../../utils/cn';
@@ -198,6 +196,7 @@ export const TokenPreviewCard = React.memo(function TokenPreviewCard({ preview, 
       className="atlas-token-card__art"
       onDoubleClick={isCropEditable ? resetCrop : undefined}
     >
+      {framed && preview.backdrop !== undefined && <div className="atlas-token-card__backdrop" style={{ background: backdropCss(preview.backdrop) }} />}
       <div
         className="atlas-token-card__image"
         style={imageStyle}
@@ -255,12 +254,7 @@ export const TokenPreviewCard = React.memo(function TokenPreviewCard({ preview, 
       />
 
       {preview.tags && preview.tags.length > 0 && <div className="atlas-token-card__tags">{preview.tags.join(' · ')}</div>}
-      {mode === 'token' && <>
-        <TokenRingToggle label={t('creator.toggleRingFor', { name: preview.name })} value={preview.showRing !== false} onChange={showRing => onChange({ showRing })} />
-        <RingStyleSelect className="atlas-setting-dropdown" value={preview.ringStyleId} disabled={preview.showRing === false} onChange={ringStyleId => onChange({ ringStyleId })} />
-        <TokenPopOutToggle label={t('creator.popOutFor', { name: preview.name })} value={preview.popOut === true} disabled={preview.showRing === false} onChange={popOut => onChange({ popOut })} reach={readPopOutReach(preview.popOutReach)} onReachChange={popOutReach => onChange({ popOutReach })} />
-        <TokenSizeSelect className="atlas-setting-dropdown" value={preview.size} onChange={size => onChange({ size })} />
-      </>}
+      {mode === 'token' && <TokenCardControls preview={preview} onChange={onChange} />}
       {isCropEditable && (
         <div className="atlas-token-card__zoom">
           <LabelTooltip label={t('creator.zoomOut')}>

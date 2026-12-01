@@ -10,6 +10,7 @@ export interface StatblockPortrait {
   showRing?: boolean | undefined;
   ringStyleId?: string | undefined;
   popOut?: PopOut | undefined;
+  backdrop?: string | undefined;
 }
 
 /**
@@ -26,11 +27,12 @@ export function useTokenPortrait(app: App, tokens: readonly TokenVitals[]): Stat
   const showRing = token?.showRing;
   const ringStyleId = token?.ringStyleId;
   const popOut = token?.popOut;
+  const backdrop = token?.backdrop;
 
   return useMemo((): StatblockPortrait | undefined => {
     if (!path) return undefined;
     const file = app.vault.getAbstractFileByPath(path);
     if (!(file instanceof TFile)) return undefined;
-    return { src: app.vault.getResourcePath(file), ringColor, showRing, ringStyleId, popOut };
-  }, [app, path, ringColor, showRing, ringStyleId, popOut]);
+    return { src: app.vault.getResourcePath(file), ringColor, showRing, ringStyleId, popOut, backdrop };
+  }, [app, path, ringColor, showRing, ringStyleId, popOut, backdrop]);
 }

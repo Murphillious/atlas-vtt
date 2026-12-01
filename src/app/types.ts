@@ -76,6 +76,8 @@ export interface BaseToken extends OnOneLevel {
   ringStyleId?: string;
   /** Art that rises over the ring (`tokenRings/popOut.ts`): the image is larger than the token's disc. */
   popOut?: PopOut;
+  /** What fills the disc behind transparent art (`tokenRings/backdrop.ts`); undefined is nothing. */
+  backdrop?: string;
   /** Active condition IDs referencing ConditionDefinition.id from collection settings */
   conditions?: string[];
   /** Numbers of active valued conditions, by condition id; a valued condition without one has 1. */

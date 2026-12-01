@@ -39,6 +39,7 @@ interface TokenPreviewSource {
   showRing?: boolean | undefined;
   ringStyleId?: string | undefined;
   popOut?: PopOut | undefined;
+  backdrop?: string | undefined;
 }
 
 /** Token asset preview data keyed by image path. */
@@ -100,7 +101,7 @@ export function partitionByTab(assets: readonly ServiceAsset[]): AssetsByTab {
 }
 
 export function tokenPreviewSources(tokens: readonly ServiceTokenAsset[]): TokenPreviewSources {
-  return new Map(tokens.map((token) => [token.imagePath, { thumbnailPath: token.thumbnailPath, showRing: token.showRing, ringStyleId: token.ringStyleId, popOut: token.popOut }]));
+  return new Map(tokens.map((token) => [token.imagePath, { thumbnailPath: token.thumbnailPath, showRing: token.showRing, ringStyleId: token.ringStyleId, popOut: token.popOut, backdrop: token.backdrop }]));
 }
 
 /**
@@ -120,12 +121,14 @@ function encounterTokenPreview(
   const ringColor = ref.state?.ringColor;
   const ringStyleId = ref.state ? ref.state.ringStyleId : source?.ringStyleId;
   const popOut = readPopOut(ref.state ? ref.state.popOut : source?.popOut);
+  const backdrop = ref.state ? ref.state.backdrop : source?.backdrop;
   return {
     url,
     ...(showRing !== undefined && { showRing }),
     ...(ringColor !== undefined && { ringColor }),
     ...(ringStyleId !== undefined && { ringStyleId }),
     ...(popOut !== undefined && { popOut }),
+    ...(backdrop !== undefined && { backdrop }),
   };
 }
 
@@ -202,6 +205,7 @@ export function formatServiceAsset(
         ...(asset.showRing !== undefined && { showRing: asset.showRing }),
         ...(asset.ringStyleId !== undefined && { ringStyleId: asset.ringStyleId }),
         ...(asset.popOut !== undefined && { popOut: asset.popOut }),
+        ...(asset.backdrop !== undefined && { backdrop: asset.backdrop }),
         ...(asset.size !== undefined && { size: asset.size }),
         ...(asset.statblockPath !== undefined && { statblockPath: asset.statblockPath }),
         ...(isPlayerCharacter(asset) && { playerCharacter: true as const }),

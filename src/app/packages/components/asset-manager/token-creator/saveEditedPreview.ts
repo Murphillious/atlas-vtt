@@ -28,10 +28,16 @@ export function savedPopOut(preview: Pick<TokenPreview, 'showRing' | 'popOut' | 
   return preview.popOut && preview.showRing !== false ? newPopOut(preview.popOutReach) : undefined;
 }
 
-/** `popOut` for a new asset, left out where the token has none. */
-export function popOutField(preview: Pick<TokenPreview, 'showRing' | 'popOut' | 'popOutReach'>): { popOut?: PopOut } {
+/** The backdrop a preview's token is saved with: only a framed token has one. */
+export function savedBackdrop(preview: Pick<TokenPreview, 'showRing' | 'backdrop'>): string | undefined {
+  return preview.showRing !== false ? preview.backdrop : undefined;
+}
+
+/** `popOut` and `backdrop` for a new asset, each left out where the token has none. */
+export function popOutField(preview: Pick<TokenPreview, 'showRing' | 'popOut' | 'popOutReach' | 'backdrop'>): { popOut?: PopOut; backdrop?: string } {
   const popOut = savedPopOut(preview);
-  return popOut ? { popOut } : {};
+  const backdrop = savedBackdrop(preview);
+  return { ...(popOut && { popOut }), ...(backdrop !== undefined && { backdrop }) };
 }
 
 /**
@@ -72,7 +78,7 @@ export async function saveEditedPreview(save: EditedPreviewSave): Promise<number
   const before = await assetService.getAssetById(editToken.id);
   const previousThumbnail = before?.type === 'token' || before?.type === 'map' ? before.thumbnailPath : undefined;
   await assetService.updateAsset(editToken.id, {
-    name: preview.name, imagePath, showRing: preview.showRing !== false, ringStyleId: preview.ringStyleId, popOut: savedPopOut(preview), size: preview.size, tags: preview.tags ?? tags,
+    name: preview.name, imagePath, showRing: preview.showRing !== false, ringStyleId: preview.ringStyleId, popOut: savedPopOut(preview), backdrop: savedBackdrop(preview), size: preview.size, tags: preview.tags ?? tags,
     ...(source && { thumbnailPath }),
   });
   // A new image path (an upload, or stored art renamed to .webp) gets a thumbnail of its own

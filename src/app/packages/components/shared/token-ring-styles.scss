@@ -27,3 +27,8 @@
   clip-path: inset(0 0 calc(100% - var(--atlas-token-popout-reach, 50%)) 0);
   pointer-events: none;
 }
+
+// A backdrop fills the disc behind the art, where the art is transparent (`tokenRings/backdrop.ts`).
+.atlas-token-portrait:not(.atlas-token-portrait--unframed) .atlas-token-image-wrapper {
+  background: var(--atlas-token-backdrop, none);
+}

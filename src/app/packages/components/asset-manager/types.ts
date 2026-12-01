@@ -55,6 +55,8 @@ export interface TokenAsset extends Asset {
   ringStyleId?: string;
   /** Its image is larger than its disc and rises over the ring. */
   popOut?: PopOut;
+  /** What fills its disc behind transparent art (`tokenRings/backdrop.ts`). */
+  backdrop?: string;
   type: 'tokens';
   imageUrl: string;
   imagePath?: string;
@@ -85,6 +87,7 @@ export interface EncounterTokenPreview {
   ringColor?: string;
   ringStyleId?: string;
   popOut?: PopOut;
+  backdrop?: string;
 }
 
 export interface EncounterAsset extends Asset {

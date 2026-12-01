@@ -8,6 +8,7 @@ export interface EditTokenInput {
   /** The stored image is a pop-out token's: wider than its disc. */
   popOut?: boolean | undefined;
   popOutReach?: number | undefined;
+  backdrop?: string | undefined;
   size?: number | undefined;
   id: string;
   name: string;
@@ -50,6 +51,8 @@ export interface TokenPreview {
   popOut?: boolean | undefined;
   /** How far down the well the art over the ring reaches, as a share of its height; undefined is its middle. */
   popOutReach?: number | undefined;
+  /** What fills the disc behind transparent art (`tokenRings/backdrop.ts`); undefined is nothing. */
+  backdrop?: string | undefined;
   /** Default footprint saved on the asset; undefined keeps 1×1. */
   size?: number | undefined;
   id: string;
@@ -69,7 +72,7 @@ export interface TokenPreview {
   refused?: string | undefined;
 }
 
-export type TokenPreviewPatch = Partial<Pick<TokenPreview, 'name' | 'imageScale' | 'imagePosition' | 'showRing' | 'ringStyleId' | 'popOut' | 'popOutReach' | 'size' | 'tags'>>;
+export type TokenPreviewPatch = Partial<Pick<TokenPreview, 'name' | 'imageScale' | 'imagePosition' | 'showRing' | 'ringStyleId' | 'popOut' | 'popOutReach' | 'backdrop' | 'size' | 'tags'>>;
 
 export const ZOOM_MIN = 0.5;
 export const ZOOM_MAX = 3;
