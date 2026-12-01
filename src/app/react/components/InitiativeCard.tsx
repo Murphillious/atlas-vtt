@@ -19,6 +19,9 @@ import { InitiativeNumber, type NumberStep } from './InitiativeNumber';
 import { woundShare } from '../../initiative/woundShare';
 import { useCardPreviewHover } from './useCardPreviewHover';
 import { useArtViewBox } from './useArtViewBox';
+import { backdropCss } from '../../tokenRings/backdrop';
+import { useBackdropImages } from '../../tokenRings/useBackdropImages';
+import { BACKDROP_VARIABLE } from '../../packages/components/shared/tokenPortraitRing';
 import { t } from '../../i18n';
 import { DealtCard } from './DealtCard';
 import { entryToken } from '../../initiative/party';
@@ -131,6 +134,10 @@ export const InitiativeCard: React.FC<InitiativeCardProps> = ({
   // The art without the transparent margins its image may have (a token cropped zoomed out), so it fills the card
   const artViewBox = useArtViewBox(app, entry.imagePath);
   const artStyle = artViewBox ? ({ '--atlas-art-view-box': artViewBox } as React.CSSProperties) : undefined;
+  // Its token's backdrop behind transparent art, as the map draws it; an image of the vault may arrive after the card
+  useBackdropImages();
+  const backdrop = token?.showRing === false ? undefined : backdropCss(token?.backdrop);
+  const backdropStyle = backdrop ? ({ [BACKDROP_VARIABLE]: backdrop } as React.CSSProperties) : undefined;
 
   // Get image URL from vault path
   const getImageUrl = useCallback((imagePath: string): string => {
@@ -225,7 +232,7 @@ export const InitiativeCard: React.FC<InitiativeCardProps> = ({
           <>
             {entry.imagePath && (
               // The token's art faded in behind the line, from its right end
-              <div className={`atlas-initiative-card__backdrop${token?.showRing === false ? ' atlas-initiative-card__backdrop--framed' : ''}`} aria-hidden="true">
+              <div className={`atlas-initiative-card__backdrop${token?.showRing === false ? ' atlas-initiative-card__backdrop--framed' : ''}`} style={backdropStyle} aria-hidden="true">
                 <img src={getImageUrl(entry.imagePath)} alt="" draggable={false} decoding="async" style={artStyle} />
                 {woundFill}
               </div>
@@ -236,7 +243,7 @@ export const InitiativeCard: React.FC<InitiativeCardProps> = ({
           <>
             {entry.imagePath ? (
               // The card names the combatant (`aria-label`): its art is a picture no one needs read again
-              <div className={`atlas-initiative-card__art${token?.showRing === false ? ' atlas-initiative-card__art--framed' : ''}`} aria-hidden="true">
+              <div className={`atlas-initiative-card__art${token?.showRing === false ? ' atlas-initiative-card__art--framed' : ''}`} style={backdropStyle} aria-hidden="true">
                 <img src={getImageUrl(entry.imagePath)} alt="" draggable={false} decoding="async" style={artStyle} />
                 {woundFill}
               </div>

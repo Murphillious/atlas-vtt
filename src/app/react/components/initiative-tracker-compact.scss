@@ -61,6 +61,8 @@ $compact-visible-lines: 12;
       height: 100%;
       object-fit: cover;
       object-view-box: var(--atlas-art-view-box, none);
+      // The token's backdrop behind transparent art, fading with it
+      background: var(--atlas-token-backdrop, none);
       // Through the faces, which sit high in most token art
       object-position: 50% 30%;
       opacity: 0.75;

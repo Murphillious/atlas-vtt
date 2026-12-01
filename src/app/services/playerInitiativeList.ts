@@ -24,6 +24,8 @@ export interface EntryToken {
   /** The map frames a token unless its ring is switched off. */
   showRing: boolean;
   ringColor?: string | undefined;
+  /** What fills the art's transparent parts, as on the map (`tokenRings/backdrop.ts`). */
+  backdrop?: string | undefined;
   /** The side the token fights on, of the sides the list knows (`listedSides`). */
   side: SideId;
   /** Defeated, as the GM's card shows it with its skull: shown dimmed and marked, never left out. */
@@ -195,6 +197,7 @@ function entryTokenOf(
     hp: (token && visibleResources(token, definitions, 'player').find(({ definition }) => definition.key === 'hp')?.value) ?? null,
     showRing: token?.showRing !== false,
     ringColor: token?.ringColor,
+    ...(token?.backdrop !== undefined && token.showRing !== false ? { backdrop: token.backdrop } : {}),
     side: sideOf(token, sides),
     defeated: combatantDefeated(token, definitions),
     conditions: combatantConditions(token, conditionDefinitions),
