@@ -81,7 +81,7 @@ export function renderTurnBanner(parent: HTMLElement, banner: TurnBanner, portra
   }
   const src = banner.portrait ? portraitSrc(banner.portrait.imagePath) : null;
   if (banner.portrait && src !== null) {
-    createTokenPortrait(element, { src, alt: '', showRing: banner.portrait.showRing, ringColor: banner.portrait.ringColor, ringStyleId: banner.portrait.ringStyleId, popOut: banner.portrait.popOut, cls: 'atlas-turn-banner__portrait' });
+    createTokenPortrait(element, { src, alt: '', showRing: banner.portrait.showRing, ringColor: banner.portrait.ringColor, ringStyleId: banner.portrait.ringStyleId, popOut: banner.portrait.popOut, backdrop: banner.portrait.backdrop, cls: 'atlas-turn-banner__portrait' });
   } else {
     element.addClass('atlas-turn-banner--text');
   }

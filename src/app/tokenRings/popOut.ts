@@ -25,6 +25,8 @@ export interface TokenFraming {
   ringStyleId?: string;
   /** The token's image is larger than its disc and rises over the ring. */
   popOut?: PopOut;
+  /** What fills the disc behind transparent art (`backdrop.ts`); unset is nothing. */
+  backdrop?: string;
 }
 
 /**

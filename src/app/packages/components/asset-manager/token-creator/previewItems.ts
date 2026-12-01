@@ -28,6 +28,7 @@ export function previewFromEdit(token: EditTokenInput): TokenPreview {
     showRing: token.showRing ?? true,
     ...(token.ringStyleId !== undefined && { ringStyleId: token.ringStyleId }),
     ...(token.popOut && { popOut: true, popOutReach: token.popOutReach }),
+    ...(token.backdrop !== undefined && { backdrop: token.backdrop }),
     ...(token.size !== undefined && { size: token.size }),
     file: null,
     previewUrl: token.imageUrl,

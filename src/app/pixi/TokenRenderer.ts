@@ -996,7 +996,7 @@ export class TokenRenderer {
         // Update ring color if it changed
         const newRingColor = token.ringColor;
         const prevRingColor = prevToken?.ringColor;
-        if (newRingColor !== prevRingColor || token.showRing !== prevToken?.showRing || token.ringStyleId !== prevToken?.ringStyleId || !samePopOut(token.popOut, prevToken?.popOut)) {
+        if (newRingColor !== prevRingColor || token.showRing !== prevToken?.showRing || token.ringStyleId !== prevToken?.ringStyleId || token.backdrop !== prevToken?.backdrop || !samePopOut(token.popOut, prevToken?.popOut)) {
           // Calculate token size for ring update
           const currentSize = tempSize !== undefined ? tempSize : (token.size || 1);
           const tokenSize = computeTokenPixelSize(this.gridSystem.getOptions().size, currentSize);
@@ -1169,7 +1169,7 @@ export class TokenRenderer {
     if (token.size !== prevToken.size) return true;
 
     // Ring color changes
-    if (token.ringColor !== prevToken.ringColor || token.showRing !== prevToken.showRing || token.ringStyleId !== prevToken.ringStyleId || !samePopOut(token.popOut, prevToken.popOut)) return true;
+    if (token.ringColor !== prevToken.ringColor || token.showRing !== prevToken.showRing || token.ringStyleId !== prevToken.ringStyleId || token.backdrop !== prevToken.backdrop || !samePopOut(token.popOut, prevToken.popOut)) return true;
 
     // Visibility/hidden state changes
     if (token.isHidden !== prevToken.isHidden) return true;

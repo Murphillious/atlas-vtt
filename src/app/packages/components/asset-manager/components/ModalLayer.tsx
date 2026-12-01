@@ -143,6 +143,7 @@ export function ModalLayer({
               ringStyleId: (crud.editingToken as TokenAsset).ringStyleId,
               popOut: (crud.editingToken as TokenAsset).popOut !== undefined,
               popOutReach: (crud.editingToken as TokenAsset).popOut?.reach,
+              backdrop: (crud.editingToken as TokenAsset).backdrop,
               size: (crud.editingToken as TokenAsset).size,
             } : null}
           />

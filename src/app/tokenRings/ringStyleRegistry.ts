@@ -22,10 +22,15 @@ export function ringStyleOf(id: string | undefined): RingStyle {
 /** Replaces the user's rings and tells whoever draws tokens. */
 export function setUserRingStyles(styles: readonly RingStyle[]): void {
   userStyles = styles;
+  announceFramingChange();
+}
+
+/** Tells whoever draws tokens that what frames them changed: the user's rings, or their backdrop images (`backdrop.ts`). */
+export function announceFramingChange(): void {
   for (const listener of [...listeners]) listener();
 }
 
-/** Calls `listener` when the user's rings change; returns the unsubscribe. */
+/** Calls `listener` when the user's rings or backdrop images change; returns the unsubscribe. */
 export function onRingStylesChange(listener: () => void): () => void {
   listeners.add(listener);
   return (): void => { listeners.delete(listener); };

@@ -34,6 +34,8 @@ export const POP_OUT_CLASS = 'atlas-token-portrait--popout';
 export const ART_BLEED_VARIABLE = '--atlas-token-art-bleed';
 export const POP_OUT_INSET_VARIABLE = '--atlas-token-popout-inset';
 export const POP_OUT_REACH_VARIABLE = '--atlas-token-popout-reach';
+/** A framed portrait's backdrop (`tokenRings/backdrop.ts`), as a CSS `background`. */
+export const BACKDROP_VARIABLE = '--atlas-token-backdrop';
 
 /** The classic ring's art inset as a share of the portrait (`token-portrait.scss`). */
 const CLASSIC_ART_INSET = 0.05;

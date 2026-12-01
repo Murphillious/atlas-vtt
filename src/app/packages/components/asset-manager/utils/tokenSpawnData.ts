@@ -29,6 +29,7 @@ export interface TokenSpawnData extends Omit<StatblockOverrides, 'hitDice'> {
   showRing?: boolean;
   ringStyleId?: string;
   popOut?: PopOut;
+  backdrop?: string;
   vision?: TokenVision;
   overriddenMax?: string[];
 }
@@ -44,6 +45,7 @@ export interface TokenSource {
   showRing?: boolean | undefined;
   ringStyleId?: string | undefined;
   popOut?: PopOut | undefined;
+  backdrop?: string | undefined;
   /** Placed from one of the players' characters (`isPlayerCharacter`): its token sees by default. */
   playerCharacter: boolean;
 }
@@ -59,6 +61,7 @@ export interface TokenSourceRef {
   showRing?: boolean;
   ringStyleId?: string;
   popOut?: PopOut;
+  backdrop?: string;
 }
 
 /** What the scene tokens join decides about them: its collection's resources, vision defaults and initiative rules. */
@@ -87,6 +90,7 @@ export async function resolveTokenSource(ctx: SpawnContext, ref: TokenSourceRef)
     showRing: record?.showRing ?? ref.showRing,
     ringStyleId: record?.ringStyleId ?? ref.ringStyleId,
     popOut: readPopOut(record ? record.popOut : ref.popOut),
+    backdrop: record ? record.backdrop : ref.backdrop,
     playerCharacter: record !== null && isPlayerCharacter(record),
   };
 }
@@ -123,7 +127,7 @@ export interface BuiltToken {
 export async function buildTokenData(
   app: ObsidianApp,
   pos: { x: number; y: number },
-  { assetId, imagePath, name, statblockPath, size, showRing, ringStyleId, popOut, playerCharacter }: TokenSource,
+  { assetId, imagePath, name, statblockPath, size, showRing, ringStyleId, popOut, backdrop, playerCharacter }: TokenSource,
   rules: SpawnRules,
 ): Promise<BuiltToken> {
   const data: TokenSpawnData = {
@@ -139,6 +143,7 @@ export async function buildTokenData(
   if (showRing !== undefined) data.showRing = showRing;
   if (ringStyleId !== undefined) data.ringStyleId = ringStyleId;
   if (popOut !== undefined) data.popOut = popOut;
+  if (backdrop !== undefined) data.backdrop = backdrop;
 
   let hitDice: string | undefined;
   if (statblockPath) {
