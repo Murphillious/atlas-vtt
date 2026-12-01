@@ -112,3 +112,13 @@ it('removes the old thumbnail when the stored image is renamed to .webp', async 
   expect(thumbnails.tryDiscard).toHaveBeenCalledWith('atlas-vtt/assets/thumbnails/Acolyte-png.webp');
   expect((await assetService.getAssetById(token.id))).toMatchObject({ thumbnailPath: 'thumbs/atlas-vtt/collections/Default/tokens/Acolyte.webp' });
 });
+
+it('gives the tokens placed from it what the edit changed of its framing, and leaves what it did not', async () => {
+  const { app, save } = await setup(stored, true);
+  const updateTokens = vi.fn();
+  const placed = { a: { id: 'a', imagePath: stored, ringStyleId: 'builtin:meander' }, b: { id: 'b', imagePath: 'other.webp' } };
+  const store = { getState: () => ({ isPlayerView: false, mapPath: 'open.atlasmap', objects: { tokens: placed }, updateTokens }) };
+  app.workspace = { trigger: vi.fn(), getLeavesOfType: () => [{ view: { getStore: () => store } }] };
+  expect(await save({ backdrop: 'gradient:plum' })).toBe(1);
+  expect(updateTokens).toHaveBeenCalledWith([{ id: 'a', changes: { backdrop: 'gradient:plum' } }]);
+});
