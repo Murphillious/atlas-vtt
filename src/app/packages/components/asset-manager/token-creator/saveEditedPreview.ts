@@ -1,4 +1,5 @@
 import { newPopOut, type PopOut } from '../../../../tokenRings/popOut';
+import { framingChanges, pushTokenFraming } from '../../../../services/tokenRingSync';
 import { type App } from 'obsidian';
 import type { AssetService } from '../../../../services/AssetService';
 import type { AssetThumbnailService } from '../../../../services/AssetThumbnailService';
@@ -81,6 +82,10 @@ export async function saveEditedPreview(save: EditedPreviewSave): Promise<number
     name: preview.name, imagePath, showRing: preview.showRing !== false, ringStyleId: preview.ringStyleId, popOut: savedPopOut(preview), backdrop: savedBackdrop(preview), size: preview.size, tags: preview.tags ?? tags,
     ...(source && { thumbnailPath }),
   });
+  // The tokens placed from it follow what the edit changed of its framing
+  if (before?.type === 'token') {
+    await pushTokenFraming(app, before.imagePath, framingChanges(before, { showRing: preview.showRing !== false, ringStyleId: preview.ringStyleId, popOut: savedPopOut(preview), backdrop: savedBackdrop(preview) }));
+  }
   // A new image path (an upload, or stored art renamed to .webp) gets a thumbnail of its own
   if (source && previousThumbnail && previousThumbnail !== thumbnailPath) await thumbnails.tryDiscard(previousThumbnail);
   const stored = await assetService.getAssetById(editToken.id);

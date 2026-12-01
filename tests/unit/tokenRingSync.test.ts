@@ -10,7 +10,7 @@ vi.mock('../../src/app/stores/history', () => ({
   },
 }));
 
-import { mapWithRing, setTokenRing } from '../../src/app/services/tokenRingSync';
+import { framingChanges, mapWithFraming, mapWithRing, setTokenRing } from '../../src/app/services/tokenRingSync';
 
 const ART = 'atlas-vtt/assets/Aboleth.webp';
 
@@ -32,6 +32,34 @@ describe('a token\'s ring, switched beside its statblock', () => {
     const tokens = JSON.parse(written!).state.objects.tokens;
     expect(tokens.a.showRing).toBe(true);
     expect(tokens.b.showRing).toBe(false);
+  });
+
+  it('gives the placed tokens the ring style, pop-out and backdrop a change names, and takes away what it names as none', () => {
+    const popOut = { zone: 'top-half' as const, bleed: 1.25, reach: 0.8 };
+    const written = mapWithFraming(mapFile({
+      a: { id: 'a', imagePath: ART, backdrop: '#102030', ringColor: '#ff0000' },
+      b: { id: 'b', imagePath: 'other.webp' },
+    }), ART, { ringStyleId: 'builtin:meander', popOut, backdrop: undefined });
+    const tokens = JSON.parse(written!).state.objects.tokens;
+    expect(tokens.a.ringStyleId).toBe('builtin:meander');
+    expect(tokens.a.popOut).toEqual(popOut);
+    expect('backdrop' in tokens.a).toBe(false);
+    expect(tokens.a.ringColor).toBe('#ff0000');
+    expect(tokens.b.ringStyleId).toBeUndefined();
+  });
+
+  it('writes no map file for a change its tokens already have, or for none', () => {
+    const file = mapFile({ a: { id: 'a', imagePath: ART, ringStyleId: 'builtin:band' } });
+    expect(mapWithFraming(file, ART, { ringStyleId: 'builtin:band' })).toBeNull();
+    expect(mapWithFraming(file, ART, {})).toBeNull();
+  });
+
+  it('pushes only what an edit changed, so what a token was given on its map otherwise stays', () => {
+    const before = { showRing: true, ringStyleId: 'builtin:band', backdrop: 'gradient:plum' };
+    expect(framingChanges(before, { showRing: true, ringStyleId: 'builtin:band', popOut: undefined, backdrop: 'gradient:plum' })).toEqual({});
+    expect(framingChanges(before, { showRing: true, ringStyleId: undefined, popOut: undefined, backdrop: '#102030' })).toEqual({ ringStyleId: undefined, backdrop: '#102030' });
+    const popOut = { zone: 'top-half' as const, bleed: 1.25 };
+    expect(framingChanges({ popOut }, { showRing: false, ringStyleId: undefined, popOut: { ...popOut, reach: 0.9 }, backdrop: undefined })).toEqual({ showRing: false, popOut: { ...popOut, reach: 0.9 } });
   });
 
   it('writes no map file whose tokens already show it so', () => {

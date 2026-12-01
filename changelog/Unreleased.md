@@ -3,6 +3,7 @@
 - Tokens can wear other rings: pick a ring style in the token creator or from a token's menu. Atlas brings three rings that take the ring colour and two fixed designs
 - Add your own rings from "Token rings…" in the token creator, as colour-configurable or fixed designs; the upload shows how to design one
 - A collection can name the ring its new tokens start with
+- Editing a library token's ring, ring style, pop-out or backdrop now changes the tokens already placed from it, on every map
 - Pop-out tokens: switch on "Pop-out" in the token creator and the art rises over the top of its ring, with the rest behind it. A slider sets how far down the art rises. Use art with a transparent background
 - A token can have a backdrop behind transparent art: a colour, one of four gradients, or an image you keep in the vault folder `atlas-vtt/token-backdrops`. Pick it on the token's card in the token creator, or from a placed token's menu
 
