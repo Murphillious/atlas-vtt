@@ -5,8 +5,13 @@ import { LEGACY_SNAPSHOTS_DIR } from '../../snapshots/snapshotPaths';
 import { STATBLOCK_IMAGE_KEYS, type StatblockImageKey } from '../statblockImageKeys';
 import { t } from '../../i18n';
 
-/** Bumped when the zip layout or manifest shape changes: the newest format this version reads and writes. */
-export const BUNDLE_FORMAT = 9;
+/**
+ * Bumped when the zip layout or manifest shape changes: the newest format this version reads and writes.
+ * 10 and 11 are item bundles' (`itemBundleFormat.ts`), so a collection's formats go on from 12.
+ */
+export const BUNDLE_FORMAT = 12;
+/** What a bundle with a template or a dice set and none of format 12's files says, so Atlas versions that stop at format 9 still import it. */
+const FORMAT_WITH_TEMPLATES = 9;
 /** What a bundle with a user preset and none of format 9's files says, so Atlas versions that stop at format 8 still import it. */
 const FORMAT_WITH_PRESETS = 8;
 /** What a bundle without any of those says, so Atlas versions that stop at format 6 still import it. */
@@ -32,11 +37,14 @@ export const BUNDLE_FILES_DIR = 'files';
  * builds wrote templates as format 7, which this version still reads. `preview-light` and
  * `preview-dark` are an item bundle's alone: a template's card drawn for its Armarium listing.
  * `music-track` is a music bundle's alone (format 11): one track of an album or single, an Atlas copy.
+ * Format 12 brings `token-framing`: a token ring the user added (its record and its image) or a backdrop
+ * image, which the collection's tokens or its settings name. A token names a ring by the id in its record and
+ * a backdrop by its file name, so each keeps its path; one the vault already has there stays as it is.
  */
 const BUNDLE_FILE_ROLES = [
   'asset-file', 'thumbnail', 'scene-map', 'scene-thumbnail', 'scene-snapshot', 'scene-snapshot-thumbnail', 'background', 'token-image', 'statblock-note', 'statblock-image',
   'linked-note', 'note-attachment', 'cover', 'loot-base', 'loot-item', 'statblock-template', 'system-preset',
-  'statblock-template-body', 'dice-set', 'preview-light', 'preview-dark', 'music-track',
+  'statblock-template-body', 'dice-set', 'preview-light', 'preview-dark', 'music-track', 'token-framing',
 ] as const;
 export type BundleFileRole = typeof BUNDLE_FILE_ROLES[number];
 
@@ -64,9 +72,13 @@ export const ID_MATCHED_ROLES: ReadonlySet<BundleFileRole> = new Set<BundleFileR
 /** Roles Atlas versions that stop at format 8 do not know. */
 const FORMAT_9_ROLES: ReadonlySet<BundleFileRole> = new Set<BundleFileRole>([TEMPLATE_ROLE, TEMPLATE_BODY_ROLE, DICE_SET_ROLE]);
 
-/** The format a manifest says: 9 when the bundle packs a template or a dice set, 8 when a user preset, 6 otherwise. */
+/** A token ring's record or image, or a backdrop image, which keeps its path in `atlas-vtt/token-rings` or `atlas-vtt/token-backdrops`. */
+export const FRAMING_ROLE = 'token-framing' satisfies BundleFileRole;
+
+/** The format a manifest says: 12 when the bundle packs a ring or a backdrop, 9 when a template or a dice set, 8 when a user preset, 6 otherwise. */
 export function bundleFormatFor(files: readonly BundleFile[]): number {
-  if (files.some((file) => FORMAT_9_ROLES.has(file.role))) return BUNDLE_FORMAT;
+  if (files.some((file) => file.role === FRAMING_ROLE)) return BUNDLE_FORMAT;
+  if (files.some((file) => FORMAT_9_ROLES.has(file.role))) return FORMAT_WITH_TEMPLATES;
   return files.some((file) => file.role === PRESET_ROLE) ? FORMAT_WITH_PRESETS : FORMAT_WITHOUT_PRESETS;
 }
 

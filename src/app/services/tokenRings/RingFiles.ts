@@ -1,11 +1,9 @@
 import type { App } from 'obsidian';
 import { BUILT_IN_RING_PREFIX } from '../../tokenRings/ringStyles';
-import { ATLAS_VTT_DIR } from '../assetPaths';
+import { RING_FOLDER } from './framingFolders';
 import { RecordFolderFiles } from '../vaultRecords/RecordFolderFiles';
 import type { RecordFolderSpec } from '../vaultRecords/recordFolder';
 
-/** One JSON file per ring the user added, named after it, with its image beside it; the id inside is the ring's identity. */
-export const RING_FOLDER = `${ATLAS_VTT_DIR}/token-rings`;
 export const RING_FORMAT = 1;
 
 export const RING_FOLDER_SPEC: RecordFolderSpec = {

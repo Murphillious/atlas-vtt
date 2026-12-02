@@ -1,11 +1,9 @@
 import { normalizePath, TFile, TFolder, type App, type EventRef, type TAbstractFile } from 'obsidian';
 import { renderFramedImage } from '../../imageProcessing/imageProcessing';
 import { BACKDROP_IMAGE_PREFIX, setBackdropImages } from '../../tokenRings/backdrop';
-import { ATLAS_VTT_DIR } from '../assetPaths';
+import { BACKDROP_FOLDER } from './framingFolders';
 import { imageExtension } from '../assetImageFiles';
 
-/** The images in this folder are the backdrops a token can be given; a token names one by its file name. */
-export const BACKDROP_FOLDER = `${ATLAS_VTT_DIR}/token-backdrops`;
 const IMAGE_FILE = /\.(png|jpe?g|webp)$/i;
 /** A token's disc is small: more pixels than this are never seen. */
 const BACKDROP_SIZE = 512;

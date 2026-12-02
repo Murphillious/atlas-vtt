@@ -1518,3 +1518,98 @@ describe('the level a scene was last shown on', () => {
     expect(JSON.parse(target.vault.files.get(MAP_PATH)!).state.viewedLevel).toBe('upper');
   });
 });
+
+describe('token rings and backdrop images', () => {
+  const RING_RECORD = 'atlas-vtt/token-rings/Stone.json';
+  const RING_IMAGE = 'atlas-vtt/token-rings/Stone-abc123.png';
+  const DRAGON_RECORD = 'atlas-vtt/token-rings/Dragon.json';
+  const DRAGON_IMAGE = 'atlas-vtt/token-rings/Dragon-def456.png';
+  const UNUSED_RECORD = 'atlas-vtt/token-rings/Unused.json';
+  const FOREST = 'atlas-vtt/token-backdrops/Forest.png';
+  const CAVERN = 'atlas-vtt/token-backdrops/Cavern.png';
+  const ringRecord = (id: string, name: string, imagePath: string): string => JSON.stringify({ format: 1, id, name, kind: 'fixed', opening: 0.8, imagePath });
+
+  /** The creator's vault whose library token wears a ring of the vault's over a backdrop image, and whose placed token another of each. */
+  async function framedVault(): Promise<Vault> {
+    const creator = await creatorVault();
+    const { vault, assets } = creator;
+    for (const [path, content] of Object.entries({
+      [RING_RECORD]: ringRecord('ring-stone', 'Stone', RING_IMAGE), [RING_IMAGE]: 'STONE',
+      [DRAGON_RECORD]: ringRecord('ring-dragon', 'Dragon', DRAGON_IMAGE), [DRAGON_IMAGE]: 'DRAGON',
+      [UNUSED_RECORD]: ringRecord('ring-unused', 'Unused', 'atlas-vtt/token-rings/Unused-000000.png'),
+      [FOREST]: 'FOREST', [CAVERN]: 'CAVERN', 'atlas-vtt/token-backdrops/Unused.png': 'UNUSED',
+    })) {
+      await vault.app.vault.create(path, content);
+    }
+    const [token] = await assets.getAssets('source', 'token');
+    await assets.updateAsset(token!.id, { showRing: true, ringStyleId: 'ring-stone', backdrop: 'image:Forest.png' });
+    const map = JSON.parse(vault.files.get(MAP_PATH)!) as { state: { objects: { tokens: Record<string, Record<string, unknown>> } } };
+    Object.assign(map.state.objects.tokens.t1!, { showRing: true, ringStyleId: 'ring-dragon', backdrop: 'image:Cavern.png' });
+    vault.files.set(MAP_PATH, JSON.stringify(map));
+    return creator;
+  }
+
+  it('travel with the tokens that wear them, and arrive where a token finds them', async () => {
+    const creator = await framedVault();
+    const blob = await exportFrom(creator);
+    const manifest = await manifestOf(blob) as PackedManifest & { format: number };
+    const [token] = await creator.assets.getAssets('source', 'token');
+    const [scene] = await creator.assets.getAssets('source', 'scene');
+    expect(manifest.format).toBe(12);
+    expect(manifest.files.filter((file) => file.role === 'token-framing').map((file) => [file.vaultPath, file.owners])).toEqual([
+      [RING_RECORD, [token!.id]], [RING_IMAGE, [token!.id]], [FOREST, [token!.id]],
+      [DRAGON_RECORD, [scene!.id]], [DRAGON_IMAGE, [scene!.id]], [CAVERN, [scene!.id]],
+    ]);
+
+    const fan = await emptyVault();
+    await importInto(fan, blob);
+    expect(JSON.parse(fan.vault.files.get(RING_RECORD)!)).toMatchObject({ id: 'ring-stone', imagePath: RING_IMAGE });
+    expect([RING_IMAGE, DRAGON_IMAGE, FOREST, CAVERN].map((path) => fan.vault.files.get(path))).toEqual(['STONE', 'DRAGON', 'FOREST', 'CAVERN']);
+    expect(fan.vault.files.has(UNUSED_RECORD)).toBe(false);
+    expect((await fan.assets.getAssets('source', 'token'))[0]).toMatchObject({ ringStyleId: 'ring-stone', backdrop: 'image:Forest.png' });
+  });
+
+  it('stay behind with the content the user left out, and a bundle without them says an older format', async () => {
+    const creator = await framedVault();
+    const preview = await prepareCollectionExport(creator.vault.app, creator.assets, 'source');
+    const excluded = new Set(groupContents(preview.assets, preview.files).find((group) => group.category === 'scenes')!.items.map((item) => item.key));
+    const bundle = await exportCollectionBundle(creator.vault.app, creator.assets, preview, { kind: 'share', excluded });
+    const packed = (await manifestOf(bundle.blob)).files.filter((file) => file.role === 'token-framing').map((file) => file.vaultPath);
+    expect(packed).toEqual([RING_RECORD, RING_IMAGE, FOREST]);
+
+    expect((await manifestOf(await exportFrom(await creatorVault())) as PackedManifest & { format: number }).format).toBe(6);
+  });
+
+  it('carry the ring the collection gives new tokens, whatever is left out', async () => {
+    const creator = await framedVault();
+    await creator.assets.updateCollectionSettings('source', { defaultRingStyleId: 'ring-dragon' });
+    const preview = await prepareCollectionExport(creator.vault.app, creator.assets, 'source');
+    const excluded = new Set(groupContents(preview.assets, preview.files).flatMap((group) => group.items.map((item) => item.key)));
+    const bundle = await exportCollectionBundle(creator.vault.app, creator.assets, preview, { kind: 'share', excluded });
+    expect((await manifestOf(bundle.blob)).files.filter((file) => file.role === 'token-framing').map((file) => file.vaultPath)).toEqual([DRAGON_RECORD, DRAGON_IMAGE]);
+  });
+
+  it('leave a ring or backdrop the vault already has under that name as it is', async () => {
+    const fan = await emptyVault({ [FOREST]: 'MY FOREST' });
+    const review = await importInto(fan, await exportFrom(await framedVault()));
+    expect(review.conflicts).toEqual([]);
+    expect(fan.vault.files.get(FOREST)).toBe('MY FOREST');
+    expect(fan.vault.files.get(CAVERN)).toBe('CAVERN');
+  });
+
+  it('never place a file a bundle gives the role outside the two folders at its own path', async () => {
+    const { default: JSZip } = await import('jszip');
+    const zip = await JSZip.loadAsync(await (await exportFrom(await framedVault())).arrayBuffer());
+    const manifest = JSON.parse(await zip.file('manifest.json')!.async('string')) as PackedManifest;
+    const stray = 'atlas-vtt/dice-sets/Loaded.json';
+    const forest = manifest.files.find((file) => file.vaultPath === FOREST)!;
+    zip.file(`files/${stray}`, await zip.file(`files/${FOREST}`)!.async('arraybuffer'));
+    zip.remove(`files/${FOREST}`);
+    forest.vaultPath = stray;
+    zip.file('manifest.json', JSON.stringify(manifest));
+    const fan = await emptyVault();
+    await importInto(fan, new Blob([await zip.generateAsync({ type: 'arraybuffer' })]));
+    expect(fan.vault.files.has(stray)).toBe(false);
+    expect(fan.vault.files.get('atlas-vtt/collections/source/files/Loaded.json')).toBe('FOREST');
+  });
+});
