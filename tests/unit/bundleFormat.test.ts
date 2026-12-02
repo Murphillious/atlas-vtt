@@ -105,3 +105,13 @@ describe('statblock templates, their notes and dice sets', () => {
     expect(manifestProblem(manifest({ format: 7, files: [template] }))).toBeNull();
   });
 });
+
+describe('token rings and backdrop images', () => {
+  const ring = { vaultPath: 'atlas-vtt/token-rings/Stone.json', role: 'token-framing' } as const;
+
+  it('travel in format 12, which a bundle says only when it packs one, so older versions still import the rest', () => {
+    expect(BUNDLE_FORMAT).toBe(12);
+    expect(manifestProblem(manifest({ format: 12, files: [ring] }))).toBeNull();
+    expect(bundleFormatFor([ring, { vaultPath: 'atlas-vtt/dice-sets/Duality.json', role: 'dice-set' }])).toBe(12);
+  });
+});

@@ -3,6 +3,7 @@ import type { Asset, AssetService, CollectionMetadata } from '../AssetService';
 import { collectionFolderPath } from '../assetPaths';
 import { BUNDLE_MANIFEST, bundleFormatFor, zipPathFor, type BundleFile, type CollectionBundleManifest } from './bundleFormat';
 import { withDiceSetFiles } from './bundleDiceSetFiles';
+import { withFramingFiles } from './bundleFramingFiles';
 import { BundlePacker } from './bundlePacking';
 import { withSystemPresetFile } from './bundlePresetFiles';
 import { selectContent } from './bundleContents';
@@ -96,7 +97,8 @@ export async function prepareCollectionExport(app: App, assets: AssetService, co
   const { files: referenced, missing } = await new CollectionReferenceCollector(app, assets)
     .collect(collectionAssets, collection.settings.lootBases, tableNotePaths(collection.settings));
   const withTemplates = await withStatblockTemplates(app, withLinkedFiles(app, referenced), collection.settings);
-  const files = await withDiceSetFiles(app, withSystemPresetFile(app, withTemplates, collection.settings), collection.settings);
+  const withDiceSets = await withDiceSetFiles(app, withSystemPresetFile(app, withTemplates, collection.settings), collection.settings);
+  const files = await withFramingFiles(app, withDiceSets, collectionAssets, collection.settings);
   const fileSizes = new Map<string, number>();
   for (const file of files) fileSizes.set(file.vaultPath, await vaultFileSize(app, file.vaultPath));
   const publisher = await publisherOf(app, assets, collection);

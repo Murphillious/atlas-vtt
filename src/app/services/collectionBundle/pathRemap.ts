@@ -1,9 +1,10 @@
 import { COLLECTIONS_DIR, ATLAS_VTT_DIR, GLOBAL_ASSETS_DIR } from '../AssetService';
-import { ID_MATCHED_ROLES, REUSABLE_FILE_ROLES, SNAPSHOT_FILE_ROLES, type BundleFile, type BundleFileRole } from './bundleFormat';
+import { FRAMING_ROLE, ID_MATCHED_ROLES, REUSABLE_FILE_ROLES, SNAPSHOT_FILE_ROLES, type BundleFile, type BundleFileRole } from './bundleFormat';
 import { sceneThumbnailPath } from '../assetBelongings';
 import { baseName, parentPath } from '../../utils/pathUtils';
 import { sceneSnapshotFolder } from '../../snapshots/snapshotPaths';
 import { mapStrings } from '../../utils/mapStrings';
+import { isFramingPath } from '../tokenRings/framingFolders';
 import { TEMPLATE_FOLDER, templateFileName, templatePathIn } from '../../statblocks/library/templatePaths';
 
 const GLOBAL_ASSETS_PREFIX = `${GLOBAL_ASSETS_DIR}/`;
@@ -164,6 +165,8 @@ export function planImportPaths(files: readonly BundleFile[], rules: ImportPathR
     const scene = SNAPSHOT_FILE_ROLES.has(file.role) ? rules.sceneOfSnapshot(file) : null;
     if (map) besideMaps.push({ file, map });
     else if (scene) snapshots.push({ file, folder: sceneSnapshotFolder(rules.targetCollectionId, scene) });
+    // Tokens name a ring by the id in its record and a backdrop by its file name: under another path neither is found
+    else if (file.role === FRAMING_ROLE && isFramingPath(path)) place(file, path);
     else if (path.startsWith(sourcePrefix)) {
       const target = `${targetPrefix}${path.slice(sourcePrefix.length)}`;
       if (isUsersFile(target)) unplaced.push({ file, folder: parentPath(target) });

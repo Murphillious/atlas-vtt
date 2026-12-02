@@ -4,7 +4,8 @@ import { setUserRingStyles } from '../../tokenRings/ringStyleRegistry';
 import type { RingKind, RingStyle } from '../../tokenRings/ringStyles';
 import { cleanRingName, parseStoredRing, type StoredRing } from '../../tokenRings/storedRing';
 import { imageExtension } from '../assetImageFiles';
-import { RING_FOLDER, RingFiles } from './RingFiles';
+import { RING_FOLDER } from './framingFolders';
+import type { RingFiles } from './RingFiles';
 
 /** What the user gives for a new ring; `image` is the converted picture (`convertRingImage`). */
 export interface NewRing {
