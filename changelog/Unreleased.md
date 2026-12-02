@@ -5,6 +5,7 @@
 - A collection can name the ring its new tokens start with
 - Pop-out tokens: switch on "Pop-out" in the token creator and the art rises over the top of its ring, with the rest behind it. A slider sets how far down the art rises. Use art with a transparent background
 - A token can have a backdrop behind transparent art: a colour, one of four gradients, or an image you keep in the vault folder `atlas-vtt/token-backdrops`. Pick it on the token's card in the token creator, or from a placed token's menu
+- Editing a library token's ring, ring style, pop-out or backdrop now changes the tokens already placed from it, on every map
 
 ## Improved
 

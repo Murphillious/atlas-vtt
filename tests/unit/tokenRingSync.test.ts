@@ -10,7 +10,7 @@ vi.mock('../../src/app/stores/history', () => ({
   },
 }));
 
-import { mapWithRing, setTokenRing } from '../../src/app/services/tokenRingSync';
+import { mapWithFraming, mapWithRing, setTokenRing } from '../../src/app/services/tokenRingSync';
 
 const ART = 'atlas-vtt/assets/Aboleth.webp';
 
@@ -70,5 +70,24 @@ describe('a token\'s ring, switched beside its statblock', () => {
     // The open map saves its own state: its file is left to it.
     expect(JSON.parse(files.get('open.atlasmap')!).state.objects.tokens.a.showRing).toBeUndefined();
     expect(trigger).toHaveBeenCalledWith('atlas-vtt:refresh-assets');
+  });
+});
+
+describe('the framing of placed tokens, changed on their library token', () => {
+  it('frames the placed tokens of the art in a map file and keeps what the edit left alone', () => {
+    const written = mapWithFraming(mapFile({
+      a: { id: 'a', imagePath: ART, ringStyleId: 'builtin:band', ringColor: '#e93147', backdrop: '#ffffff' },
+      b: { id: 'b', imagePath: 'other.webp', ringStyleId: 'builtin:band' },
+    }), ART, { ringStyleId: 'builtin:meander', backdrop: undefined });
+    const tokens = JSON.parse(written!).state.objects.tokens;
+    expect(tokens.a.ringStyleId).toBe('builtin:meander');
+    expect(tokens.a.ringColor).toBe('#e93147');
+    expect('backdrop' in tokens.a).toBe(false);
+    expect(tokens.b.ringStyleId).toBe('builtin:band');
+  });
+
+  it('writes no map file whose tokens are framed so already', () => {
+    const file = mapFile({ a: { id: 'a', imagePath: ART, popOut: { zone: 'top-half', bleed: 1.25 } } });
+    expect(mapWithFraming(file, ART, { popOut: { zone: 'top-half', bleed: 1.25 }, ringStyleId: undefined })).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
-import { newPopOut, type PopOut } from '../../../../tokenRings/popOut';
+import { newPopOut, samePopOut, type PopOut } from '../../../../tokenRings/popOut';
+import { pushTokenFraming, type TokenFramingChange } from '../../../../services/tokenRingSync';
 import { type App } from 'obsidian';
 import type { AssetService } from '../../../../services/AssetService';
 import type { AssetThumbnailService } from '../../../../services/AssetThumbnailService';
@@ -38,6 +39,22 @@ export function popOutField(preview: Pick<TokenPreview, 'showRing' | 'popOut' | 
   const popOut = savedPopOut(preview);
   const backdrop = savedBackdrop(preview);
   return { ...(popOut && { popOut }), ...(backdrop !== undefined && { backdrop }) };
+}
+
+/**
+ * What the edit changed of the token's framing, which the tokens placed from it take over; null
+ * when nothing. Only what changed: a placed token keeps the ring or backdrop its own menu gave it.
+ */
+export function changedFraming(editToken: EditTokenInput, preview: TokenPreview): TokenFramingChange | null {
+  const framing: TokenFramingChange = {};
+  const wasFramed = editToken.showRing !== false;
+  if ((preview.showRing !== false) !== wasFramed) framing.showRing = preview.showRing !== false;
+  if (preview.ringStyleId !== editToken.ringStyleId) framing.ringStyleId = preview.ringStyleId;
+  const popOut = savedPopOut(preview);
+  if (!samePopOut(popOut, editToken.popOut && wasFramed ? newPopOut(editToken.popOutReach) : undefined)) framing.popOut = popOut;
+  const backdrop = savedBackdrop(preview);
+  if (backdrop !== (wasFramed ? editToken.backdrop : undefined)) framing.backdrop = backdrop;
+  return Object.keys(framing).length > 0 ? framing : null;
 }
 
 /**
@@ -81,6 +98,9 @@ export async function saveEditedPreview(save: EditedPreviewSave): Promise<number
     name: preview.name, imagePath, showRing: preview.showRing !== false, ringStyleId: preview.ringStyleId, popOut: savedPopOut(preview), backdrop: savedBackdrop(preview), size: preview.size, tags: preview.tags ?? tags,
     ...(source && { thumbnailPath }),
   });
+  // Tokens still drawn with an image this edit left behind keep the framing that image was made for
+  const framing = mode === 'token' ? changedFraming(editToken, preview) : null;
+  if (framing) await pushTokenFraming(app, imagePath, framing);
   // A new image path (an upload, or stored art renamed to .webp) gets a thumbnail of its own
   if (source && previousThumbnail && previousThumbnail !== thumbnailPath) await thumbnails.tryDiscard(previousThumbnail);
   const stored = await assetService.getAssetById(editToken.id);
