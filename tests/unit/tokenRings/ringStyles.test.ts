@@ -12,7 +12,9 @@ describe('ring styles', () => {
   // Tokens store these ids: a renamed one would leave its tokens with the classic ring.
   it('keeps the ids of the built-in rings', () => {
     expect(builtInRingStyles().map((style) => style.id)).toEqual([
-      'builtin:classic', 'builtin:band', 'builtin:meander', 'builtin:beaded', 'builtin:gilded-meander', 'builtin:bronze-beaded',
+      'builtin:classic', 'builtin:band', 'builtin:meander', 'builtin:beaded',
+      'builtin:metallic', 'builtin:flaming', 'builtin:smokey', 'builtin:stone',
+      'builtin:gilded-meander', 'builtin:bronze-beaded',
     ]);
     expect(builtInRingStyles().every((style) => style.id.startsWith(BUILT_IN_RING_PREFIX))).toBe(true);
   });
