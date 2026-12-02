@@ -16,8 +16,8 @@ import flamingUrl from '../assets/token-rings/flaming.webp';
 import gildedMeanderUrl from '../assets/token-rings/gilded-meander.webp';
 import meanderUrl from '../assets/token-rings/meander.webp';
 import metallicUrl from '../assets/token-rings/metallic.webp';
-import smokeyUrl from '../assets/token-rings/smokey.webp';
 import stoneUrl from '../assets/token-rings/stone.webp';
+import wispyUrl from '../assets/token-rings/wispy.webp';
 import { t } from '../i18n';
 
 export type RingKind = 'tint' | 'fixed';
@@ -85,7 +85,7 @@ export function builtInRingStyles(): RingStyle[] {
     { id: 'builtin:beaded', name: t('token.ringStyleBeaded'), kind: 'tint', image: shortUrl(beadedUrl), opening: 0.8 },
     { id: 'builtin:metallic', name: t('token.ringStyleMetallic'), kind: 'tint', image: shortUrl(metallicUrl), opening: 0.84 },
     { id: 'builtin:flaming', name: t('token.ringStyleFlaming'), kind: 'tint', image: shortUrl(flamingUrl), opening: 0.84 },
-    { id: 'builtin:smokey', name: t('token.ringStyleSmokey'), kind: 'tint', image: shortUrl(smokeyUrl), opening: 0.84 },
+    { id: 'builtin:wispy', name: t('token.ringStyleWispy'), kind: 'tint', image: shortUrl(wispyUrl), opening: 0.84 },
     { id: 'builtin:stone', name: t('token.ringStyleStone'), kind: 'tint', image: shortUrl(stoneUrl), opening: 0.84 },
     { id: 'builtin:gilded-meander', name: t('token.ringStyleGildedMeander'), kind: 'fixed', image: shortUrl(gildedMeanderUrl), opening: 0.76 },
     { id: 'builtin:bronze-beaded', name: t('token.ringStyleBronzeBeaded'), kind: 'fixed', image: shortUrl(bronzeBeadedUrl), opening: 0.8 },

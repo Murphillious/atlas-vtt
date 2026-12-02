@@ -26,7 +26,7 @@ export const token: Translation = {
   'token.ringStyleBeaded': 'Бусины',
   'token.ringStyleMetallic': 'Металл',
   'token.ringStyleFlaming': 'Пламя',
-  'token.ringStyleSmokey': 'Дым',
+  'token.ringStyleWispy': 'Дымка',
   'token.ringStyleStone': 'Камень',
   'token.ringStyleGildedMeander': 'Золочёный меандр',
   'token.ringStyleBronzeBeaded': 'Бронзовые бусины',

@@ -23,7 +23,7 @@ export const token: Translation = {
   'token.ringStyleBeaded': '珠饰',
   'token.ringStyleMetallic': '金属',
   'token.ringStyleFlaming': '火焰',
-  'token.ringStyleSmokey': '烟雾',
+  'token.ringStyleWispy': '轻烟',
   'token.ringStyleStone': '岩石',
   'token.ringStyleGildedMeander': '鎏金回纹',
   'token.ringStyleBronzeBeaded': '青铜珠饰',
