@@ -42,6 +42,8 @@ export const ObsidianMenuDropdown: React.FC<ObsidianMenuDropdownProps> = ({
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const { isOpen, setIsOpen, onCloseAutoFocus } = useExclusiveDropdown();
   const close = (): void => setIsOpen(false);
+  // A menu inside a dialog is drawn in it and cut off at its edges, so it is fitted to the dialog and not the window
+  const dialog = trigger?.closest<HTMLElement>('[role="dialog"], .modal') ?? null;
   const optionEntries = Array.isArray(options)
     ? (options as readonly string[]).map((option) => [option, option] as const)
     : Object.entries(options as Record<string, string>);
@@ -80,13 +82,14 @@ export const ObsidianMenuDropdown: React.FC<ObsidianMenuDropdownProps> = ({
           </span>
         </Button>
       </DropdownMenu.Trigger>
-      <DropdownMenu.Portal container={trigger?.closest<HTMLElement>('[role="dialog"], .modal') ?? portalHost(trigger?.ownerDocument)}>
+      <DropdownMenu.Portal container={dialog ?? portalHost(trigger?.ownerDocument)}>
         <DropdownMenu.Content
           className="atlas-ctx-menu atlas-ctx-menu--dropdown"
           side="bottom"
           align="start"
           sideOffset={4}
           collisionPadding={8}
+          collisionBoundary={dialog ?? []}
           onCloseAutoFocus={onCloseAutoFocus}
           onEscapeKeyDown={(event) => event.stopPropagation()}
         >
