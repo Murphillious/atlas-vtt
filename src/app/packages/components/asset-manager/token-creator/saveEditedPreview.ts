@@ -34,11 +34,17 @@ export function savedBackdrop(preview: Pick<TokenPreview, 'showRing' | 'backdrop
   return preview.showRing !== false ? preview.backdrop : undefined;
 }
 
-/** `popOut` and `backdrop` for a new asset, each left out where the token has none. */
-export function popOutField(preview: Pick<TokenPreview, 'showRing' | 'popOut' | 'popOutReach' | 'backdrop'>): { popOut?: PopOut; backdrop?: string } {
+/** The ring colour a preview's token is saved with: only a framed token has a ring. A fixed design keeps it unseen, as a placed token does. */
+export function savedRingColor(preview: Pick<TokenPreview, 'showRing' | 'ringColor'>): string | undefined {
+  return preview.showRing !== false ? preview.ringColor : undefined;
+}
+
+/** `ringColor`, `popOut` and `backdrop` for a new asset, each left out where the token has none. */
+export function popOutField(preview: Pick<TokenPreview, 'showRing' | 'ringColor' | 'popOut' | 'popOutReach' | 'backdrop'>): { ringColor?: string; popOut?: PopOut; backdrop?: string } {
+  const ringColor = savedRingColor(preview);
   const popOut = savedPopOut(preview);
   const backdrop = savedBackdrop(preview);
-  return { ...(popOut && { popOut }), ...(backdrop !== undefined && { backdrop }) };
+  return { ...(ringColor !== undefined && { ringColor }), ...(popOut && { popOut }), ...(backdrop !== undefined && { backdrop }) };
 }
 
 /**
@@ -79,12 +85,12 @@ export async function saveEditedPreview(save: EditedPreviewSave): Promise<number
   const before = await assetService.getAssetById(editToken.id);
   const previousThumbnail = before?.type === 'token' || before?.type === 'map' ? before.thumbnailPath : undefined;
   await assetService.updateAsset(editToken.id, {
-    name: preview.name, imagePath, showRing: preview.showRing !== false, ringStyleId: preview.ringStyleId, popOut: savedPopOut(preview), backdrop: savedBackdrop(preview), size: preview.size, tags: preview.tags ?? tags,
+    name: preview.name, imagePath, showRing: preview.showRing !== false, ringStyleId: preview.ringStyleId, ringColor: savedRingColor(preview), popOut: savedPopOut(preview), backdrop: savedBackdrop(preview), size: preview.size, tags: preview.tags ?? tags,
     ...(source && { thumbnailPath }),
   });
   // The tokens placed from it follow what the edit changed of its framing
   if (before?.type === 'token') {
-    await pushTokenFraming(app, before.imagePath, framingChanges(before, { showRing: preview.showRing !== false, ringStyleId: preview.ringStyleId, popOut: savedPopOut(preview), backdrop: savedBackdrop(preview) }));
+    await pushTokenFraming(app, before.imagePath, framingChanges(before, { showRing: preview.showRing !== false, ringStyleId: preview.ringStyleId, ringColor: savedRingColor(preview), popOut: savedPopOut(preview), backdrop: savedBackdrop(preview) }));
   }
   // A new image path (an upload, or stored art renamed to .webp) gets a thumbnail of its own
   if (source && previousThumbnail && previousThumbnail !== thumbnailPath) await thumbnails.tryDiscard(previousThumbnail);

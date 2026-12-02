@@ -53,6 +53,8 @@ export interface TokenAsset extends Asset {
   showRing?: boolean;
   /** The ring style its tokens are framed in; unset is the classic ring. */
   ringStyleId?: string;
+  /** The colour of its ring, where the ring takes one; unset is the ring's own. */
+  ringColor?: string;
   /** Its image is larger than its disc and rises over the ring. */
   popOut?: PopOut;
   /** What fills its disc behind transparent art (`tokenRings/backdrop.ts`). */

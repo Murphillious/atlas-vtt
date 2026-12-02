@@ -78,12 +78,12 @@ function Artwork({ asset }: { asset: AnyAsset }): React.JSX.Element {
   }
   if (asset.thumbnailPending) {
     return asset.type === 'tokens'
-      ? <TokenPortrait src="" alt={asset.name} showRing={asset.showRing} ringStyleId={asset.ringStyleId} popOut={asset.popOut} backdrop={asset.backdrop} pending />
+      ? <TokenPortrait src="" alt={asset.name} showRing={asset.showRing} ringColor={asset.ringColor} ringStyleId={asset.ringStyleId} popOut={asset.popOut} backdrop={asset.backdrop} pending />
       : <Skeleton className="atlas-asset-card-art-skeleton" live />;
   }
   if (asset.thumbnailUrl) {
     return asset.type === 'tokens'
-      ? <TokenPortrait src={asset.thumbnailUrl} alt={asset.name} showRing={asset.showRing} ringStyleId={asset.ringStyleId} popOut={asset.popOut} backdrop={asset.backdrop} reveal />
+      ? <TokenPortrait src={asset.thumbnailUrl} alt={asset.name} showRing={asset.showRing} ringColor={asset.ringColor} ringStyleId={asset.ringStyleId} popOut={asset.popOut} backdrop={asset.backdrop} reveal />
       : <RevealImage src={asset.thumbnailUrl} alt={asset.name} fallback={<ArtFallback asset={asset} />} />;
   }
   return <ArtFallback asset={asset} />;

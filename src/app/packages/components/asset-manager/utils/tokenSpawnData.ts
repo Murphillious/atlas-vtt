@@ -28,6 +28,7 @@ export interface TokenSpawnData extends Omit<StatblockOverrides, 'hitDice'> {
   size?: number;
   showRing?: boolean;
   ringStyleId?: string;
+  ringColor?: string;
   popOut?: PopOut;
   backdrop?: string;
   vision?: TokenVision;
@@ -44,6 +45,7 @@ export interface TokenSource {
   size?: number | undefined;
   showRing?: boolean | undefined;
   ringStyleId?: string | undefined;
+  ringColor?: string | undefined;
   popOut?: PopOut | undefined;
   backdrop?: string | undefined;
   /** Placed from one of the players' characters (`isPlayerCharacter`): its token sees by default. */
@@ -60,6 +62,7 @@ export interface TokenSourceRef {
   size?: number;
   showRing?: boolean;
   ringStyleId?: string;
+  ringColor?: string;
   popOut?: PopOut;
   backdrop?: string;
 }
@@ -89,6 +92,7 @@ export async function resolveTokenSource(ctx: SpawnContext, ref: TokenSourceRef)
     size: record?.size ?? ref.size,
     showRing: record?.showRing ?? ref.showRing,
     ringStyleId: record?.ringStyleId ?? ref.ringStyleId,
+    ringColor: record ? record.ringColor : ref.ringColor,
     popOut: readPopOut(record ? record.popOut : ref.popOut),
     backdrop: record ? record.backdrop : ref.backdrop,
     playerCharacter: record !== null && isPlayerCharacter(record),
@@ -127,7 +131,7 @@ export interface BuiltToken {
 export async function buildTokenData(
   app: ObsidianApp,
   pos: { x: number; y: number },
-  { assetId, imagePath, name, statblockPath, size, showRing, ringStyleId, popOut, backdrop, playerCharacter }: TokenSource,
+  { assetId, imagePath, name, statblockPath, size, showRing, ringStyleId, ringColor, popOut, backdrop, playerCharacter }: TokenSource,
   rules: SpawnRules,
 ): Promise<BuiltToken> {
   const data: TokenSpawnData = {
@@ -142,6 +146,7 @@ export async function buildTokenData(
   if (size !== undefined) data.size = size;
   if (showRing !== undefined) data.showRing = showRing;
   if (ringStyleId !== undefined) data.ringStyleId = ringStyleId;
+  if (ringColor !== undefined) data.ringColor = ringColor;
   if (popOut !== undefined) data.popOut = popOut;
   if (backdrop !== undefined) data.backdrop = backdrop;
 

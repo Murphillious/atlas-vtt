@@ -20,16 +20,18 @@ import { isPersistedMapEnvelope } from './MapPersistence';
 export interface FramingChanges {
   showRing?: boolean;
   ringStyleId?: string | undefined;
+  ringColor?: string | undefined;
   popOut?: PopOut | undefined;
   backdrop?: string | undefined;
 }
 
-type StoredFraming = { imagePath?: string; showRing?: boolean } & Pick<TokenFraming, 'ringStyleId' | 'popOut' | 'backdrop'>;
+type StoredFraming = { imagePath?: string; showRing?: boolean } & Pick<TokenFraming, 'ringStyleId' | 'ringColor' | 'popOut' | 'backdrop'>;
 
 /** Whether `stored` is framed otherwise than `changes` asks. */
 function framedOtherwise(stored: StoredFraming, changes: FramingChanges): boolean {
   return ('showRing' in changes && (stored.showRing !== false) !== changes.showRing)
     || ('ringStyleId' in changes && stored.ringStyleId !== changes.ringStyleId)
+    || ('ringColor' in changes && stored.ringColor !== changes.ringColor)
     || ('backdrop' in changes && stored.backdrop !== changes.backdrop)
     || ('popOut' in changes && !samePopOut(readPopOut(stored.popOut), changes.popOut));
 }
@@ -39,6 +41,7 @@ export function framingChanges(before: StoredFraming, after: Required<FramingCha
   return {
     ...((before.showRing !== false) !== after.showRing && { showRing: after.showRing }),
     ...(before.ringStyleId !== after.ringStyleId && { ringStyleId: after.ringStyleId }),
+    ...(before.ringColor !== after.ringColor && { ringColor: after.ringColor }),
     ...(before.backdrop !== after.backdrop && { backdrop: after.backdrop }),
     ...(!samePopOut(readPopOut(before.popOut), after.popOut) && { popOut: after.popOut }),
   };

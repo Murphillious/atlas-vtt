@@ -56,10 +56,25 @@ describe('a token\'s ring, switched beside its statblock', () => {
 
   it('pushes only what an edit changed, so what a token was given on its map otherwise stays', () => {
     const before = { showRing: true, ringStyleId: 'builtin:band', backdrop: 'gradient:plum' };
-    expect(framingChanges(before, { showRing: true, ringStyleId: 'builtin:band', popOut: undefined, backdrop: 'gradient:plum' })).toEqual({});
-    expect(framingChanges(before, { showRing: true, ringStyleId: undefined, popOut: undefined, backdrop: '#102030' })).toEqual({ ringStyleId: undefined, backdrop: '#102030' });
+    expect(framingChanges(before, { showRing: true, ringStyleId: 'builtin:band', ringColor: undefined, popOut: undefined, backdrop: 'gradient:plum' })).toEqual({});
+    expect(framingChanges(before, { showRing: true, ringStyleId: undefined, ringColor: undefined, popOut: undefined, backdrop: '#102030' })).toEqual({ ringStyleId: undefined, backdrop: '#102030' });
     const popOut = { zone: 'top-half' as const, bleed: 1.25 };
-    expect(framingChanges({ popOut }, { showRing: false, ringStyleId: undefined, popOut: { ...popOut, reach: 0.9 }, backdrop: undefined })).toEqual({ showRing: false, popOut: { ...popOut, reach: 0.9 } });
+    expect(framingChanges({ popOut }, { showRing: false, ringStyleId: undefined, popOut: { ...popOut, reach: 0.9 }, ringColor: undefined, backdrop: undefined })).toEqual({ showRing: false, popOut: { ...popOut, reach: 0.9 } });
+  });
+
+  it('pushes a ring colour only when the library token\'s own changed, so a colour from a token\'s menu stays', () => {
+    const framing = { showRing: true, ringStyleId: undefined, popOut: undefined, backdrop: undefined };
+    expect(framingChanges({ ringColor: '#086ddd' }, { ...framing, ringColor: '#086ddd' })).toEqual({});
+    expect(framingChanges({}, { ...framing, ringColor: '#e93147' })).toEqual({ ringColor: '#e93147' });
+    expect(framingChanges({ ringColor: '#086ddd' }, { ...framing, ringColor: undefined })).toEqual({ ringColor: undefined });
+
+    const map = mapFile({ a: { id: 'a', imagePath: ART, ringColor: '#08b94e' }, b: { id: 'b', imagePath: ART } });
+    const restyled = JSON.parse(mapWithFraming(map, ART, { ringStyleId: 'builtin:band' }) ?? '{}');
+    expect(restyled.state.objects.tokens.a.ringColor).toBe('#08b94e');
+    const recoloured = JSON.parse(mapWithFraming(map, ART, { ringColor: '#e93147' }) ?? '{}');
+    expect(recoloured.state.objects.tokens.a.ringColor).toBe('#e93147');
+    expect(recoloured.state.objects.tokens.b.ringColor).toBe('#e93147');
+    expect(mapWithFraming(mapFile({ a: { id: 'a', imagePath: ART, ringColor: '#e93147' } }), ART, { ringColor: '#e93147' })).toBeNull();
   });
 
   it('writes no map file whose tokens already show it so', () => {

@@ -35,7 +35,7 @@ export function useDiceAvatar(source: DiceRollResult['source'], presentation?: R
     (state): boolean | undefined => (tokenId ? state.objects?.tokens?.[tokenId]?.showRing : undefined),
     undefined,
   );
-  const ringColor = useOptionalAtlasStore(
+  const mapRingColor = useOptionalAtlasStore(
     (state): string | undefined => (tokenId ? state.objects?.tokens?.[tokenId]?.ringColor : undefined),
     undefined,
   );
@@ -68,6 +68,7 @@ export function useDiceAvatar(source: DiceRollResult['source'], presentation?: R
   const libraryToken = imageFile ? assets.findTokenAssetByImagePath(imageFile.path) : null;
   const onMap = currentImagePath !== undefined;
   const showRing = onMap ? mapShowRing !== false : libraryToken ? libraryToken.showRing !== false : false;
+  const ringColor = onMap ? mapRingColor : libraryToken?.ringColor;
   const ringStyleId = onMap ? mapRingStyle : libraryToken?.ringStyleId;
   const backdrop = onMap ? mapBackdrop : libraryToken?.backdrop;
   const shownPopOut = readPopOut(onMap ? mapPopOut : libraryToken?.popOut);

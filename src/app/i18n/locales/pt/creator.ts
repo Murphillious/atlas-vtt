@@ -54,6 +54,8 @@ export const creator: Translation = {
   'creator.tags': 'Tags',
   'creator.toggleAllRings': 'Anel do token para todos',
   'creator.ringStyleForAll': 'Estilo de anel para todos',
+  'creator.ringColorFor': 'Cor do anel de {name}',
+  'creator.ringColorDefault': 'Cor do anel padrão',
   'creator.manageRings': 'Anéis de token…',
   'creator.popOut': 'Saliente',
   'creator.popOutFor': 'Arte saliente para {name}',

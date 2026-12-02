@@ -132,8 +132,9 @@ export function TokenCreator({ isOpen, onClose, mode = 'token', selectedCollecti
       const showRing = current?.showRing ?? editToken.showRing ?? true;
       const size = current?.size ?? editToken.size;
       const ringStyleId = current ? current.ringStyleId : editToken.ringStyleId;
+      const ringColor = current ? current.ringColor : editToken.ringColor;
       previews.reset(null);
-      previews.addImages([{ file, tags, showRing, ringStyleId, size }]);
+      previews.addImages([{ file, tags, showRing, ringStyleId, ringColor, size }]);
       return;
     }
     const maps = onImportMaps ? files.filter(file => isUvttFileName(file.name)) : [];

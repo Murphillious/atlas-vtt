@@ -54,6 +54,8 @@ export const creator: Translation = {
   'creator.tags': 'Tags',
   'creator.toggleAllRings': 'Token-Ring für alle',
   'creator.ringStyleForAll': 'Ringstil für alle',
+  'creator.ringColorFor': 'Ringfarbe von {name}',
+  'creator.ringColorDefault': 'Standard-Ringfarbe',
   'creator.manageRings': 'Token-Ringe…',
   'creator.popOut': 'Pop-out',
   'creator.popOutFor': 'Pop-out-Bild für {name}',

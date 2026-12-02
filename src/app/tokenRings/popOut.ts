@@ -23,6 +23,8 @@ export interface PopOut {
 export interface TokenFraming {
   /** The ring style (`ringStyles.ts`); unset is the classic ring. */
   ringStyleId?: string;
+  /** The colour of a ring that takes one (`RingStyle.kind`); unset is the ring's own. */
+  ringColor?: string;
   /** The token's image is larger than its disc and rises over the ring. */
   popOut?: PopOut;
   /** What fills the disc behind transparent art (`backdrop.ts`); unset is nothing. */

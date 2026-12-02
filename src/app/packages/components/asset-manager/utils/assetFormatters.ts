@@ -38,6 +38,7 @@ interface TokenPreviewSource {
   thumbnailPath?: string | undefined;
   showRing?: boolean | undefined;
   ringStyleId?: string | undefined;
+  ringColor?: string | undefined;
   popOut?: PopOut | undefined;
   backdrop?: string | undefined;
 }
@@ -101,7 +102,7 @@ export function partitionByTab(assets: readonly ServiceAsset[]): AssetsByTab {
 }
 
 export function tokenPreviewSources(tokens: readonly ServiceTokenAsset[]): TokenPreviewSources {
-  return new Map(tokens.map((token) => [token.imagePath, { thumbnailPath: token.thumbnailPath, showRing: token.showRing, ringStyleId: token.ringStyleId, popOut: token.popOut, backdrop: token.backdrop }]));
+  return new Map(tokens.map((token) => [token.imagePath, { thumbnailPath: token.thumbnailPath, showRing: token.showRing, ringStyleId: token.ringStyleId, ringColor: token.ringColor, popOut: token.popOut, backdrop: token.backdrop }]));
 }
 
 /**
@@ -118,7 +119,7 @@ function encounterTokenPreview(
   const url = resourceUrl(app, source?.thumbnailPath) || resourceUrl(app, ref.imagePath);
   if (!url) return null;
   const showRing = ref.state ? ref.state.showRing : source?.showRing;
-  const ringColor = ref.state?.ringColor;
+  const ringColor = ref.state ? ref.state.ringColor : source?.ringColor;
   const ringStyleId = ref.state ? ref.state.ringStyleId : source?.ringStyleId;
   const popOut = readPopOut(ref.state ? ref.state.popOut : source?.popOut);
   const backdrop = ref.state ? ref.state.backdrop : source?.backdrop;
@@ -204,6 +205,7 @@ export function formatServiceAsset(
         imagePath: asset.imagePath,
         ...(asset.showRing !== undefined && { showRing: asset.showRing }),
         ...(asset.ringStyleId !== undefined && { ringStyleId: asset.ringStyleId }),
+        ...(asset.ringColor !== undefined && { ringColor: asset.ringColor }),
         ...(asset.popOut !== undefined && { popOut: asset.popOut }),
         ...(asset.backdrop !== undefined && { backdrop: asset.backdrop }),
         ...(asset.size !== undefined && { size: asset.size }),

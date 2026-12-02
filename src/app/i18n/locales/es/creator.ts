@@ -54,6 +54,8 @@ export const creator: Translation = {
   'creator.tags': 'Etiquetas',
   'creator.toggleAllRings': 'Anillo de token para todos',
   'creator.ringStyleForAll': 'Estilo de anillo para todos',
+  'creator.ringColorFor': 'Color del anillo de {name}',
+  'creator.ringColorDefault': 'Color del anillo predeterminado',
   'creator.manageRings': 'Anillos de token…',
   'creator.popOut': 'Sobresaliente',
   'creator.popOutFor': 'Ilustración sobresaliente para {name}',

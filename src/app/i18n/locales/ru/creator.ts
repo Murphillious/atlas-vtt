@@ -50,6 +50,8 @@ export const creator: Translation = {
   'creator.tags': 'Теги',
   'creator.toggleAllRings': 'Кольцо токена для всех',
   'creator.ringStyleForAll': 'Стиль кольца для всех',
+  'creator.ringColorFor': 'Цвет кольца для {name}',
+  'creator.ringColorDefault': 'Цвет кольца по умолчанию',
   'creator.manageRings': 'Кольца токенов…',
   'creator.popOut': 'Выступающий',
   'creator.popOutFor': 'Выступающий рисунок для {name}',

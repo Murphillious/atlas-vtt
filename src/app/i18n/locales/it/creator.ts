@@ -55,6 +55,8 @@ export const creator = {
   "creator.tags": "Etichette",
   "creator.toggleAllRings": "Anello per tutti i token",
   "creator.ringStyleForAll": "Stile del bordo per tutti",
+  "creator.ringColorFor": "Colore del bordo di {name}",
+  "creator.ringColorDefault": "Colore del bordo predefinito",
   "creator.manageRings": "Bordi dei token…",
   "creator.popOut": "Sporgente",
   "creator.popOutFor": "Illustrazione sporgente per {name}",

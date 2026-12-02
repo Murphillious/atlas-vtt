@@ -27,7 +27,7 @@ function ImageContent({ block, display }: BlockViewProps<ImageBlock>): React.JSX
   if (block.shape === 'token') {
     // Art that is a token's is framed as that token is, so the statblock and the map agree.
     const token = linked?.token ?? (app ? statblockImageToken(app, raw, sourcePath) : null);
-    return <TokenPortrait className="atlas-sb-token-image" src={src} alt={name} showRing={token?.showRing !== false} ringStyleId={token?.ringStyleId} />;
+    return <TokenPortrait className="atlas-sb-token-image" src={src} alt={name} showRing={token?.showRing !== false} ringColor={token?.ringColor} ringStyleId={token?.ringStyleId} />;
   }
   return <img className="atlas-sb-portrait-image" src={src} alt={name} draggable={false} decoding="async" />;
 }

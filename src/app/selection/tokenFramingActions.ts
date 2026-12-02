@@ -2,26 +2,12 @@ import type { StoreApi } from 'zustand';
 import { t } from '../i18n';
 import type { ViewAtlasState } from '../storeFactory';
 import { backdropGradients, backdropImages } from '../tokenRings/backdrop';
+import { ringColors } from '../tokenRings/ringColors';
 import { ringStyleOf, ringStyles } from '../tokenRings/ringStyleRegistry';
 import { CLASSIC_RING_ID } from '../tokenRings/ringStyles';
 import type { TokenEntity } from '../types';
 import type { TokenUpdates } from '../types/viewState';
 import type { ChoicesAction } from './selectionActions';
-
-const RING_COLORS = (): { name: string; value: string | null }[] => [
-  { name: t('color.default'), value: null },
-  { name: t('color.blue'), value: '#086ddd' },
-  { name: t('color.orange'), value: '#ec7500' },
-  { name: t('color.red'), value: '#e93147' },
-  { name: t('color.yellow'), value: '#e0ac00' },
-  { name: t('color.brown'), value: '#a97142' },
-  { name: t('color.purple'), value: '#7852ee' },
-  { name: t('color.green'), value: '#08b94e' },
-  { name: t('color.pink'), value: '#d53984' },
-  { name: t('color.cyan'), value: '#00bfbc' },
-  { name: t('color.gray'), value: '#ababab' },
-  { name: t('color.white'), value: '#ffffff' },
-];
 
 /**
  * How the tokens are framed: their ring's style, its colour and what fills the disc behind
@@ -38,7 +24,7 @@ export function tokenFramingActions(store: StoreApi<ViewAtlasState>, token: Toke
     { name: t('creator.backdropNone'), value: undefined },
     ...backdropGradients(),
     ...backdropImages(),
-    ...RING_COLORS().flatMap((color) => (color.value === null ? [] : [{ name: color.name, value: color.value }])),
+    ...ringColors().flatMap((color) => (color.value === null ? [] : [{ name: color.name, value: color.value }])),
   ];
   return [
     {
@@ -54,7 +40,7 @@ export function tokenFramingActions(store: StoreApi<ViewAtlasState>, token: Toke
     {
       // A fixed design takes no colour
       kind: 'choices', id: 'ring', enabled: tintable, label: t('token.ringColor'), icon: 'circle',
-      choices: RING_COLORS().map((color) => ({
+      choices: ringColors().map((color) => ({
         type: 'item' as const,
         label: color.name,
         ...(!tintable && { disabled: true }),

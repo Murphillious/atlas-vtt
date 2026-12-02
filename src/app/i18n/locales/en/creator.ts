@@ -54,6 +54,8 @@ export const creator = {
   'creator.tags': 'Tags',
   'creator.toggleAllRings': 'Token ring for all',
   'creator.ringStyleForAll': 'Ring style for all',
+  'creator.ringColorFor': 'Ring color of {name}',
+  'creator.ringColorDefault': 'Default ring color',
   'creator.manageRings': 'Token rings…',
   'creator.popOut': 'Pop-out',
   'creator.popOutFor': 'Pop-out art for {name}',

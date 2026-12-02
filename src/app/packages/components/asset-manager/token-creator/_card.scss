@@ -399,6 +399,14 @@
   @include atlas-flex-row($gap: $spacing-xs);
 }
 
+// A ring that takes a colour, tinted as a portrait's ring is (`token-portrait.scss`).
+.atlas-token-card__ring--tinted {
+  background: var(--atlas-token-ring-color) var(--atlas-token-ring-image) center / 100% 100% no-repeat;
+  background-blend-mode: multiply;
+  -webkit-mask: var(--atlas-token-ring-image) center / 100% 100% no-repeat;
+  mask: var(--atlas-token-ring-image) center / 100% 100% no-repeat;
+}
+
 .atlas-token-card__backdrop-select {
   flex: 1;
   min-width: 0;

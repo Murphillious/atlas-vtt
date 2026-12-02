@@ -1,7 +1,6 @@
 import { TokenCardControls } from './TokenCardControls';
 import { backdropCss } from '../../../../tokenRings/backdrop';
 import { readPopOutReach } from '../../../../tokenRings/popOut';
-import { ringStyleOf } from '../../../../tokenRings/ringStyleRegistry';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Check, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 import { cn } from '../../../../../utils/cn';
@@ -9,6 +8,7 @@ import { Button } from '../../primitives/button';
 import { Slider } from '../../primitives/slider';
 import { LabelTooltip } from '../../primitives/tooltip';
 import { Skeleton } from '../../primitives/Skeleton';
+import { TokenCardRing } from './TokenCardRing';
 import { clampImagePosition, cropReset, renderedImageRect } from './cropMath';
 import type { ImageAspect } from './cropMath';
 import { clampZoom, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from './types';
@@ -28,23 +28,6 @@ interface TokenPreviewCardProps {
 
 const WHEEL_ZOOM_SENSITIVITY = 0.0025;
 const ENTER_STAGGER_CAP = 12;
-
-// Built here and not inside the `framed &&` that shows it: the bundler writes an imported constant out
-// again wherever it stands in a logical expression, which put the ring image into the bundle twice.
-/** Share of the well the crop circle spans, and the share the classic ring's image takes around it. */
-const CROP_SHARE = 80;
-const CLASSIC_RING_SHARE = 88;
-
-/**
- * The ring over the crop circle, as wide as puts its hole on the circle; a thick ring that would
- * reach past the well keeps to it, covering a little more of the art than the token will.
- */
-function ringImage(ringStyleId: string | undefined): React.JSX.Element {
-  const style = ringStyleOf(ringStyleId);
-  const share = style.opening === undefined ? CLASSIC_RING_SHARE : Math.min(100, CROP_SHARE / style.opening);
-  const inset = `${(100 - share) / 2}%`;
-  return <img className="atlas-token-card__ring" src={style.image} alt="" style={{ inset, width: `${share}%`, height: `${share}%` }} />;
-}
 
 /** Natural size of the image behind a URL, for aspect-aware drag limits. */
 function useImageAspect(url: string): ImageAspect | null {
@@ -205,7 +188,7 @@ export const TokenPreviewCard = React.memo(function TokenPreviewCard({ preview, 
       {/* The card never shows the upload itself: its place is held until the converted image is there. */}
       {preview.isOptimizing && <Skeleton className="atlas-token-card__pending" live />}
       {preview.refused !== undefined && <p className="atlas-token-card__refused" role="alert">{preview.refused}</p>}
-      {framed && <><div className="atlas-token-card__mask" />{ringImage(preview.ringStyleId)}</>}
+      {framed && <><div className="atlas-token-card__mask" /><TokenCardRing ringStyleId={preview.ringStyleId} ringColor={preview.ringColor} /></>}
       {/* A pop-out token keeps the whole well: its top, down to its reach, lies over the ring, as on the map. */}
       {framed && preview.popOut && <div className="atlas-token-card__popout" style={{ ...imageStyle, clipPath: `inset(0 0 ${(1 - readPopOutReach(preview.popOutReach)) * 100}% 0)` }} />}
 

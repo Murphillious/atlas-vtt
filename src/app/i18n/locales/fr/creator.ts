@@ -54,6 +54,8 @@ export const creator: Translation = {
   'creator.tags': 'Étiquettes',
   'creator.toggleAllRings': 'Anneau pour tous',
   'creator.ringStyleForAll': 'Style d\'anneau pour tous',
+  'creator.ringColorFor': 'Couleur de l’anneau de {name}',
+  'creator.ringColorDefault': 'Couleur d’anneau par défaut',
   'creator.manageRings': 'Anneaux de jeton…',
   'creator.popOut': 'Débordant',
   'creator.popOutFor': 'Illustration débordante pour {name}',
