@@ -5,6 +5,7 @@ import { useOptionalAtlasStore } from '../../ViewStoreContext';
 import type { DiceRollResult } from '../../../types/diceTypes';
 import { AssetService, type TokenAsset } from '../../../services/AssetService';
 import { TokenStatblockLinkService } from '../../../services/TokenStatblockLinkService';
+import { readPopOut, type PopOut } from '../../../tokenRings/popOut';
 import type { DiceAvatar, RollSourcePresentation } from './diceSourcePresentation';
 
 /**
@@ -38,6 +39,18 @@ export function useDiceAvatar(source: DiceRollResult['source'], presentation?: R
     (state): string | undefined => (tokenId ? state.objects?.tokens?.[tokenId]?.ringColor : undefined),
     undefined,
   );
+  const mapRingStyle = useOptionalAtlasStore(
+    (state): string | undefined => (tokenId ? state.objects?.tokens?.[tokenId]?.ringStyleId : undefined),
+    undefined,
+  );
+  const mapPopOut = useOptionalAtlasStore(
+    (state): PopOut | undefined => (tokenId ? state.objects?.tokens?.[tokenId]?.popOut : undefined),
+    undefined,
+  );
+  const mapBackdrop = useOptionalAtlasStore(
+    (state): string | undefined => (tokenId ? state.objects?.tokens?.[tokenId]?.backdrop : undefined),
+    undefined,
+  );
   // ponytail: read per render, so a re-link shows on the next re-render (the log
   // ticks every 10 s); subscribe to metadataCache 'changed' if that is too slow.
   const assets = AssetService.getInstance(app);
@@ -52,13 +65,18 @@ export function useDiceAvatar(source: DiceRollResult['source'], presentation?: R
   const imagePath = currentImagePath ?? linkedToken?.imagePath ?? lookup?.tokenImagePath ?? statblockImagePath;
   const file = imagePath ? app.vault.getAbstractFileByPath(imagePath) : null;
   const imageFile = file instanceof TFile ? file : null;
-  const showRing = currentImagePath !== undefined
-    ? mapShowRing !== false
-    : libraryTokenShowsRing(assets, imageFile);
+  const libraryToken = imageFile ? assets.findTokenAssetByImagePath(imageFile.path) : null;
+  const onMap = currentImagePath !== undefined;
+  const showRing = onMap ? mapShowRing !== false : libraryToken ? libraryToken.showRing !== false : false;
+  const ringStyleId = onMap ? mapRingStyle : libraryToken?.ringStyleId;
+  const backdrop = onMap ? mapBackdrop : libraryToken?.backdrop;
+  const shownPopOut = readPopOut(onMap ? mapPopOut : libraryToken?.popOut);
+  const popOutKey = shownPopOut ? `${shownPopOut.bleed}:${shownPopOut.reach ?? ''}` : '';
 
   const found = useMemo((): DiceAvatar | null => (
-    imageFile ? { src: app.vault.getResourcePath(imageFile), showRing, ringColor } : null
-  ), [app, imageFile, showRing, ringColor]);
+    imageFile ? { src: app.vault.getResourcePath(imageFile), showRing, ringColor, ringStyleId, popOut: shownPopOut, backdrop } : null
+  // `popOutKey` stands for the pop-out, which a library token's record hands out as a new object each time
+  ), [app, imageFile, showRing, ringColor, ringStyleId, popOutKey, backdrop]);
   return presentation === undefined ? found : presentation?.avatar ?? null;
 }
 
@@ -66,10 +84,4 @@ export function useDiceAvatar(source: DiceRollResult['source'], presentation?: R
 function linkedLibraryToken(assets: AssetService, statblockPath: string, recordedImagePath: string | undefined): TokenAsset | null {
   const linked = assets.loadedTokenAssets().filter((asset) => asset.statblockPath === statblockPath);
   return linked.find((asset) => asset.imagePath === recordedImagePath) ?? linked[0] ?? null;
-}
-
-function libraryTokenShowsRing(assets: AssetService, imageFile: TFile | null): boolean {
-  if (!imageFile) return false;
-  const asset = assets.findTokenAssetByImagePath(imageFile.path);
-  return asset ? asset.showRing !== false : false;
 }

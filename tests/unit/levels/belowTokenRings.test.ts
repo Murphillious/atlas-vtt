@@ -3,6 +3,7 @@ import { Sprite, Texture } from 'pixi.js';
 import { BelowTokens } from '../../../src/app/pixi/lighting/levels/BelowTokens';
 import { computeTokenPixelSize, computeTokenStrokeWidth } from '../../../src/app/pixi/token-renderer/tokenSizing';
 import { getTokenRingOuterDiameter } from '../../../src/app/pixi/token-renderer/tokenRingMetrics';
+import { TOKEN_BACKDROP_LABEL } from '../../../src/app/pixi/token-renderer/backdropDisc';
 import type { TokenEntity } from '../../../src/app/types';
 
 vi.mock('../../../src/app/pixi/token-renderer/tokenRingTexture', () => ({
@@ -38,5 +39,23 @@ describe('Tokens of a level below', () => {
 
     tokens.sync({ t: token({ showRing: false }) }, 70, 1);
     expect(ringOf(tokens)?.visible).toBe(false);
+  });
+
+  it('lie on their backdrop, under the art, where the map draws one', () => {
+    const tokens = new BelowTokens(art, () => {});
+    const backdropOf = (): { visible: boolean; tint: number } | undefined => {
+      const group = tokens.view.children[0]!;
+      group.sortChildren();
+      const [lowest] = group.children;
+      return lowest?.label === TOKEN_BACKDROP_LABEL ? { visible: lowest.visible, tint: lowest.tint } : undefined;
+    };
+    tokens.sync({ t: token({}) }, 70, 1);
+    expect(backdropOf()).toBeUndefined();
+
+    tokens.sync({ t: token({ backdrop: '#4b598b' }) }, 70, 1);
+    expect(backdropOf()).toEqual({ visible: true, tint: 0x4b598b });
+
+    tokens.sync({ t: token({ backdrop: '#4b598b', showRing: false }) }, 70, 1);
+    expect(backdropOf()?.visible).toBe(false);
   });
 });

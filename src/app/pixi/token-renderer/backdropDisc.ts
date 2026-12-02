@@ -1,25 +1,23 @@
-import { Mesh, type MeshGeometry, type Sprite, Texture } from 'pixi.js';
+import { Mesh, type Container, type MeshGeometry, type Sprite, Texture } from 'pixi.js';
 import { backdropOf, type Backdrop } from '../../tokenRings/backdrop';
 import { loadAsset } from '../utils/assetLifecycle';
+import { textureCanvas } from '../utils/textureCanvas';
 import { discGeometry } from './discGeometry';
-import type { TokenGroupContainer } from './types';
 
 /** What fills a framed token's disc behind its art (`tokenRings/backdrop.ts`). */
 export const TOKEN_BACKDROP_LABEL = 'tokenBackdrop';
 
 /** Each token's backdrop disc and the size its geometry was built for. */
-const layers = new WeakMap<TokenGroupContainer, { mesh: Mesh<MeshGeometry>; size: number }>();
+const layers = new WeakMap<Container, { mesh: Mesh<MeshGeometry>; size: number }>();
 /** Gradient and image textures, by what they were made from; shared by every token. */
 const textures = new Map<string, Texture>();
 const loading = new Map<string, Promise<void>>();
 
 /** A gradient as a texture one pixel wide: the disc's texture coordinates stretch it across. */
 function gradientTexture(from: string, to: string): Texture {
-  const canvas = activeDocument.createElement('canvas');
-  canvas.width = 1;
-  canvas.height = 256;
-  const context = canvas.getContext('2d');
-  if (!context) return Texture.WHITE;
+  const drawn = textureCanvas(1, 256);
+  if (!drawn) return Texture.WHITE;
+  const { canvas, context } = drawn;
   const fill = context.createLinearGradient(0, 0, 0, canvas.height);
   fill.addColorStop(0, from);
   fill.addColorStop(1, to);
@@ -54,10 +52,12 @@ function textureOf(backdrop: Backdrop): Texture | null {
 }
 
 /**
- * Shows, hides or resizes the disc behind a token's art. `value` is what the token names as its
- * backdrop; `size` the art disc's diameter. An image still loading shows once it is there.
+ * Shows, hides or resizes the disc behind a token's art, in any group that draws a token with sorted children:
+ * the map's own (`syncTokenArtwork`) and the copy the level above shows (`BelowTokens`). `value` is what the
+ * token names as its backdrop; `size` the art disc's diameter. An image still loading shows once it is there:
+ * `stillNamed` answers then whether the token still names it, and `onShown` is called when the disc shows.
  */
-export function syncTokenBackdrop(container: TokenGroupContainer, sprite: Sprite, value: unknown, size: number): void {
+export function syncBackdropDisc(container: Container, sprite: Sprite, value: unknown, size: number, stillNamed: () => boolean, onShown?: () => void): void {
   let layer = layers.get(container);
   const backdrop = backdropOf(value);
   const texture = backdrop ? textureOf(backdrop) : null;
@@ -65,7 +65,9 @@ export function syncTokenBackdrop(container: TokenGroupContainer, sprite: Sprite
     if (layer && !layer.mesh.destroyed) layer.mesh.visible = false;
     if (backdrop?.kind === 'image') {
       void loadImage(backdrop.url).then(() => {
-        if (!container.destroyed && !sprite.destroyed && container.tokenData?.backdrop === value && textures.has(backdrop.url)) syncTokenBackdrop(container, sprite, value, size);
+        if (container.destroyed || sprite.destroyed || !stillNamed() || !textures.has(backdrop.url)) return;
+        syncBackdropDisc(container, sprite, value, size, stillNamed);
+        onShown?.();
       });
     }
     return;

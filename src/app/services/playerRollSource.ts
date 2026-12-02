@@ -1,3 +1,4 @@
+import { readPopOut, type PopOut } from '../tokenRings/popOut';
 import type { DiceRollOrigin } from '../types/diceRollOrigin';
 import type { DiceRollResult } from '../types/diceTypes';
 import { nameShownToPlayers } from '../pixi/token-renderer/nameplateVisibility';
@@ -14,14 +15,24 @@ export interface ShownRollToken {
   readonly imagePath: string | undefined;
   readonly showRing: boolean;
   readonly ringColor: string | undefined;
+  /** The ring style, pop-out and backdrop the map frames it with (`TokenFraming`). */
+  readonly ringStyleId?: string | undefined;
+  readonly popOut?: PopOut | undefined;
+  readonly backdrop?: string | undefined;
 }
 
 /** What a token shows of itself wherever it is named: its name, artwork and ring. */
-export type TokenFace = Pick<ShownRollToken, 'name' | 'imagePath' | 'showRing' | 'ringColor'>;
+export type TokenFace = Pick<ShownRollToken, 'name' | 'imagePath' | 'showRing' | 'ringColor' | 'ringStyleId' | 'popOut' | 'backdrop'>;
 
 /** A token's face, read from the token as the scene holds it. */
 export function tokenFace(token: TokenEntity): TokenFace {
-  return { name: tokenDisplayName(token), imagePath: token.imagePath || undefined, showRing: token.showRing !== false, ringColor: token.ringColor };
+  const popOut = readPopOut(token.popOut);
+  return {
+    name: tokenDisplayName(token), imagePath: token.imagePath || undefined, showRing: token.showRing !== false, ringColor: token.ringColor,
+    ...(token.ringStyleId !== undefined && { ringStyleId: token.ringStyleId }),
+    ...(popOut && { popOut }),
+    ...(token.backdrop !== undefined && { backdrop: token.backdrop }),
+  };
 }
 
 /** The scene a player window shows, as rolls ask it which tokens it shows. */
@@ -76,6 +87,6 @@ function presentationOf(shown: ShownRollToken, view: PlayerRollView): RollSource
   const src = shown.imagePath ? view.imageSrc(shown.imagePath) : null;
   return {
     name: nameShownToPlayers(shown.name, shown, shown.mapShowsNameplates, view.showNames),
-    avatar: src ? { src, showRing: shown.showRing, ringColor: shown.ringColor } : null,
+    avatar: src ? { src, showRing: shown.showRing, ringColor: shown.ringColor, ringStyleId: shown.ringStyleId, popOut: shown.popOut, backdrop: shown.backdrop } : null,
   };
 }

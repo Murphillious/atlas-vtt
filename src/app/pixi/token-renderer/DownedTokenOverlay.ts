@@ -7,7 +7,7 @@ import { EASE_OUT_CONTROL_POINTS } from '../../utils/motion';
 import { createDownedEmblemTexture, DOWNED_EMBLEM_TEXTURE_SIZE } from './downedEmblemTexture';
 import { TOKEN_ART_DISC_LABEL } from './tokenArtwork';
 import { TOKEN_POP_OUT_LABEL } from './tokenPopOut';
-import { TOKEN_BACKDROP_LABEL } from './tokenBackdrop';
+import { TOKEN_BACKDROP_LABEL } from './backdropDisc';
 import type { TokenGroupContainer } from './types';
 
 const MARKER_LABEL = 'downedMarker';

@@ -3,7 +3,7 @@ import { ringStyleOf } from '../../tokenRings/ringStyleRegistry';
 import { ringArtShare } from '../../tokenRings/ringStyles';
 import { readPopOut } from '../../tokenRings/popOut';
 import { discGeometry } from './discGeometry';
-import { syncTokenBackdrop } from './tokenBackdrop';
+import { syncBackdropDisc } from './backdropDisc';
 import { syncTokenPopOut } from './tokenPopOut';
 import { tokenArtBox } from './tokenRingMetrics';
 import type { TokenGroupContainer } from './types';
@@ -56,7 +56,8 @@ export function syncTokenArtwork(container: TokenGroupContainer, size: number): 
     // The glass lies on the art's disc, which a ring style's opening may make smaller than the token
     if (framed && glass instanceof Sprite) glass.setSize(box.width, box.height);
   }
-  syncTokenBackdrop(container, sprite, framed ? container.tokenData?.backdrop : undefined, box.width);
+  const backdrop = framed ? container.tokenData?.backdrop : undefined;
+  syncBackdropDisc(container, sprite, backdrop, box.width, () => container.tokenData?.backdrop === backdrop);
   syncArtDisc(container, sprite, framed, box.width, popOut?.bleed ?? 1);
   syncTokenPopOut(container, sprite, popOut, box.width);
 }

@@ -84,6 +84,19 @@ describe('which tokens a players frame shows for rolls', () => {
     expect(perception).not.toHaveBeenCalled();
   });
 
+  it('reads how the map frames a token: its ring style, its pop-out and its backdrop', () => {
+    const framed = token('framed', { ringStyleId: 'builtin:meander', popOut: { zone: 'top-half', bleed: 1.25, reach: 0.8 }, backdrop: 'gradient:plum' });
+    const shown = shownRollTokens(scene([framed]), MAP, spritesOf([framed]), () => undefined).get('framed')!;
+    expect(shown).toMatchObject({ ringStyleId: 'builtin:meander', popOut: { zone: 'top-half', bleed: 1.25, reach: 0.8 }, backdrop: 'gradient:plum' });
+    const origin: DiceRollOrigin = { viewId: 'view', mapPath: MAP, tokenId: 'framed' };
+    const result = { total: 3, source: { type: 'statblock', tokenId: 'framed' } } as unknown as DiceRollResult;
+    const prepared = rollForPlayers(result, origin, { shownToken: () => shown }, { showNames: true, imageSrc: (path) => `app://${path}` });
+    expect(prepared.sourcePresentation?.avatar).toEqual({
+      src: 'app://tokens/framed.webp', showRing: true, ringColor: undefined,
+      ringStyleId: 'builtin:meander', popOut: { zone: 'top-half', bleed: 1.25, reach: 0.8 }, backdrop: 'gradient:plum',
+    });
+  });
+
   it('reads the name as the nameplate does, and the artwork and ring from the map', () => {
     const named = [
       token('custom', { name: 'Grimfang', statblockPath: 'sb/wolf.md', statblockName: 'Dire Wolf' } as Partial<TokenEntity>),
