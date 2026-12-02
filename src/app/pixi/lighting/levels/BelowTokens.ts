@@ -5,6 +5,7 @@ import { HIDDEN_TOKEN_ALPHA } from '../../playerSafeFrame';
 import { readPopOut } from '../../../tokenRings/popOut';
 import { ringStyleOf } from '../../../tokenRings/ringStyleRegistry';
 import { ringArtShare } from '../../../tokenRings/ringStyles';
+import { syncBackdropDisc } from '../../token-renderer/backdropDisc';
 import { getTokenRingOuterDiameter, tokenArtBox } from '../../token-renderer/tokenRingMetrics';
 import { loadedTokenRingTexture, loadTokenRingTexture } from '../../token-renderer/tokenRingTexture';
 import { computeTokenPixelSize, computeTokenStrokeWidth } from '../../token-renderer/tokenSizing';
@@ -97,7 +98,8 @@ export class BelowTokens {
   }
 
   private add(token: TokenEntity): Shown {
-    const group = new Container({ label: 'token-below' });
+    // Sorted, so the backdrop's disc lies under the art (`syncBackdropDisc`)
+    const group = new Container({ label: 'token-below', sortableChildren: true });
     const art = new Sprite(Texture.EMPTY);
     art.anchor.set(0.5);
     const mask = new Graphics();
@@ -139,6 +141,8 @@ export class BelowTokens {
     if (framed) mask.clear().circle(0, 0, box.width / 2).fill({ color: 0xffffff });
     art.mask = framed ? mask : null;
     mask.visible = framed;
+    const backdrop = framed ? token.backdrop : undefined;
+    syncBackdropDisc(shown.group, art, backdrop, box.width, () => shown.token.showRing !== false && shown.token.backdrop === backdrop, this.onArt);
   }
 
   /** The ring the map draws around the token (`SpriteFactory.createTokenRing`): its texture, tinted, white without a colour. */

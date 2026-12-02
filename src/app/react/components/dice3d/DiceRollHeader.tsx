@@ -35,6 +35,9 @@ export function DiceRollHeader({ result, presentation, label, formula, audience,
           alt={name ?? ''}
           showRing={avatar.showRing}
           ringColor={avatar.ringColor}
+          ringStyleId={avatar.ringStyleId}
+          popOut={avatar.popOut}
+          backdrop={avatar.backdrop}
         />
       )}
       <span className={cn('atlas-dice-roll__label', formula && 'atlas-dice-roll__label--formula')}>{label}</span>

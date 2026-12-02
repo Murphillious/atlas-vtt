@@ -1,3 +1,4 @@
+import type { PopOut } from '../../../tokenRings/popOut';
 import type { DiceRollResult } from '../../../types/diceTypes';
 
 /** A roller's portrait: the token's artwork, framed as it is on the map. */
@@ -5,6 +6,10 @@ export interface DiceAvatar {
   src: string;
   showRing: boolean;
   ringColor: string | undefined;
+  /** The ring style, pop-out and backdrop of the token it shows (`TokenFraming`); unset is the classic ring alone. */
+  ringStyleId?: string | undefined;
+  popOut?: PopOut | undefined;
+  backdrop?: string | undefined;
 }
 
 /** Who a shown roll names, fixed when it arrived: the name and portrait players may see. */
