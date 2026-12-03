@@ -27,6 +27,7 @@ export const token = {
   'token.ringStyleMetallic': 'Metallic',
   'token.ringStyleFlaming': 'Flaming',
   'token.ringStyleWispy': 'Wispy',
+  'token.ringStyleSmokey': 'Smokey',
   'token.ringStyleStone': 'Stone',
   'token.ringStyleGildedMeander': 'Gilded meander',
   'token.ringStyleBronzeBeaded': 'Bronze beaded',

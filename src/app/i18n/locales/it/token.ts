@@ -28,6 +28,7 @@ export const token = {
   "token.ringStyleMetallic": "Metallico",
   "token.ringStyleFlaming": "Fiammeggiante",
   "token.ringStyleWispy": "Etereo",
+  "token.ringStyleSmokey": "Fumoso",
   "token.ringStyleStone": "Pietra",
   "token.ringStyleGildedMeander": "Meandro dorato",
   "token.ringStyleBronzeBeaded": "Perle di bronzo",
