@@ -55,6 +55,13 @@ describe('InitiativeCard portrait', () => {
     expect(card.querySelector('.atlas-initiative-card__art--framed img')).not.toBeNull();
   });
 
+  it('fills the card behind the art with the backdrop its token has on the map', () => {
+    const art = (card: HTMLElement): HTMLElement => card.querySelector<HTMLElement>('.atlas-initiative-card__art')!;
+    expect(art(renderCard({ backdrop: '#4b8b4f' })).style.background).toBe('rgb(75, 139, 79)');
+    expect(art(renderCard({})).style.background).toBe('');
+    expect(art(renderCard({ backdrop: '#4b8b4f', showRing: false })).style.background).toBe('');
+  });
+
   it('pulses its turn in its token\'s ring colour, else the accent', () => {
     const style = (card: HTMLElement): CSSStyleDeclaration => card.querySelector<HTMLElement>('.atlas-initiative-card')!.style;
     expect(style(renderCard({ ringColor: '#c0392b' })).getPropertyValue('--atlas-turn-color')).toBe('#c0392b');

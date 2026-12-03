@@ -19,6 +19,7 @@ import { InitiativeNumber, type NumberStep } from './InitiativeNumber';
 import { woundShare } from '../../initiative/woundShare';
 import { useCardPreviewHover } from './useCardPreviewHover';
 import { useArtViewBox } from './useArtViewBox';
+import { cardBackdrop } from '../../initiative/art/cardBackdrop';
 import { t } from '../../i18n';
 import { DealtCard } from './DealtCard';
 import { entryToken } from '../../initiative/party';
@@ -236,7 +237,7 @@ export const InitiativeCard: React.FC<InitiativeCardProps> = ({
           <>
             {entry.imagePath ? (
               // The card names the combatant (`aria-label`): its art is a picture no one needs read again
-              <div className={`atlas-initiative-card__art${token?.showRing === false ? ' atlas-initiative-card__art--framed' : ''}`} aria-hidden="true">
+              <div className={`atlas-initiative-card__art${token?.showRing === false ? ' atlas-initiative-card__art--framed' : ''}`} style={{ background: cardBackdrop(token) }} aria-hidden="true">
                 <img src={getImageUrl(entry.imagePath)} alt="" draggable={false} decoding="async" style={artStyle} />
                 {woundFill}
               </div>

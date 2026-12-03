@@ -3,6 +3,7 @@ import { turnColor } from '../initiative/turnColor';
 import { holdsTurn } from '../initiative/turnHolders';
 import { nameShownToPlayers } from '../pixi/token-renderer/nameplateVisibility';
 import { woundShare } from '../initiative/woundShare';
+import { cardBackdrop } from '../initiative/art/cardBackdrop';
 import { formatList, t } from '../i18n';
 import { cardShowsConditions, SHOWN_CARD_CONDITIONS } from '../initiative/combatantConditions';
 import { createConditionBadge } from '../packages/components/shared/conditionBadgeElement';
@@ -44,6 +45,8 @@ export function renderPlayerCard(parent: HTMLElement, { entry, token }: Combatan
   // Players read hit points as the GM's card shows them: red rising in the art (`woundShare`), where they may see them
   const wound = token.hp ? woundShare([{ definition: { direction: 'drains' }, value: token.hp }]) : null;
   const art = src ? renderArt(card, src, name === entry.name ? name : '', token.showRing, wound) : null;
+  const backdrop = cardBackdrop(token);
+  if (art && backdrop) art.style.background = backdrop;
   // Its art alone, where the image has transparent margins (a token cropped zoomed out), as the GM's card shows it
   const img = art?.querySelector('img');
   if (img) look.artViewBox?.(entry.imagePath, (viewBox) => img.style.setProperty('--atlas-art-view-box', viewBox));
