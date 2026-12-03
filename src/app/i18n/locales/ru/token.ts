@@ -19,6 +19,7 @@ export const token: Translation = {
   'token.playerCharacterFailed': 'Не удалось изменить, является ли этот токен персонажем игрока.',
   'token.linkFailed': 'Не удалось привязать статблок',
   'token.ringColor': 'Цвет кольца',
+  'token.ringColorCustom': 'Свой…',
   'token.ringStyle': 'Стиль кольца',
   'token.ringStyleClassic': 'Классическое',
   'token.ringStyleBand': 'Гладкий обод',

@@ -829,7 +829,7 @@ exports[`the desktop menus of what is selected > a token alone 1`] = `
     "submenu": "Ring Style",
   },
   {
-    "follows": false,
+    "follows": true,
     "icon": "circle",
     "rows": [
       {
@@ -879,6 +879,12 @@ exports[`the desktop menus of what is selected > a token alone 1`] = `
       {
         "checked": false,
         "item": "White",
+      },
+      {
+        "checked": false,
+        "item": "Custom…",
+        "keepOpen": true,
+        "leading": true,
       },
     ],
     "submenu": "Ring Color",
@@ -1151,7 +1157,7 @@ exports[`the desktop menus of what is selected > a token of a selection of token
     "submenu": "Ring Style",
   },
   {
-    "follows": false,
+    "follows": true,
     "icon": "circle",
     "rows": [
       {
@@ -1201,6 +1207,12 @@ exports[`the desktop menus of what is selected > a token of a selection of token
       {
         "checked": false,
         "item": "White",
+      },
+      {
+        "checked": false,
+        "item": "Custom…",
+        "keepOpen": true,
+        "leading": true,
       },
     ],
     "submenu": "Ring Color",
@@ -1477,7 +1489,7 @@ exports[`the desktop menus of what is selected > a token of a selection of token
     "submenu": "Ring Style",
   },
   {
-    "follows": false,
+    "follows": true,
     "icon": "circle",
     "rows": [
       {
@@ -1527,6 +1539,12 @@ exports[`the desktop menus of what is selected > a token of a selection of token
       {
         "checked": false,
         "item": "White",
+      },
+      {
+        "checked": false,
+        "item": "Custom…",
+        "keepOpen": true,
+        "leading": true,
       },
     ],
     "submenu": "Ring Color",
@@ -1803,7 +1821,7 @@ exports[`the desktop menus of what is selected > a token outside the selection 1
     "submenu": "Ring Style",
   },
   {
-    "follows": false,
+    "follows": true,
     "icon": "circle",
     "rows": [
       {
@@ -1853,6 +1871,12 @@ exports[`the desktop menus of what is selected > a token outside the selection 1
       {
         "checked": false,
         "item": "White",
+      },
+      {
+        "checked": false,
+        "item": "Custom…",
+        "keepOpen": true,
+        "leading": true,
       },
     ],
     "submenu": "Ring Color",
@@ -2121,7 +2145,7 @@ exports[`the desktop menus of what is selected > a token without values of its o
     "submenu": "Ring Style",
   },
   {
-    "follows": false,
+    "follows": true,
     "icon": "circle",
     "rows": [
       {
@@ -2171,6 +2195,12 @@ exports[`the desktop menus of what is selected > a token without values of its o
       {
         "checked": false,
         "item": "White",
+      },
+      {
+        "checked": false,
+        "item": "Custom…",
+        "keepOpen": true,
+        "leading": true,
       },
     ],
     "submenu": "Ring Color",
@@ -2439,7 +2469,7 @@ exports[`the desktop menus of what is selected > a token without values of its o
     "submenu": "Ring Style",
   },
   {
-    "follows": false,
+    "follows": true,
     "icon": "circle",
     "rows": [
       {
@@ -2489,6 +2519,12 @@ exports[`the desktop menus of what is selected > a token without values of its o
       {
         "checked": false,
         "item": "White",
+      },
+      {
+        "checked": false,
+        "item": "Custom…",
+        "keepOpen": true,
+        "leading": true,
       },
     ],
     "submenu": "Ring Color",

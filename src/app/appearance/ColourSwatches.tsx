@@ -6,6 +6,7 @@ import { IvyLeaf } from './IvyLeaf';
 import { LabelTooltip } from '../packages/components/primitives/tooltip';
 import { t } from '../i18n';
 import { debounce } from '../../utils/debounce';
+import { openColourPicker } from '../utils/colourPicker';
 import './accent-colour.scss';
 
 const BASE = 'base';
@@ -76,7 +77,7 @@ export function ColourSwatches({ label, value, base, disabled = false, shape = '
     const input = picker.current;
     if (!input) return;
     if (value === '') flushSync(() => setStart(pickerStart(input.ownerDocument)));
-    openPicker(input);
+    openColourPicker(input);
   };
 
   const onKeyDown = (event: React.KeyboardEvent): void => {
@@ -188,19 +189,6 @@ function Swatch({ label, chosen, disabled, className, style, leaf, swatchRef, on
       </button>
     </LabelTooltip>
   );
-}
-
-/** Opens the colour picker of the custom swatch, as a click on it would. */
-function openPicker(input: HTMLInputElement): void {
-  if (typeof input.showPicker === 'function') {
-    try {
-      input.showPicker();
-      return;
-    } catch {
-      // A picker that may not open from here (no user gesture) falls back to a click.
-    }
-  }
-  input.click();
 }
 
 /** The swatch an arrow, Home or End key moves to, round the ends; null for any other key. */

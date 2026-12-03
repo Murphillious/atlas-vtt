@@ -13,6 +13,7 @@ import { placementVision } from '../../../../creatures/placementVision';
 import { isPlayerCharacter } from '../../../../characters/playerCharacters';
 import { t } from '../../../../i18n';
 import { readPopOut, type PopOut } from '../../../../tokenRings/popOut';
+import { readRingColor } from '../../../../tokenRings/ringColors';
 import { loadStatblockOverrides, type StatblockOverrides } from './statblockLoader';
 import type { SpawnContext, SpawnTarget } from './spawnTarget';
 
@@ -92,7 +93,7 @@ export async function resolveTokenSource(ctx: SpawnContext, ref: TokenSourceRef)
     size: record?.size ?? ref.size,
     showRing: record?.showRing ?? ref.showRing,
     ringStyleId: record?.ringStyleId ?? ref.ringStyleId,
-    ringColor: record ? record.ringColor : ref.ringColor,
+    ringColor: readRingColor(record ? record.ringColor : ref.ringColor),
     popOut: readPopOut(record ? record.popOut : ref.popOut),
     backdrop: record ? record.backdrop : ref.backdrop,
     playerCharacter: record !== null && isPlayerCharacter(record),
@@ -146,7 +147,8 @@ export async function buildTokenData(
   if (size !== undefined) data.size = size;
   if (showRing !== undefined) data.showRing = showRing;
   if (ringStyleId !== undefined) data.ringStyleId = ringStyleId;
-  if (ringColor !== undefined) data.ringColor = ringColor;
+  const storedRingColor = readRingColor(ringColor);
+  if (storedRingColor !== undefined) data.ringColor = storedRingColor;
   if (popOut !== undefined) data.popOut = popOut;
   if (backdrop !== undefined) data.backdrop = backdrop;
 

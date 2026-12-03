@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import type { FederatedPointerEvent } from 'pixi.js';
 import type { Viewport } from 'pixi-viewport';
 import type { EventEmitter } from '../../src/app/utils/typedEmitter';
@@ -35,16 +37,39 @@ function setup(selectedIds: string[], rings: Record<string, string> = {}): { sto
   return { store, rightClick };
 }
 
-function pickRing(colour: string): void {
+type MenuItem = Extract<ContextMenuEntry, { type: 'item' }>;
+
+/** The ring colour submenu's rows, as it would draw them now. */
+function ringRows(): MenuItem[] {
   const menu = opened.entries.find((entry) => entry.type === 'submenu' && entry.label === 'Ring Color');
   if (menu?.type !== 'submenu') throw new Error('no ring colour submenu');
-  const item = menu.children.find((entry) => entry.type === 'item' && entry.label === colour);
-  if (item?.type !== 'item') throw new Error(`no "${colour}" item`);
-  void item.onClick?.();
+  const rows = typeof menu.children === 'function' ? menu.children() : menu.children;
+  return rows.filter((entry): entry is MenuItem => entry.type === 'item');
+}
+
+function ringRow(colour: string): MenuItem {
+  const item = ringRows().find((entry) => entry.label === colour);
+  if (!item) throw new Error(`no "${colour}" item`);
+  return item;
+}
+
+function pickRing(colour: string): void {
+  void ringRow(colour).onClick();
+}
+
+const ticked = (): string[] => ringRows().filter((row) => row.checked).map((row) => row.label);
+
+/** The custom row's colour input, drawn as the menu draws it. */
+function customPicker(): HTMLInputElement {
+  const input = render(ringRow('Custom…').leading).container.querySelector('input');
+  if (!input) throw new Error('no colour input');
+  return input;
 }
 
 const rings = (store: ReturnType<typeof createViewAtlasStore>): Record<string, string | undefined> =>
   Object.fromEntries(Object.values(store.getState().objects.tokens).map((t) => [t.id, t.ringColor]));
+
+afterEach(cleanup);
 
 describe('token context menu ring colour', () => {
   it('colours every selected token in one undo step when a selected token is right-clicked', () => {
@@ -68,5 +93,46 @@ describe('token context menu ring colour', () => {
     rightClick('c');
     pickRing('Blue');
     expect(rings(store)).toEqual({ a: undefined, b: undefined, c: '#086ddd' });
+  });
+
+  it('offers a colour of the GM\'s own after the quick picks, and ticks it for a ring that has one', () => {
+    const { rightClick } = setup([], { a: '#123456', b: '#e93147' });
+    rightClick('a');
+    expect(ringRows().at(-1)?.label).toBe('Custom…');
+    expect(ticked()).toEqual(['Custom…']);
+    expect(customPicker().value).toBe('#123456');
+    rightClick('b');
+    expect(ticked()).toEqual(['Red']);
+    rightClick('c');
+    expect(ticked()).toEqual(['Default']);
+  });
+
+  it('gives every selected token each colour tried in the picker, as one undo step', () => {
+    const { store, rightClick } = setup(['a', 'b'], { a: '#e93147' });
+    const history = getHistoryStore(store)!;
+    const steps = history.getState().pastStates.length;
+    rightClick('a');
+    const picker = customPicker();
+    fireEvent.input(picker, { target: { value: '#102030' } });
+    expect(rings(store)).toEqual({ a: '#102030', b: '#102030', c: undefined });
+    expect(ticked()).toEqual(['Custom…']);
+    fireEvent.input(picker, { target: { value: '#405060' } });
+    // The picker closes
+    picker.dispatchEvent(new Event('change'));
+    expect(rings(store)).toEqual({ a: '#405060', b: '#405060', c: undefined });
+    expect(history.getState().pastStates.length).toBe(steps + 1);
+    history.getState().undo();
+    expect(rings(store)).toEqual({ a: '#e93147', b: undefined, c: undefined });
+  });
+
+  it('ends the undo step when the menu goes while the picker is open', () => {
+    const { store, rightClick } = setup([]);
+    const history = getHistoryStore(store)!;
+    const steps = history.getState().pastStates.length;
+    rightClick('a');
+    fireEvent.input(customPicker(), { target: { value: '#102030' } });
+    cleanup();
+    store.getState().updateTokens([{ id: 'a', changes: { ringColor: '#405060' } }]);
+    expect(history.getState().pastStates.length).toBe(steps + 2);
   });
 });

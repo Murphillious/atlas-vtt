@@ -19,6 +19,7 @@ export const token: Translation = {
   'token.playerCharacterFailed': 'No se pudo cambiar si este token es un personaje jugador.',
   'token.linkFailed': 'No se pudo vincular el bloque de estadísticas',
   'token.ringColor': 'Color del anillo',
+  'token.ringColorCustom': 'Personalizado…',
   'token.ringStyle': 'Estilo del anillo',
   'token.ringStyleClassic': 'Clásico',
   'token.ringStyleBand': 'Banda lisa',

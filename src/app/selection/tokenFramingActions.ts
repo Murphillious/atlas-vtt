@@ -7,6 +7,7 @@ import { ringStyleOf, ringStyles } from '../tokenRings/ringStyleRegistry';
 import { CLASSIC_RING_ID } from '../tokenRings/ringStyles';
 import type { TokenEntity } from '../types';
 import type { TokenUpdates } from '../types/viewState';
+import { ringColorChoices } from './ringColorChoices';
 import type { ChoicesAction } from './selectionActions';
 
 /**
@@ -40,13 +41,8 @@ export function tokenFramingActions(store: StoreApi<ViewAtlasState>, token: Toke
     {
       // A fixed design takes no colour
       kind: 'choices', id: 'ring', enabled: tintable, label: t('token.ringColor'), icon: 'circle',
-      choices: ringColors().map((color) => ({
-        type: 'item' as const,
-        label: color.name,
-        ...(!tintable && { disabled: true }),
-        checked: color.value === token.ringColor || (color.value === null && !token.ringColor),
-        onClick: () => change({ ringColor: color.value ?? undefined }),
-      })),
+      choices: ringColorChoices(store, token.id, tintable, (ringColor) => change({ ringColor })),
+      follow: (onChange) => store.subscribe(onChange),
     },
     {
       // Only a framed token has a disc to fill

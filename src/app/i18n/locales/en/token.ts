@@ -19,6 +19,7 @@ export const token = {
   'token.playerCharacterFailed': 'Could not change whether this token is a player character.',
   'token.linkFailed': 'Could not link the statblock',
   'token.ringColor': 'Ring Color',
+  'token.ringColorCustom': 'Custom…',
   'token.ringStyle': 'Ring Style',
   'token.ringStyleClassic': 'Classic',
   'token.ringStyleBand': 'Plain band',

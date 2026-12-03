@@ -16,6 +16,7 @@ export const token: Translation = {
   'token.addInitiative': '加入先攻',
   'token.linkFailed': '无法关联数据卡',
   'token.ringColor': '环颜色',
+  'token.ringColorCustom': '自定义…',
   'token.ringStyle': '环样式',
   'token.ringStyleClassic': '经典',
   'token.ringStyleBand': '素环',

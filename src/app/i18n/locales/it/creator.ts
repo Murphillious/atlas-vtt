@@ -57,6 +57,8 @@ export const creator = {
   "creator.ringStyleForAll": "Stile del bordo per tutti",
   "creator.ringColorFor": "Colore del bordo di {name}",
   "creator.ringColorDefault": "Colore del bordo predefinito",
+  "creator.ringColorCustom": "Colore personalizzato…",
+  "creator.ringColorPick": "Scegli un colore del bordo",
   "creator.manageRings": "Bordi dei token…",
   "creator.popOut": "Sporgente",
   "creator.popOutFor": "Illustrazione sporgente per {name}",

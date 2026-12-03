@@ -395,6 +395,7 @@
   pointer-events: none;
 }
 
+.atlas-token-card__color-pick,
 .atlas-token-card__backdrop-pick {
   @include atlas-flex-row($gap: $spacing-xs);
 }
@@ -407,6 +408,7 @@
   mask: var(--atlas-token-ring-image) center / 100% 100% no-repeat;
 }
 
+.atlas-token-card__color-select,
 .atlas-token-card__backdrop-select {
   flex: 1;
   min-width: 0;

@@ -52,6 +52,8 @@ export const creator: Translation = {
   'creator.ringStyleForAll': '全部指示物环样式',
   'creator.ringColorFor': '{name} 的环颜色',
   'creator.ringColorDefault': '默认环颜色',
+  'creator.ringColorCustom': '自定义颜色…',
+  'creator.ringColorPick': '选择环颜色',
   'creator.manageRings': '指示物环…',
   'creator.popOut': '出框',
   'creator.popOutFor': '{name} 的出框图像',

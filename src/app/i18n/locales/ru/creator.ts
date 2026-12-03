@@ -52,6 +52,8 @@ export const creator: Translation = {
   'creator.ringStyleForAll': 'Стиль кольца для всех',
   'creator.ringColorFor': 'Цвет кольца для {name}',
   'creator.ringColorDefault': 'Цвет кольца по умолчанию',
+  'creator.ringColorCustom': 'Свой цвет…',
+  'creator.ringColorPick': 'Выбрать цвет кольца',
   'creator.manageRings': 'Кольца токенов…',
   'creator.popOut': 'Выступающий',
   'creator.popOutFor': 'Выступающий рисунок для {name}',

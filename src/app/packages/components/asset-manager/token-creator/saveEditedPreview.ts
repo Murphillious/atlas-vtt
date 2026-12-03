@@ -1,4 +1,5 @@
 import { newPopOut, type PopOut } from '../../../../tokenRings/popOut';
+import { readRingColor } from '../../../../tokenRings/ringColors';
 import { framingChanges, pushTokenFraming } from '../../../../services/tokenRingSync';
 import { type App } from 'obsidian';
 import type { AssetService } from '../../../../services/AssetService';
@@ -34,9 +35,9 @@ export function savedBackdrop(preview: Pick<TokenPreview, 'showRing' | 'backdrop
   return preview.showRing !== false ? preview.backdrop : undefined;
 }
 
-/** The ring colour a preview's token is saved with: only a framed token has a ring. A fixed design keeps it unseen, as a placed token does. */
+/** The ring colour a preview's token is saved with, `#rrggbb`: only a framed token has a ring. A fixed design keeps it unseen, as a placed token does. */
 export function savedRingColor(preview: Pick<TokenPreview, 'showRing' | 'ringColor'>): string | undefined {
-  return preview.showRing !== false ? preview.ringColor : undefined;
+  return preview.showRing !== false ? readRingColor(preview.ringColor) : undefined;
 }
 
 /** `ringColor`, `popOut` and `backdrop` for a new asset, each left out where the token has none. */

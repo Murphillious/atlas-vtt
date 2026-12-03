@@ -19,6 +19,7 @@ export const token: Translation = {
   'token.playerCharacterFailed': 'Es konnte nicht geändert werden, ob dieses Token ein Spielercharakter ist.',
   'token.linkFailed': 'Der Statblock konnte nicht verknüpft werden',
   'token.ringColor': 'Ringfarbe',
+  'token.ringColorCustom': 'Eigene…',
   'token.ringStyle': 'Ringstil',
   'token.ringStyleClassic': 'Klassisch',
   'token.ringStyleBand': 'Schlichtes Band',

@@ -326,3 +326,28 @@ $ctx-inset: $surface-inset;
     background: color-mix(in oklch, var(--color-red) 25%, transparent);
   }
 }
+
+// The system colour picker's input as a row's swatch (a token's custom ring colour). The row opens
+// the picker, so the input takes no press of its own.
+.atlas-ctx-color-well {
+  appearance: none;
+  flex: none;
+  box-sizing: border-box;
+  width: $icon-xs;
+  height: $icon-xs;
+  padding: 0;
+  border: $border-width-s solid color-mix(in oklch, var(--mono-100) $border-opacity-subtle, transparent);
+  border-radius: 50%;
+  background: none;
+  overflow: hidden;
+  pointer-events: none;
+
+  &::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+
+  &::-webkit-color-swatch {
+    border: none;
+    border-radius: 0;
+  }
+}

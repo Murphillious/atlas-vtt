@@ -56,6 +56,8 @@ export const creator: Translation = {
   'creator.ringStyleForAll': 'Ringstil für alle',
   'creator.ringColorFor': 'Ringfarbe von {name}',
   'creator.ringColorDefault': 'Standard-Ringfarbe',
+  'creator.ringColorCustom': 'Eigene Farbe…',
+  'creator.ringColorPick': 'Ringfarbe wählen',
   'creator.manageRings': 'Token-Ringe…',
   'creator.popOut': 'Pop-out',
   'creator.popOutFor': 'Pop-out-Bild für {name}',
