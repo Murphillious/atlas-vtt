@@ -12,9 +12,8 @@ describe('ring styles', () => {
   // Tokens store these ids: a renamed one would leave its tokens with the classic ring.
   it('keeps the ids of the built-in rings', () => {
     expect(builtInRingStyles().map((style) => style.id)).toEqual([
-      'builtin:classic', 'builtin:band', 'builtin:meander', 'builtin:beaded',
+      'builtin:classic', 'builtin:band',
       'builtin:metallic', 'builtin:flaming', 'builtin:wispy', 'builtin:smokey', 'builtin:stone',
-      'builtin:gilded-meander', 'builtin:bronze-beaded',
     ]);
     expect(builtInRingStyles().every((style) => style.id.startsWith(BUILT_IN_RING_PREFIX))).toBe(true);
   });
@@ -33,11 +32,10 @@ describe('ring styles', () => {
   });
 
   it('fits the art into the opening of a ring whose outer edge stays the token ring\'s', () => {
-    const meander = ringStyleOf('builtin:meander');
-    const share = ringArtShare(meander);
-    expect(share).toBeCloseTo(0.76 * 1.03);
+    const share = ringArtShare(ringStyleOf('builtin:band'));
+    expect(share).toBeCloseTo(0.84 * 1.03);
     const outer = getTokenRingOuterDiameter(70, 4);
-    expect(framedArtDiameter(70, 4, share)).toBeCloseTo(outer * 0.76 * 1.03);
+    expect(framedArtDiameter(70, 4, share)).toBeCloseTo(outer * 0.84 * 1.03);
     expect(framedArtDiameter(70, 4, share)).toBeLessThan(70);
   });
 
@@ -67,15 +65,17 @@ describe('portrait rings', () => {
   });
 
   it('names a built-in ring by its id, sets its image and insets the art to its opening', () => {
-    const ring = portraitRing('builtin:gilded-meander');
-    expect(ring.styleId).toBe('builtin:gilded-meander');
-    expect(ring.fixed).toBe(true);
-    expect(ring.image).toBe(`url("${ringStyleOf('builtin:gilded-meander').image}")`);
-    expect(ring.artInset).toBe(`${((1 - 0.76 * 1.03) / 2 * 100).toFixed(2)}%`);
+    const ring = portraitRing('builtin:band');
+    expect(ring.styleId).toBe('builtin:band');
+    expect(ring.fixed).toBe(false);
+    expect(ring.image).toBe(`url("${ringStyleOf('builtin:band').image}")`);
+    expect(ring.artInset).toBe(`${((1 - 0.84 * 1.03) / 2 * 100).toFixed(2)}%`);
   });
 
-  it('sets the image of a ring the user added', () => {
+  it('sets the image of a ring the user added, a fixed design as one', () => {
     setUserRingStyles([USER_RING]);
-    expect(portraitRing(USER_RING.id).image).toBe('url("blob:runes")');
+    const ring = portraitRing(USER_RING.id);
+    expect(ring.image).toBe('url("blob:runes")');
+    expect(ring.fixed).toBe(true);
   });
 });

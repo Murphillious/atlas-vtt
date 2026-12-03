@@ -116,7 +116,7 @@ it('removes the old thumbnail when the stored image is renamed to .webp', async 
 it('gives the tokens placed from it what the edit changed of its framing, and leaves what it did not', async () => {
   const { app, save } = await setup(stored, true);
   const updateTokens = vi.fn();
-  const placed = { a: { id: 'a', imagePath: stored, ringStyleId: 'builtin:meander' }, b: { id: 'b', imagePath: 'other.webp' } };
+  const placed = { a: { id: 'a', imagePath: stored, ringStyleId: 'builtin:band' }, b: { id: 'b', imagePath: 'other.webp' } };
   const store = { getState: () => ({ isPlayerView: false, mapPath: 'open.atlasmap', objects: { tokens: placed }, updateTokens }) };
   app.workspace = { trigger: vi.fn(), getLeavesOfType: () => [{ view: { getStore: () => store } }] };
   expect(await save({ backdrop: 'gradient:plum' })).toBe(1);

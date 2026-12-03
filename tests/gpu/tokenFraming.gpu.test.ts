@@ -11,7 +11,7 @@ import { loadTokenRingTexture } from '../../src/app/pixi/token-renderer/tokenRin
 import { computeTokenPixelSize, computeTokenStrokeWidth } from '../../src/app/pixi/token-renderer/tokenSizing';
 import type { TokenGroupContainer } from '../../src/app/pixi/token-renderer/types';
 import { newPopOut } from '../../src/app/tokenRings/popOut';
-import { ringStyleOf } from '../../src/app/tokenRings/ringStyleRegistry';
+import { ringStyleOf, setUserRingStyles } from '../../src/app/tokenRings/ringStyleRegistry';
 import { ringArtShare } from '../../src/app/tokenRings/ringStyles';
 import type { TokenEntity } from '../../src/app/types';
 
@@ -22,6 +22,20 @@ const CENTRE = SIZE / 2;
 const FLOOR = [32, 32, 32];
 const ART = [0, 0, 255];
 const SHOTS = '__screenshots__/token-framing';
+
+/** A fixed design as a user adds one: a band of its own colour around a round opening. */
+function fixedRing(): string {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const context = canvas.getContext('2d')!;
+  context.strokeStyle = '#c08020';
+  context.lineWidth = 12;
+  context.beginPath();
+  context.arc(64, 64, 58, 0, Math.PI * 2);
+  context.stroke();
+  return canvas.toDataURL('image/png');
+}
 
 /** A square of one colour, or wholly transparent art without one: a cutout's empty ground. */
 function art(colour: string | null): Texture {
@@ -104,14 +118,16 @@ describe('a token in its frame, as the map draws it', () => {
     const tinted = [await bandOf('builtin:band', '#ff0000'), await bandOf('builtin:band', '#00ff00')];
     expect(tinted[0]![0]! > tinted[0]![1]! + 40, `red band ${tinted[0]}`).toBe(true);
     expect(tinted[1]![1]! > tinted[1]![0]! + 40, `green band ${tinted[1]}`).toBe(true);
-    const fixed = [await bandOf('builtin:gilded-meander', '#ff0000'), await bandOf('builtin:gilded-meander', '#00ff00')];
+    setUserRingStyles([{ id: 'ring-user-1', name: 'Runes', kind: 'fixed', image: fixedRing(), opening: 0.8 }]);
+    cleanup.push(() => setUserRingStyles([]));
+    const fixed = [await bandOf('ring-user-1', '#ff0000'), await bandOf('ring-user-1', '#00ff00')];
     expect(fixed[0]).toEqual(fixed[1]);
     expect(near(fixed[0]!, FLOOR)).toBe(false);
   });
 
   it('shrinks the art into the opening of a ring style, its outer edge where every ring lies', async () => {
-    const share = ringArtShare(ringStyleOf('builtin:meander'))!;
-    const { at } = await draw({ ringStyleId: 'builtin:meander' }, art('#0000ff'), 'meander');
+    const share = ringArtShare(ringStyleOf('builtin:band'))!;
+    const { at } = await draw({ ringStyleId: 'builtin:band' }, art('#0000ff'), 'band');
     expect(near(at(outer * share - 3, 0), ART)).toBe(true);
     expect(near(at(outer * (share + 1) / 2, 0), ART)).toBe(false);
     expect(near(at(outer + 2, 0), FLOOR)).toBe(true);

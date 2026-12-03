@@ -39,9 +39,9 @@ describe('a token\'s ring, switched beside its statblock', () => {
     const written = mapWithFraming(mapFile({
       a: { id: 'a', imagePath: ART, backdrop: '#102030', ringColor: '#ff0000' },
       b: { id: 'b', imagePath: 'other.webp' },
-    }), ART, { ringStyleId: 'builtin:meander', popOut, backdrop: undefined });
+    }), ART, { ringStyleId: 'builtin:band', popOut, backdrop: undefined });
     const tokens = JSON.parse(written!).state.objects.tokens;
-    expect(tokens.a.ringStyleId).toBe('builtin:meander');
+    expect(tokens.a.ringStyleId).toBe('builtin:band');
     expect(tokens.a.popOut).toEqual(popOut);
     expect('backdrop' in tokens.a).toBe(false);
     expect(tokens.a.ringColor).toBe('#ff0000');

@@ -1,6 +1,6 @@
 ## New
 
-- Tokens can wear other rings: pick a ring style in the token creator or from a token's menu. Atlas brings eight rings that take the ring colour (among them metallic, flaming, wispy, smokey and stone) and two fixed designs
+- Tokens can wear other rings: pick a ring style in the token creator or from a token's menu. Atlas brings six rings that take the ring colour: a plain band, metallic, flaming, wispy, smokey and stone
 - A library token can have a ring colour: pick it on the token's card in the token creator, under the ring style. Rings that take the colour show it on the card, in the asset manager and on the map when the token is placed; a fixed design keeps its own colours
 - Add your own rings from "Token rings…" in the token creator, as colour-configurable or fixed designs; the upload shows how to design one
 - Dice rolls show their token in the ring it wears on the map, with its pop-out and backdrop

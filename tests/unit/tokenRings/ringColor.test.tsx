@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { previewFromEdit } from '../../../src/app/packages/components/asset-manager/token-creator/previewItems';
 import { popOutField, savedRingColor } from '../../../src/app/packages/components/asset-manager/token-creator/saveEditedPreview';
@@ -8,8 +8,11 @@ import { TokenCardRing } from '../../../src/app/packages/components/asset-manage
 import { buildTokenData } from '../../../src/app/packages/components/asset-manager/utils/tokenSpawnData';
 import { RING_COLOR_VARIABLE } from '../../../src/app/packages/components/shared/tokenPortraitRing';
 import { ringColors } from '../../../src/app/tokenRings/ringColors';
+import { setUserRingStyles } from '../../../src/app/tokenRings/ringStyleRegistry';
 
 const BLUE = '#086ddd';
+
+afterEach(() => setUserRingStyles([]));
 
 describe('a library token\'s ring colour', () => {
   it('is one of the colours a placed token\'s menu offers, the first of which is the ring\'s own', () => {
@@ -38,7 +41,8 @@ describe('a library token\'s ring colour', () => {
     expect(tinted.style.getPropertyValue(RING_COLOR_VARIABLE)).toBe(BLUE);
     const classic = render(<TokenCardRing ringStyleId={undefined} ringColor={BLUE} />).container.firstElementChild as HTMLElement;
     expect(classic.style.getPropertyValue(RING_COLOR_VARIABLE)).toBe(BLUE);
-    expect(render(<TokenCardRing ringStyleId="builtin:bronze-beaded" ringColor={BLUE} />).container.firstElementChild?.tagName).toBe('IMG');
+    setUserRingStyles([{ id: 'ring-user-1', name: 'Runes', kind: 'fixed', image: 'blob:runes', opening: 0.7 }]);
+    expect(render(<TokenCardRing ringStyleId="ring-user-1" ringColor={BLUE} />).container.firstElementChild?.tagName).toBe('IMG');
     expect(render(<TokenCardRing ringStyleId="builtin:band" ringColor={undefined} />).container.firstElementChild?.tagName).toBe('IMG');
   });
 
