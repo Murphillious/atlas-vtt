@@ -39,7 +39,7 @@ export function registerTableStream(plugin: Plugin, settings: SettingsService): 
       image: () => ImageDisplayService.getInstance()?.shownImage() ?? null,
       onImageChange: (listener) => ImageDisplayService.onShownImageChange(listener),
       boardImage,
-      layout: () => settings.getTableStreamLayout(),
+      layout: () => settings.get('tableStreamLayout'),
       now: () => performance.now(),
       setTimer: (run, ms) => window.setTimeout(run, ms),
       clearTimer: (timer) => window.clearTimeout(timer),

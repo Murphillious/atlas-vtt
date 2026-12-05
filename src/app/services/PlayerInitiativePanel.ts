@@ -88,7 +88,7 @@ export class PlayerInitiativePanel extends PlayerSceneOverlay<InitiativeScene> {
   }
 
   private layout(): InitiativeLayout {
-    return this.shown.layout?.() ?? this.settings.initiativeLayout();
+    return this.shown.layout?.() ?? this.settings.get('initiativeLayout');
   }
 
   /** Draws anew, the lists gliding from where they stood (`PlayerInitiativeStage.glide`). */
@@ -153,7 +153,7 @@ export class PlayerInitiativePanel extends PlayerSceneOverlay<InitiativeScene> {
     const turnFlash = this.stage.turnFlash(turn ? turnKey(turn) : null);
     // Outside a fight there is no list to show players, however the GM prepares one
     const drawn = initiativeShown(scene, { showInitiative: settings.showInitiative, beforeFight: false });
-    this.stage.begin(container, drawn, initiative?.isActive === true, () => this.settings.initiativeTurnOptions().banner);
+    this.stage.begin(container, drawn, initiative?.isActive === true, () => this.settings.get('initiativeTurnOptions').banner);
     if (!drawn || scene.list === null) return;
     const list = JSON.parse(scene.list) as PlayerInitiativeList;
     const live = this.badgeNumbers;

@@ -147,9 +147,8 @@ describe('widgets on the stream\'s page', () => {
 
   it('stand as the board\'s own initiative list has them, whatever the window\'s list does', () => {
     const settings = {
-      getLocalPlayerViewSettings: () => ({ showWidgets: true }),
       // The window's list runs down an edge: its widgets are a row
-      initiativeLayout: () => ({ fromTurn: true, dock: 'right', edges: ['right'], facesPlayers: false }),
+      get: (name: string) => (name === 'localPlayerView' ? { showWidgets: true } : { fromTurn: true, dock: 'right', edges: ['right'], facesPlayers: false }),
       onChange: () => () => undefined,
     } as unknown as SettingsService;
     const store = createStore(() => scene);
@@ -171,8 +170,8 @@ describe('dice rolls on the stream\'s page', () => {
   it('are cards, whatever the settings throw, each named by its roll', () => {
     const { app } = createInMemoryApp();
     const settings = new SettingsService(app);
-    settings.setDiceDisplay('full');
-    settings.setLocalPlayerViewSettings({ showDiceRolls: true });
+    settings.set('diceDisplay', 'full');
+    settings.set('localPlayerView', { showDiceRolls: true });
     const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext');
     const host = document.body.createDiv();
     const rolls = new HostedOverlay(new PlayerDiceRolls(app, settings, { display: 'card', imageSrc: mirroredImageSrc }), host);

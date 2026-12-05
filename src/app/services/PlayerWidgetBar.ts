@@ -54,7 +54,7 @@ export class PlayerWidgetBar extends PlayerSceneOverlay<WidgetScene> {
   private loading = false;
 
   /** `layout` is the players' list the widgets keep clear of, where that is not the window's own (a copy shown elsewhere). */
-  constructor(private readonly settings: SettingsService, layout: () => InitiativeLayout = () => settings.initiativeLayout()) {
+  constructor(private readonly settings: SettingsService, layout: () => InitiativeLayout = () => settings.get('initiativeLayout')) {
     super({ cls: 'atlas-vtt-plugin', attr: { id: 'atlas-player-widgets' } }, settings);
     this.shape = playersListShape(layout());
     // The GM's layout is no player setting: the widgets are laid out anew when the players' list changes shape

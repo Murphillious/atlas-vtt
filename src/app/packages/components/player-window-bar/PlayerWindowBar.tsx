@@ -86,7 +86,7 @@ export function PlayerWindowBar({ view }: { view: AtlasView | null }): React.Rea
   // TrueScale freezes with the pin on its frame; the button stays, so the bar keeps its shape
   const trueScale = isOpen && (service?.isTrueScale() ?? false)
   const paused = isTablePaused()
-  const touchMovesTokens = settings.getLocalPlayerViewSettings().touchMovesTokens
+  const touchMovesTokens = settings.get('localPlayerView').touchMovesTokens
   const toggleMenu = (which: BarMenu) => (): void => setMenu((open) => (open === which ? null : which))
   return (
     <TooltipProvider delayDuration={300}>

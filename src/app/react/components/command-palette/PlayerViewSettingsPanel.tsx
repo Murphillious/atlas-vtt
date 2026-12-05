@@ -27,8 +27,8 @@ const renderAudience = ({ id, label, audience, onChange }: ResourceAudienceChoic
 
 /** The sliders: how large the players' initiative list is, and how many cards it shows. */
 function InitiativeLookSliders({ settings }: { settings: SettingsService | undefined }): React.ReactElement {
-  const values: AtlasSettings['localPlayerView'] = settings?.getLocalPlayerViewSettings() ?? DEFAULT_SETTINGS.localPlayerView;
-  const update = (changes: Partial<AtlasSettings['localPlayerView']>): void => settings?.setLocalPlayerViewSettings(changes);
+  const values: AtlasSettings['localPlayerView'] = settings?.get('localPlayerView') ?? DEFAULT_SETTINGS.localPlayerView;
+  const update = (changes: Partial<AtlasSettings['localPlayerView']>): void => settings?.set('localPlayerView', changes);
   const initiativeScale = initiativeScaleOf(values.initiativeScale);
   const maxCards = initiativeMaxCardsOf(values.initiativeMaxCards);
   return (
@@ -68,18 +68,18 @@ const edgeOptions = (): SegmentedOption<GlassEdge>[] => [
 
 /** How the table stream's picture lies on the board: which way the map faces, and where the initiative list stands and faces. */
 function TableStreamLayoutRows({ settings }: { settings: SettingsService }): React.ReactElement {
-  const layout = settings.getTableStreamLayout();
+  const layout = settings.get('tableStreamLayout');
   return (
     <>
       <h3 className="atlas-command-palette-panel-heading">{t('tableStream.heading')}</h3>
       <SettingChoiceRow label={t('tableStream.mapReadsFrom')} hint={t('tableStream.mapReadsFromHint')}>
-        <SegmentedControl<GlassEdge> value={READER_EDGE[layout.rotation]} options={edgeOptions()} ariaLabel={t('tableStream.mapReadsFrom')} onChange={(edge) => settings.setTableStreamLayout({ rotation: TURN_OF_READER[edge] })} />
+        <SegmentedControl<GlassEdge> value={READER_EDGE[layout.rotation]} options={edgeOptions()} ariaLabel={t('tableStream.mapReadsFrom')} onChange={(edge) => settings.set('tableStreamLayout', { rotation: TURN_OF_READER[edge] })} />
       </SettingChoiceRow>
       <SettingChoiceRow label={t('tableStream.trackerEdge')} hint={t('tableStream.trackerEdgeHint')}>
-        <SegmentedControl<GlassEdge> value={layout.trackerEdge} options={edgeOptions()} ariaLabel={t('tableStream.trackerEdge')} onChange={(edge) => settings.setTableStreamLayout({ trackerEdge: edge })} />
+        <SegmentedControl<GlassEdge> value={layout.trackerEdge} options={edgeOptions()} ariaLabel={t('tableStream.trackerEdge')} onChange={(edge) => settings.set('tableStreamLayout', { trackerEdge: edge })} />
       </SettingChoiceRow>
       <SettingChoiceRow label={t('tableStream.trackerReadsFrom')} hint={t('tableStream.trackerReadsFromHint')}>
-        <SegmentedControl<GlassEdge> value={READER_EDGE[layout.trackerFacing]} options={edgeOptions()} ariaLabel={t('tableStream.trackerReadsFrom')} onChange={(edge) => settings.setTableStreamLayout({ trackerFacing: TURN_OF_READER[edge] })} />
+        <SegmentedControl<GlassEdge> value={READER_EDGE[layout.trackerFacing]} options={edgeOptions()} ariaLabel={t('tableStream.trackerReadsFrom')} onChange={(edge) => settings.set('tableStreamLayout', { trackerFacing: TURN_OF_READER[edge] })} />
       </SettingChoiceRow>
     </>
   );
@@ -122,7 +122,7 @@ export function PlayerViewSettingsPanel(): React.ReactElement {
                 <MonitorUp />
                 {t('lpv.openWindow')}
               </Button>
-              {settingsService?.isExperimentalOn('tableStream') && <TableStreamLayoutRows settings={settingsService} />}
+              {settingsService && settingsService.get('experimental').tableStream === true && <TableStreamLayoutRows settings={settingsService} />}
             </>
           )}
 

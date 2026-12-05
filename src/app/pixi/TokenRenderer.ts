@@ -9,7 +9,8 @@ import { HIDDEN_TOKEN_ALPHA, gmTokenLayers, type HideableLayer, type LayerVisibi
 import type { TokenPerception } from '../vision/tokenPerception';
 import { TokenExit } from './token-renderer/TokenExit';
 import { TokenPile } from './token-renderer/TokenPile';
-import { NOTHING_SEEN, PlayerSightTokens, seenByPlayers, seenTokens } from './token-renderer/PlayerSightTokens';
+import { NOTHING_SEEN, seenByPlayers } from '../perception/framePerception';
+import { PlayerSightTokens, seenTokens } from './token-renderer/PlayerSightTokens';
 import { topTokenAt, type TokenDisc } from './playerTokenAt';
 import type { CanvasAudience } from './audience/CanvasAudience';
 import { TurnMarkers } from './token-renderer/turnMarker/TurnMarkers';
@@ -29,8 +30,9 @@ import { EventEmitter } from '../utils/typedEmitter';
 import { AssetValidationService } from '../services/AssetValidationService';
 import { TokenStatblockLinkService } from '../services/TokenStatblockLinkService';
 import { SpriteFactory } from './token-renderer/SpriteFactory';
-import { computeTokenPixelSize } from './token-renderer/tokenSizing';
+import { computeTokenPixelSize, tokenBounds } from './token-renderer/tokenSizing';
 import { TextureCache } from './token-renderer/TextureCache';
+import type { ArtHold } from './token-renderer/art/artHold';
 import { ArtUploads } from './token-renderer/artUploads';
 import { UIManager } from './token-renderer/UIManager';
 import { InteractionController } from './token-renderer/InteractionController';
@@ -44,6 +46,9 @@ import { DEFAULT_DRAG_DISTANCE, showsDragDistance } from '../measure/dragDistanc
 import { SyncService } from './token-renderer/SyncService';
 import { tokenSyncState } from './token-renderer/tokenSyncState';
 import { TokenPlaces, type HeldPlayout, type TokenHolder } from './token-renderer/TokenPlaces';
+import { artFollowsView } from './token-renderer/artInView';
+import { TokenBoxes } from './token-renderer/tokenBoxes';
+import type { Box } from '../vision/polygonBounds';
 import { TokenBump } from './token-renderer/TokenBump';
 import type { ShownPlaces } from '../lighting/shownPlaces';
 import type { Point } from '../types/visionTypes';
@@ -108,6 +113,11 @@ export class TokenRenderer {
   private readonly places: TokenPlaces;
   /** Tokens players walked into a wall with: their drawings lean and spring back. */
   private readonly bumps: TokenBump;
+  /** Where each token is drawn with its UI: what a pointer finds, what the view's culler draws, who hears a token come into view. */
+  public readonly boxes = new TokenBoxes({ sprite: (id) => this.tokenSprites[id] ?? null, ui: (id) => this.uiManager.getTokenUIs()[id]?.getContainer() ?? null });
+  private readonly artDrawn = artFollowsView(this.boxes, (id) => this.tokenSprites[id] ?? null);
+  /** The token the handles last stood on: they show on a token while it is selected alone. */
+  private handled: string | null = null;
   private readonly exit = new TokenExit({
     getTicker: () => this.pixiApp?.ticker ?? null,
     reducedMotion: () => prefersReducedMotion(this.viewport.options?.events?.domElement ?? activeDocument.body),
@@ -227,7 +237,8 @@ export class TokenRenderer {
     
     // Provide token sprite access to UI manager
     this.uiManager.setTokenSpriteProvider((tokenId: string) => this.tokenSprites[tokenId] || null);
-    this.uiManager.onSelectionUIChange = () => this.selectionOverlayUpdater();
+    this.uiManager.onSelectionUIChange = () => this.handlesShown();
+    this.uiManager.onUIExtentChange = (tokenId) => this.boxes.resized(tokenId);
 
     this.places = new TokenPlaces({
       getTicker: () => this.pixiApp?.ticker ?? null,
@@ -291,7 +302,7 @@ export class TokenRenderer {
     this.uiManager.measurementProvider = this.collectionSync.measurement;
     // Table mode is the players' picture for good: names follow the player view's Show nameplates, as in their window
     this.uiManager.tableNameplates = () => (this.store.getState().tableMode
-      ? SettingsService.forApp(obsApp)?.getLocalPlayerViewSettings().showTokenNameplates ?? false
+      ? SettingsService.forApp(obsApp)?.get('localPlayerView').showTokenNameplates ?? false
       : undefined);
     this.statblockSync = new StatblockTokenSync(obsApp, store, tokenStatblockLinkService, this.resourceDefsProvider);
 
@@ -316,7 +327,7 @@ export class TokenRenderer {
     const movement = tokenMovement(this.obsApp, this.collectionSync.movement, this.collectionSync.measurement);
     this.movement = movement;
     const tokenVisible = (id: string): boolean => this.tokenSprites[id]?.visible ?? false;
-    const dragDistanceShown = (): boolean => showsDragDistance(SettingsService.forApp(this.obsApp)?.getDragDistance() ?? DEFAULT_DRAG_DISTANCE, this.store.getState().initiative.isActive);
+    const dragDistanceShown = (): boolean => showsDragDistance(SettingsService.forApp(this.obsApp)?.get('dragDistance') ?? DEFAULT_DRAG_DISTANCE, this.store.getState().initiative.isActive);
     const rulerOf = (keyWaypoints: boolean): DragRuler => new DragRuler(new DragRulerView(this.viewport, this.tokenContainer), this.gridSystem, this.store, this.collectionSync.measurement, tokenVisible, dragDistanceShown, movement, keyWaypoints);
     this.dragRuler = rulerOf(true);
     this.tableDragRulers = new TableDragRulers(() => rulerOf(false), this.store);
@@ -390,6 +401,7 @@ export class TokenRenderer {
         if (tokenGroup) this.freeTokenGroup(tokenGroup);
       }
       this.tokenSprites = {};
+      this.boxes.clear();
       this.playerBadges.reset();
       
       // Also clear token rings
@@ -450,7 +462,7 @@ export class TokenRenderer {
         // Show resize handles for all selected tokens
         this.uiManager.getResizeUI()?.showHandles(selectedIds, this.getTokenSprites());
       }
-      this.selectionOverlayUpdater();
+      this.handlesShown();
     });
 
     // Listen for resize end events to re-show rotation handles
@@ -463,7 +475,7 @@ export class TokenRenderer {
         // Show rotation handles for all selected tokens
         this.uiManager.getRotationUI()?.showHandles(selectedIds, this.getTokenSprites());
       }
-      this.selectionOverlayUpdater();
+      this.handlesShown();
     });
 
     window.addEventListener('atlas-token-rotation-ended', this._handleRotationEnded);
@@ -487,6 +499,7 @@ export class TokenRenderer {
               const tokenSize = computeTokenPixelSize(this.gridSystem.getOptions().size, tempSize);
               this.uiManager.syncUIScale(tokenId, tokenSize);
               this.updateTokenRing(tokenId, tokenGroup, tokenSize, token.ringColor);
+              this.boxes.drawn(tokenId);
             }
           }
         }
@@ -769,6 +782,7 @@ export class TokenRenderer {
 
   /** Takes along what stands with a token beside its sprite and UI as it is drawn at a new place: what the players see of it, and the selection frame. */
   private followToken(tokenId: string): void {
+    this.boxes.moved(tokenId);
     this.refreshDisplayedToken(tokenId);
     if (this.store.getState().selectedIds.includes(tokenId)) this.selectionOverlayUpdater();
   }
@@ -828,7 +842,7 @@ export class TokenRenderer {
    */
   private syncCanvasTurn(): void {
     const showsPlayers = this.audience.showsPlayers();
-    const view = SettingsService.forApp(this.obsApp)?.getLocalPlayerViewSettings();
+    const view = SettingsService.forApp(this.obsApp)?.get('localPlayerView');
     this.turnMarkers.showOnCanvas(!showsPlayers || ((view?.showInitiative ?? false) && this.store.getState().initiativeTrackerOpen));
   }
 
@@ -1001,6 +1015,7 @@ export class TokenRenderer {
         
         // Update token UI with any state changes
         this.uiManager.updateTokenUI(token.id, token);
+        this.boxes.drawn(token.id);
         
         continue;
       }
@@ -1012,17 +1027,17 @@ export class TokenRenderer {
       
       // Create new token sprite asynchronously
       void (async () => {
-        let heldArt: string | null = null;
+        let heldArt: ArtHold | null = null;
         let tokenGroup: TokenGroupContainer | null = null;
         try {
           const character = await this.statblockSync.prepareToken(token);
 
           // Load texture; the group holds it from here on
-          heldArt = character.imagePath ?? '';
-          const texture = await this.textureCache.acquire(heldArt);
+          heldArt = this.textureCache.hold(character.imagePath ?? '');
+          const texture = await heldArt.texture;
           
           // Create sprite through factory
-          tokenGroup = await this.spriteFactory.createTokenSprite(character, texture);
+          tokenGroup = await this.spriteFactory.createTokenSprite(character, texture, heldArt);
           // On the GPU before the token is added: the frame that first draws it, often a scene's reveal, uploads nothing.
           // Outside a load, tokens are added a few a frame.
           await this.artUploads.whenUploaded(texture.source, this.distanceFromView(token));
@@ -1059,6 +1074,8 @@ export class TokenRenderer {
           this.applyTokenVisibilityPolicy(character, tokenGroup);
           this.applyDownedState(character, tokenGroup);
           this.overlays.update(tokenGroup);
+          this.boxes.drawn(token.id);
+          this.artDrawn(token.id);
 
           // A token selected before its sprite existed (it took stairs to the level the view
           // followed it to) gets the frame and handles a selection change drew without it
@@ -1085,7 +1102,7 @@ export class TokenRenderer {
           console.error(`[TokenRenderer] Failed to create sprite for token ${token.id}:`, error);
           // Undo what this load built: its group, which holds the art, or just the hold
           if (tokenGroup) this.freeTokenGroup(tokenGroup);
-          else if (heldArt !== null) this.textureCache.release(heldArt);
+          else heldArt?.release();
           if (this.isStaleLoad(generation)) return;
           delete this.tokenSprites[token.id];
           this.uiManager.destroyTokenUI(token.id);
@@ -1127,22 +1144,25 @@ export class TokenRenderer {
     }
 
     const artPath = token.imagePath ?? '';
-    const texture = await this.textureCache.acquire(artPath);
+    const art = this.textureCache.hold(artPath);
+    const texture = await art.texture;
 
     // Abort if this sprite was replaced while awaiting texture load.
     if (this.tokenSprites[token.id] !== tokenGroup) {
-      this.textureCache.release(artPath);
+      art.release();
       this.evictUnusedArt();
       return;
     }
 
     sprite.texture = texture;
     tokenGroup.tokenData = token;
-    const previousArtPath = tokenGroup.artPath;
+    const previousArt = tokenGroup.artHold;
+    art.setSeen(previousArt.seen);
     tokenGroup.artPath = artPath;
+    tokenGroup.artHold = art;
     fitTokenArtwork(tokenGroup);
 
-    this.textureCache.release(previousArtPath);
+    previousArt.release();
     this.evictUnusedArt();
   }
 
@@ -1209,6 +1229,7 @@ export class TokenRenderer {
         // Clean up ring tracking (ring is destroyed with tokenGroup)
         delete this.tokenRings[id];
         this.uiManager.destroyTokenUI(id);
+        this.boxes.gone(id);
         leaving.push(tokenGroup);
       }
     }
@@ -1219,7 +1240,7 @@ export class TokenRenderer {
   private freeTokenGroup(tokenGroup: TokenGroupContainer): void {
     this.downedTokenOverlay.release(tokenGroup);
     this.spriteFactory.destroyTokenSprite(tokenGroup);
-    this.textureCache.release(tokenGroup.artPath);
+    tokenGroup.artHold.release();
   }
 
   /** Whether a sprite load started for map load `generation` finished after a newer load or destroy. */
@@ -1326,19 +1347,6 @@ export class TokenRenderer {
     this.tokenRings = {};
 
     this.pixiApp = null;
-  }
-
-  // Helper function to get MIME type (simplified)
-  private getMimeType(extension: string): string | undefined {
-    switch (extension.toLowerCase()) {
-      case 'png': return 'image/png';
-      case 'jpg':
-      case 'jpeg': return 'image/jpeg';
-      case 'gif': return 'image/gif';
-      case 'webp': return 'image/webp';
-      case 'svg': return 'image/svg+xml';
-      default: return undefined;
-    }
   }
 
   /** Redraws what tokens show of their collection's rules (conditions, resources), and linked tokens follow their resources. */
@@ -1498,6 +1506,24 @@ export class TokenRenderer {
     return [...gmTokenLayers(mapTokens(levelObjects(this.store.getState())), this.tokenSprites), ...this.uiManager.getGmViewLayers(), ...this.playerSight.gmLayers(), ...this.turnMarkers.pictureLayers(), ...this.hiddenTurnLayers()];
   }
 
+  /** The resource and condition definitions of the map's collection the tokens are drawn by. */
+  public collectionRules(): Pick<TokenCollectionSync, 'resources' | 'conditions'> {
+    return this.collectionSync;
+  }
+
+  /**
+   * The handles of a selection stand: the token that gained or lost them is measured with them, then
+   * the selection highlight passes behind them.
+   */
+  private handlesShown(): void {
+    const { selectedIds } = this.store.getState();
+    const handled = selectedIds.length === 1 ? (selectedIds[0] ?? null) : null;
+    if (this.handled) this.boxes.resized(this.handled);
+    if (handled && handled !== this.handled) this.boxes.resized(handled);
+    this.handled = handled;
+    this.selectionOverlayUpdater();
+  }
+
   /** Get all token sprites for external systems like SelectionManager. */
   public getTokenSprites(): Record<string, TokenGroupContainer> {
     return this.tokenSprites as Record<string, TokenGroupContainer>;
@@ -1513,9 +1539,8 @@ export class TokenRenderer {
    * hand (`TokenPlacer`). It holds its art until released.
    */
   public async previewToken(token: TokenInput): Promise<TokenPreview> {
-    const art = token.imagePath;
-    const texture = await this.textureCache.acquire(art);
-    const group = await this.spriteFactory.createTokenSprite({ ...token, id: 'placement-preview', kind: token.kind ?? 'token' } as TokenEntity, texture);
+    const art = this.textureCache.hold(token.imagePath);
+    const group = await this.spriteFactory.createTokenSprite({ ...token, id: 'placement-preview', kind: token.kind ?? 'token' } as TokenEntity, await art.texture, art);
     group.zIndex = 0;
     const ringScale = this.store.getState().tokenSettings?.tokenRingSize ?? 1;
     if (ringScale !== 1) this.spriteFactory.createTokenRing(group, token.ringColor || '#ffffff', group.tokenSize * ringScale);
@@ -1525,7 +1550,7 @@ export class TokenRenderer {
       rotate: (degrees) => this.spriteFactory.updateTokenRotation(group, degrees),
       release: () => {
         this.spriteFactory.destroyTokenSprite(group);
-        this.textureCache.release(art);
+        art.release();
       },
     };
   }
@@ -1562,7 +1587,7 @@ export class TokenRenderer {
     this.interactionController.setMapSize(read);
   }
 
-  /** Circle-collision hit test against all visible token sprites; in a pile the token drawn on top wins. */
+  /** Circle-collision hit test against the visible token sprites drawn at the point; in a pile the token drawn on top wins. */
   public hitTestTokens(worldX: number, worldY: number): string | null {
     const tokens = mapTokens(levelObjects(this.store.getState()));
     const gridSize = this.gridSystem.getOptions().size;
@@ -1570,18 +1595,16 @@ export class TokenRenderer {
     let topId: string | null = null;
     let topIndex = -1;
 
-    for (const [id, tokenGroup] of Object.entries(this.tokenSprites)) {
+    for (const id of this.boxes.at({ x: worldX, y: worldY })) {
+      const tokenGroup = this.tokenSprites[id];
       if (!tokenGroup || !tokenGroup.visible) continue;
 
       const token = tokens[id];
       if (!token) continue;
 
-      const sizeMultiplier = token.size || 1;
-      const tokenSize = computeTokenPixelSize(gridSize, sizeMultiplier);
-      const radius = tokenSize / 2;
-
-      const dx = worldX - tokenGroup.position.x;
-      const dy = worldY - tokenGroup.position.y;
+      const { x, y } = tokenGroup.position;
+      const { radius } = tokenBounds({ x, y, size: token.size }, gridSize);
+      const [dx, dy] = [worldX - x, worldY - y];
       if (dx * dx + dy * dy > radius * radius) continue;
 
       const index = drawOrder.indexOf(tokenGroup);
@@ -1591,6 +1614,11 @@ export class TokenRenderer {
       }
     }
     return topId;
+  }
+
+  /** The tokens drawn where `box` is, and maybe others near it: what a marquee tests. */
+  public tokensNear(box: Box): string[] {
+    return this.boxes.touching(box);
   }
 
   /**
@@ -1620,6 +1648,7 @@ export class TokenRenderer {
         // Always refresh ring, even when token has no explicit ringColor.
         const ringColor = token.ringColor;
         this.updateTokenRing(tokenId, tokenGroup, tokenSize, ringColor);
+        this.boxes.drawn(tokenId);
       }
     }
 

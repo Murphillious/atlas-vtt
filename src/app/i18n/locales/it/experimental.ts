@@ -1,8 +1,6 @@
 import type { Translation } from '../../types';
 
 export const experimental = {
-  'experimental.statblockEditor': 'Editor degli statblock',
-  'experimental.statblockEditorHint': 'Ruoli e modelli degli statblock: le impostazioni Statblock della collezione e la modifica degli statblock in Atlas. Quando la funzione è disattivata, gli statblock vengono mostrati come prima.',
   'experimental.onlinePlay': 'Gioco online',
   'experimental.tableStream': 'Streaming al tavolo',
   'experimental.tableStreamHint': 'Invia l’immagine della finestra giocatori in 4K a una pagina web che una lavagna touch apre da questo computer, per le lavagne il cui ingresso HDMI accetta meno. Quando la funzione è disattivata, Atlas non resta in ascolto di alcuna lavagna.',
