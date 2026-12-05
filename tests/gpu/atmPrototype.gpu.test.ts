@@ -196,7 +196,7 @@ describe('a token framed by a plugin through per-token layers', () => {
     { ...base, name: 'ring-only-band', popOut: false },
     { ...base, name: 'ring-only-smokey-turned', ring: 'builtin:smokey', popOut: false, turn: 37 },
     { ...base, name: 'ring-only-classic', ring: 'builtin:classic', popOut: false },
-    { ...base, name: 'ring-flaming-zoom1', ring: 'builtin:flaming', zoom: 1 },
+    { ...base, name: 'ring-wispy-zoom1', ring: 'builtin:wispy', zoom: 1 },
     { ...base, name: 'backdrop-colour', backdrop: 'color', popOut: false },
     { ...base, name: 'backdrop-gradient-turned', backdrop: 'gradient', turn: 37 },
     { ...base, name: 'backdrop-image-stone-huge', backdrop: 'image', ring: 'builtin:stone', cells: 3, zoom: 2, turn: 200 },

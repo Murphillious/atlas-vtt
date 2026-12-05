@@ -28,7 +28,6 @@ const PROOF = 'rgba(255, 0, 200, 0.4)';
 const RINGS = {
   'builtin:band': { file: 'band.webp', opening: 0.84, tint: true },
   'builtin:metallic': { file: 'metallic.webp', opening: 0.84, tint: true },
-  'builtin:flaming': { file: 'flaming.webp', opening: 0.84, tint: true },
   'builtin:wispy': { file: 'wispy.webp', opening: 0.84, tint: true },
   'builtin:smokey': { file: 'smokey.webp', opening: 0.89, tint: true },
   'builtin:stone': { file: 'stone.webp', opening: 0.84, tint: true },
