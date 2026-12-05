@@ -13,7 +13,7 @@ describe('ring styles', () => {
   it('keeps the ids of the built-in rings', () => {
     expect(builtInRingStyles().map((style) => style.id)).toEqual([
       'builtin:classic', 'builtin:band',
-      'builtin:metallic', 'builtin:flaming', 'builtin:wispy', 'builtin:smokey', 'builtin:stone',
+      'builtin:metallic', 'builtin:wispy', 'builtin:smokey', 'builtin:stone',
     ]);
     expect(builtInRingStyles().every((style) => style.id.startsWith(BUILT_IN_RING_PREFIX))).toBe(true);
   });

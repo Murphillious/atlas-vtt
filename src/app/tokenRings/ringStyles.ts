@@ -10,7 +10,6 @@
 
 import classicUrl from '../assets/token-ring.webp';
 import bandUrl from '../assets/token-rings/band.webp';
-import flamingUrl from '../assets/token-rings/flaming.webp';
 import metallicUrl from '../assets/token-rings/metallic.webp';
 import smokeyUrl from '../assets/token-rings/smokey.webp';
 import stoneUrl from '../assets/token-rings/stone.webp';
@@ -79,7 +78,6 @@ export function builtInRingStyles(): RingStyle[] {
     classicRingStyle(),
     { id: 'builtin:band', name: t('token.ringStyleBand'), kind: 'tint', image: shortUrl(bandUrl), opening: 0.84 },
     { id: 'builtin:metallic', name: t('token.ringStyleMetallic'), kind: 'tint', image: shortUrl(metallicUrl), opening: 0.84 },
-    { id: 'builtin:flaming', name: t('token.ringStyleFlaming'), kind: 'tint', image: shortUrl(flamingUrl), opening: 0.84 },
     { id: 'builtin:wispy', name: t('token.ringStyleWispy'), kind: 'tint', image: shortUrl(wispyUrl), opening: 0.84 },
     // Its smoke also lies inside the band, over the art's edge, so the art ends under the band.
     { id: 'builtin:smokey', name: t('token.ringStyleSmokey'), kind: 'tint', image: shortUrl(smokeyUrl), opening: 0.89 },

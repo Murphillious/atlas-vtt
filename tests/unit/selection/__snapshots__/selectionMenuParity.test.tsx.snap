@@ -811,10 +811,6 @@ exports[`the desktop menus of what is selected > a token alone 1`] = `
       },
       {
         "checked": false,
-        "item": "Flaming",
-      },
-      {
-        "checked": false,
         "item": "Wispy",
       },
       {
@@ -1136,10 +1132,6 @@ exports[`the desktop menus of what is selected > a token of a selection of token
       {
         "checked": false,
         "item": "Metallic",
-      },
-      {
-        "checked": false,
-        "item": "Flaming",
       },
       {
         "checked": false,
@@ -1471,10 +1463,6 @@ exports[`the desktop menus of what is selected > a token of a selection of token
       },
       {
         "checked": false,
-        "item": "Flaming",
-      },
-      {
-        "checked": false,
         "item": "Wispy",
       },
       {
@@ -1803,10 +1791,6 @@ exports[`the desktop menus of what is selected > a token outside the selection 1
       },
       {
         "checked": false,
-        "item": "Flaming",
-      },
-      {
-        "checked": false,
         "item": "Wispy",
       },
       {
@@ -2127,10 +2111,6 @@ exports[`the desktop menus of what is selected > a token without values of its o
       },
       {
         "checked": false,
-        "item": "Flaming",
-      },
-      {
-        "checked": false,
         "item": "Wispy",
       },
       {
@@ -2448,10 +2428,6 @@ exports[`the desktop menus of what is selected > a token without values of its o
       {
         "checked": false,
         "item": "Metallic",
-      },
-      {
-        "checked": false,
-        "item": "Flaming",
       },
       {
         "checked": false,

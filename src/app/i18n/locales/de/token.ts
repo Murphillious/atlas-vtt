@@ -24,7 +24,6 @@ export const token: Translation = {
   'token.ringStyleClassic': 'Klassisch',
   'token.ringStyleBand': 'Schlichtes Band',
   'token.ringStyleMetallic': 'Metall',
-  'token.ringStyleFlaming': 'Flammen',
   'token.ringStyleWispy': 'Schleier',
   'token.ringStyleSmokey': 'Rauch',
   'token.ringStyleStone': 'Stein',
