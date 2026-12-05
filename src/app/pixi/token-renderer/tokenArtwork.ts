@@ -5,6 +5,7 @@ import { readPopOut } from '../../tokenRings/popOut';
 import { discGeometry } from './discGeometry';
 import { syncBackdropDisc } from './backdropDisc';
 import { syncTokenPopOut } from './tokenPopOut';
+import { tokenLookOf } from './TokenOverlays';
 import { tokenArtBox } from './tokenRingMetrics';
 import type { TokenGroupContainer } from './types';
 
@@ -44,7 +45,9 @@ export function syncTokenArtwork(container: TokenGroupContainer, size: number): 
   const sprite = container.getChildByLabel('tokenSprite');
   if (!(sprite instanceof Sprite)) return;
   const framed = container.tokenData?.showRing !== false;
-  const artShare = framed ? ringArtShare(ringStyleOf(container.tokenData?.ringStyleId)) : null;
+  // Prototype: a plugin that draws the ring, the backdrop or the pop-out itself says so, and Atlas leaves its own out
+  const look = tokenLookOf(container.tokenData);
+  const artShare = framed ? look.artShare ?? ringArtShare(ringStyleOf(container.tokenData?.ringStyleId)) : null;
   const box = tokenArtBox(size, container.strokeWidth, framed, sprite.texture.width, sprite.texture.height, artShare);
   sprite.width = box.width;
   sprite.height = box.height;
@@ -56,10 +59,10 @@ export function syncTokenArtwork(container: TokenGroupContainer, size: number): 
     // The glass lies on the art's disc, which a ring style's opening may make smaller than the token
     if (framed && glass instanceof Sprite) glass.setSize(box.width, box.height);
   }
-  const backdrop = framed ? container.tokenData?.backdrop : undefined;
+  const backdrop = framed && !look.replacesBackdrop ? container.tokenData?.backdrop : undefined;
   syncBackdropDisc(container, sprite, backdrop, box.width, () => container.tokenData?.backdrop === backdrop);
   syncArtDisc(container, sprite, framed, box.width, popOut?.bleed ?? 1);
-  syncTokenPopOut(container, sprite, popOut, box.width);
+  syncTokenPopOut(container, sprite, look.replacesPopOut ? undefined : popOut, box.width);
 }
 
 /** Fits the artwork to the token again after its texture changed. */

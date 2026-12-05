@@ -1,0 +1,9 @@
+{
+  "id": "advanced-token-manager",
+  "name": "Advanced Token Manager (prototype)",
+  "version": "0.0.1",
+  "minAppVersion": "1.8.7",
+  "description": "Prototype: draws token rings, backdrops and pop-outs for Atlas VTT from outside Atlas, through its plugin API.",
+  "author": "Ryan Carlson",
+  "isDesktopOnly": true
+}

@@ -54,7 +54,7 @@ import { createSceneSource } from '../plugin/host/sceneSource';
 import { updateInstanceBadge } from './token-renderer/InstanceBadge';
 import { HiddenTokenIcon } from './token-renderer/HiddenTokenIcon';
 import { TokenOverlays } from './token-renderer/TokenOverlays';
-import { tokenOverlays } from '../api/extensionPoints';
+import { tokenLooks, tokenOverlays } from '../api/extensionPoints';
 import { watchSquareCorners } from './utils/squareCorners';
 import { viewportDocument } from './utils/viewportDocument';
 import { DownedTokenOverlay } from './token-renderer/DownedTokenOverlay';
@@ -98,6 +98,7 @@ export class TokenRenderer {
   private readonly hiddenTokenIcon = new HiddenTokenIcon();
   private readonly overlays = new TokenOverlays(() => this.redrawOverlays());
   private readonly stopFollowingOverlays = tokenOverlays.subscribe(() => this.redrawOverlays());
+  private readonly stopFollowingLooks = tokenLooks.subscribe(() => this.redrawOverlays());
   /** Square corners (Appearance settings) switched: the bars and badges every token draws take the new corners. */
   private readonly stopWatchingCorners: () => void;
   private readonly downedTokenOverlay = new DownedTokenOverlay(
@@ -698,7 +699,12 @@ export class TokenRenderer {
 
   /** Another plugin added or took back an overlay, or its picture arrived: every token draws the overlays anew. */
   private redrawOverlays(): void {
-    for (const group of Object.values(this.tokenSprites)) if (group && !group.destroyed) this.overlays.update(group);
+    for (const group of Object.values(this.tokenSprites)) {
+      if (!group || group.destroyed) continue;
+      fitTokenArtwork(group);
+      this.overlays.update(group);
+      this.downedTokenOverlay.refresh(group);
+    }
     if (this.pixiApp) requestRender(this.pixiApp);
   }
 
@@ -990,8 +996,8 @@ export class TokenRenderer {
         }
         
         this.applyTokenVisibilityPolicy(token, existingTokenGroup, prevToken);
-        this.applyDownedState(token, existingTokenGroup, prevToken);
         this.overlays.update(existingTokenGroup);
+        this.applyDownedState(token, existingTokenGroup, prevToken);
         
         // Update ring color if it changed
         const newRingColor = token.ringColor;
@@ -1062,8 +1068,8 @@ export class TokenRenderer {
           this.placeInPile(token.id, tokenGroup);
           
           this.applyTokenVisibilityPolicy(character, tokenGroup);
-          this.applyDownedState(character, tokenGroup);
           this.overlays.update(tokenGroup);
+          this.applyDownedState(character, tokenGroup);
 
           // A token selected before its sprite existed (it took stairs to the level the view
           // followed it to) gets the frame and handles a selection change drew without it
@@ -1324,6 +1330,7 @@ export class TokenRenderer {
     this.hiddenTokenIcon.destroy();
     this.downedTokenOverlay.destroy();
     this.stopFollowingOverlays();
+    this.stopFollowingLooks();
     this.stopWatchingCorners();
     
     // Clear all references
