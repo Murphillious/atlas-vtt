@@ -78,7 +78,7 @@ async function pictureAt(vault: Vault, path: string): Promise<HTMLCanvasElement>
   return canvas;
 }
 
-const recordsOf = (vault: Vault, collection: string): string[] => [...vault.files.keys()].filter((path) => path.startsWith(`atlas-vtt/collections/${collection}/tokens/`));
+const recordsOf = (vault: Vault, collection: string): string[] => [...vault.files.keys()].filter((path) => path.startsWith(`atlas-vtt/collections/${collection}/tokens/`) && path.endsWith('.json'));
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -346,6 +346,10 @@ describe('the panel\'s list of tokens', () => {
     await make(plugin, notices, 'guard');
     const { host } = list(plugin, vault);
 
+    const impRecipe = Object.values((await plugin.loadData()).recipes).find((recipe) => recipe.name === 'imp')!;
+    expect(impRecipe.imagePath).toMatch(/^atlas-vtt\/collections\/Default\/tokens\/Monsters\/Fiends\/imp_\d+_[a-z0-9]+\.png$/);
+    expect(vault.files.has(impRecipe.imagePath)).toBe(true);
+    expect(Object.values((await plugin.loadData()).recipes).find((recipe) => recipe.name === 'guard')!.imagePath).toMatch(/^atlas-vtt\/assets\//);
     expect(titles(host)).toEqual(['Recent', 'Folders', 'Not in a folder']);
     expect(shown(host)).toEqual(['guard', 'imp', 'guard']);
     expect(byText(host, '.atm-tokens__folder', 'Monsters').textContent).toBe('Monsters1');
@@ -368,6 +372,7 @@ describe('the panel\'s list of tokens', () => {
     const { plugin, vault, notices } = await setUp();
     await make(plugin, notices, 'imp', () => type(control<HTMLSelectElement>('Add to collection', 'select'), 'QA', 'change'));
     const [from] = recordsOf(vault, 'QA');
+    const art = Object.values((await plugin.loadData()).recipes)[0]!.imagePath;
     const { host, redraw } = list(plugin, vault);
 
     host.querySelector<HTMLElement>('button[aria-label="Folder and collection of imp"]')!.click();
@@ -383,14 +388,33 @@ describe('the panel\'s list of tokens', () => {
 
     const [to] = recordsOf(vault, 'Default');
     expect(recordsOf(vault, 'QA')).toEqual([]);
-    expect(vault.renames).toEqual([[from, to]]);
+    const filed = `atlas-vtt/collections/Default/tokens/NPCs/${art.slice(art.lastIndexOf('/') + 1)}`;
+    expect(vault.renames).toEqual([[art, filed], [from, to]]);
+    expect(vault.files.has(filed)).toBe(true);
     const read = parseRecordFile(String(vault.files.get(to!)), to!)!;
-    expect(read.record).toMatchObject({ name: 'imp', collection: 'Default' });
+    expect(read.record).toMatchObject({ name: 'imp', collection: 'Default', imagePath: filed });
     expect(read.writtenFor).toBe('Default');
-    await vi.waitFor(async () => expect(Object.values((await plugin.loadData()).recipes)[0]).toMatchObject({ collection: 'Default', folder: 'NPCs' }));
+    await vi.waitFor(async () => expect(Object.values((await plugin.loadData()).recipes)[0]).toMatchObject({ collection: 'Default', folder: 'NPCs', imagePath: filed }));
     redraw();
     byText(host, '.atm-tokens__folder', 'NPCs').click();
     expect(shown(host)).toEqual(['imp']);
+  });
+
+  it('takes a token out of its folder again, back among Atlas\' assets, and follows a move made in Atlas', async () => {
+    const { plugin, vault, notices } = await setUp();
+    await make(plugin, notices, 'imp', () => type(control<HTMLSelectElement>('Folder', 'select'), 'NPCs', 'change'));
+    const store = (plugin as unknown as { store: { place: (id: string, where: object) => Promise<void>; followRename: (from: string, to: string) => Promise<void>; recipes: Record<string, Recipe & { folder: string; collection: string }> } }).store;
+    const made = Object.values(store.recipes)[0]!;
+    expect(made.imagePath).toMatch(/^atlas-vtt\/collections\/Default\/tokens\/NPCs\//);
+    const name = made.imagePath.slice(made.imagePath.lastIndexOf('/') + 1);
+
+    await store.place(made.tokenId, { folder: '' });
+    expect(store.recipes[made.tokenId]!.imagePath).toBe(`atlas-vtt/assets/${name}`);
+    const [record] = recordsOf(vault, 'Default');
+    expect(parseRecordFile(String(vault.files.get(record!)), record!)!.record).toMatchObject({ imagePath: `atlas-vtt/assets/${name}` });
+
+    await store.followRename(`atlas-vtt/assets/${name}`, `atlas-vtt/collections/Default/tokens/Monsters/Imps/${name}`);
+    expect(store.recipes[made.tokenId]).toMatchObject({ folder: 'Monsters/Imps', imagePath: `atlas-vtt/collections/Default/tokens/Monsters/Imps/${name}` });
   });
 
   it('moves a token\'s collection from the studio when it is saved again', async () => {

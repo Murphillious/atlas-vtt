@@ -30,6 +30,16 @@ describe('a studio token\'s record file', () => {
     expect(edited).not.toHaveProperty('playerCharacter');
   });
 
+  it('places art where Atlas shows the token in its folder, and reads the folder back from the place', () => {
+    expect(atlas.artIn('QA', 'Monsters/Goblins', 'g.webp')).toBe('atlas-vtt/collections/QA/tokens/Monsters/Goblins/g.webp');
+    expect(atlas.artIn('QA', '', 'g.webp')).toBe('atlas-vtt/assets/g.webp');
+    expect(atlas.folderOfArt('atlas-vtt/collections/QA 2/tokens/Monsters/Goblins/g.webp')).toBe('Monsters/Goblins');
+    expect(atlas.folderOfArt('atlas-vtt/collections/QA/tokens/g.webp')).toBe('');
+    expect(atlas.folderOfArt('atlas-vtt/assets/g.webp')).toBe('');
+    expect(atlas.collectionOfPath('atlas-vtt/collections/QA 2/tokens/x/g.webp')).toBe('QA 2');
+    expect(atlas.collectionOfPath('atlas-vtt/assets/g.webp')).toBeNull();
+  });
+
   it('refuses a file that is no record', () => {
     expect(atlas.parse('not json')).toBeNull();
     expect(atlas.parse('{"atlasRecord":[]}')).toBeNull();

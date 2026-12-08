@@ -73,9 +73,8 @@ module.exports = (obsidian, parts) => {
         this.collections = await this.store.collections();
         if (this.recipe.collection === '') this.recipe.collection = this.collections.includes(this.store.lastCollection) ? this.store.lastCollection : this.collections[0] || 'Default';
         if (this.editing) {
-          // The token may have been moved in Atlas since: the collection shown is the one its record lies in
-          const found = await this.store.recordOf(this.recipe.tokenId, this.recipe.collection);
-          if (found) this.recipe.collection = found.collection;
+          // The token may have been moved in Atlas since: its collection and folder are read from Atlas' files
+          Object.assign(this.recipe, await this.store.placeOf(this.recipe));
         }
         if (this.editing) await this.takeBytes(await this.store.bytes(this.recipe.source), this.recipe.source, false);
         else if (this.start.file) await this.takeFile(this.start.file);

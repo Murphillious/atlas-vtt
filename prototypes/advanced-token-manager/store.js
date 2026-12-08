@@ -157,17 +157,13 @@ module.exports = (obsidian) => class Store {
     return null;
   }
 
-  /**
-   * Moves a token's record file into another collection's folder and answers its new path. Atlas files
-   * a token under the collection whose folder holds its record, and follows a rename the vault reports.
-   */
-  async moveRecord(from, collection, id) {
-    const to = atlas.recordPath(collection, id);
+  /** Moves a file through the vault, which reports the move: Atlas follows a rename it is told of. */
+  async moveFile(from, to) {
+    if (from === to) return;
     await this.ensureFolder(to.slice(0, to.lastIndexOf('/')));
     const file = this.app.vault.getAbstractFileByPath(from);
     if (file instanceof obsidian.TFile) await this.app.vault.rename(file, to);
     else await this.app.vault.adapter.rename(from, to);
-    return to;
   }
 
   async keepRecipe(id, changes) {
@@ -176,27 +172,73 @@ module.exports = (obsidian) => class Store {
     await this.save();
   }
 
-  /** Moves a token made here to another of Atlas' collections. Tokens of it on maps are not touched. */
-  async moveToken(id, collection) {
+  /** Where a token is filed now, read from Atlas' files: the user may have moved it in Atlas since. */
+  async placeOf(recipe) {
+    const found = recipe.tokenId ? await this.recordOf(recipe.tokenId, recipe.collection) : null;
+    if (!found || !found.record) return {};
+    const imagePath = typeof found.record.imagePath === 'string' && found.record.imagePath !== '' ? found.record.imagePath : recipe.imagePath;
+    const inAtlas = atlas.folderOfArt(imagePath);
+    return { collection: found.collection, imagePath, folder: inAtlas === '' && imagePath === recipe.imagePath ? recipe.folder : inAtlas };
+  }
+
+  /**
+   * Files a token made here: in another of Atlas' collections, which moves its record file, in
+   * another folder, which moves its art (`atlasFiles.js` `artIn`), or both. The record is written
+   * last and names the art's new place. Tokens of it on maps follow through Atlas.
+   */
+  async place(id, where) {
     const recipe = this.recipes[id];
     const found = recipe ? await this.recordOf(id, recipe.collection) : null;
     if (!found || !found.record) throw new Error(`No record for token ${id}`);
-    if (found.collection !== collection) {
-      const path = await this.moveRecord(found.path, collection, id);
-      await this.write(path, atlas.serialize({ ...found.record, collection, modifiedAt: Date.now() }));
+    const collection = where.collection || found.collection;
+    const folder = tokens.folderOf(where.folder === undefined ? recipe.folder : where.folder);
+    const from = found.record.imagePath || recipe.imagePath;
+    const imagePath = this.artPlace(from, collection, folder);
+    await this.moveFile(from, imagePath);
+    const path = atlas.recordPath(collection, id);
+    await this.moveFile(found.path, path);
+    if (imagePath !== from || path !== found.path) await this.write(path, atlas.serialize({ ...found.record, collection, imagePath, modifiedAt: Date.now() }));
+    this.folders = tokens.withFolder(this.folders, folder);
+    await this.keepRecipe(id, { collection, folder, imagePath });
+  }
+
+  /** Where art that lies at `from` belongs for a collection and folder. Art among Atlas' assets stays there while its token is in no folder. */
+  artPlace(from, collection, folder) {
+    return folder === '' && atlas.folderOfArt(from) === '' ? from : atlas.artIn(collection, folder, atlas.fileNameOf(from));
+  }
+
+  /**
+   * Brings every token's recipe and Atlas' files into line when ATM starts. A token Atlas moved while
+   * ATM did not see it takes Atlas' place; a token filed in a folder here whose art is not in that
+   * folder yet (filed before folders reached Atlas) has its art moved there.
+   */
+  async reconcile() {
+    for (const recipe of Object.values(this.recipes)) {
+      try {
+        const found = await this.recordOf(recipe.tokenId, recipe.collection);
+        const imagePath = found && found.record ? found.record.imagePath : null;
+        if (!imagePath) continue;
+        const inAtlas = atlas.folderOfArt(imagePath);
+        if (imagePath !== recipe.imagePath || found.collection !== recipe.collection) await this.keepRecipe(recipe.tokenId, { imagePath, collection: found.collection, folder: imagePath !== recipe.imagePath ? inAtlas : recipe.folder });
+        else if (recipe.folder !== inAtlas) await this.place(recipe.tokenId, {});
+      } catch (error) {
+        console.error(`[ATM] Could not line up the token ${recipe.name}`, error);
+      }
     }
-    await this.keepRecipe(id, { collection });
+  }
+
+  /** Follows a file the vault reports as moved: the user moved a token's art to another folder in Atlas, or renamed a folder. */
+  async followRename(from, to) {
+    const recipe = Object.values(this.recipes).find((other) => other.imagePath === from);
+    if (!recipe) return;
+    const inAtlas = atlas.folderOfArt(to);
+    await this.keepRecipe(recipe.tokenId, { imagePath: to, folder: inAtlas, collection: inAtlas === '' ? recipe.collection : atlas.collectionOfPath(to) });
+    if (inAtlas !== '' && !this.folders.includes(inAtlas)) await this.addFolder(inAtlas);
   }
 
   async addFolder(path) {
     this.folders = tokens.withFolder(this.folders, path);
     await this.save();
-  }
-
-  /** Files a token in one of ATM's folders ("" takes it out of them). */
-  async setFolder(id, folder) {
-    this.folders = tokens.withFolder(this.folders, folder);
-    await this.keepRecipe(id, { folder: tokens.folderOf(folder) });
   }
 
   /** Marks a token as used now: the panel lists the tokens used last first. */
@@ -208,21 +250,24 @@ module.exports = (obsidian) => class Store {
    * Writes a token into Atlas' library: its picture, then its record, which is what Atlas takes in.
    * A token made before keeps its id and, where the picture's kind is the same, its picture's path, so
    * that the tokens of it already on maps show the new picture. A token whose recipe names another
-   * collection than the one its record lies in is moved there. Answers the recipe as kept.
+   * collection or folder than the one its files lie in is moved there. Answers the recipe as kept.
    */
   async saveToken(recipe, data, extension) {
     const now = Date.now();
     const found = recipe.tokenId ? await this.recordOf(recipe.tokenId, recipe.collection) : null;
     const id = recipe.tokenId || atlas.newTokenId(now, Math.random());
-    const samePlace = recipe.imagePath && recipe.imagePath.endsWith(`.${extension}`);
-    const imagePath = samePlace ? recipe.imagePath : atlas.artPath(recipe.name || 'token', extension, now, Math.random());
+    const folder = tokens.folderOf(recipe.folder);
+    const current = found && found.record && found.record.imagePath ? found.record.imagePath : recipe.imagePath;
+    const sameKind = Boolean(current) && current.endsWith(`.${extension}`);
+    const imagePath = sameKind ? this.artPlace(current, recipe.collection, folder) : atlas.artIn(recipe.collection, folder, atlas.artName(recipe.name || 'token', extension, now, Math.random()));
+    if (sameKind) await this.moveFile(current, imagePath);
     await this.write(imagePath, data);
     const token = { id, name: recipe.name, tags: recipe.tags, collection: recipe.collection, imagePath, size: recipe.size, playerCharacter: recipe.playerCharacter, createdAt: recipe.createdAt };
     const record = found && found.record ? atlas.editedRecord(found.record, token, now) : atlas.tokenRecord(token, now);
-    const moved = found && found.collection !== recipe.collection;
-    const path = moved ? await this.moveRecord(found.path, recipe.collection, id) : found ? found.path : atlas.recordPath(recipe.collection, id);
+    const path = atlas.recordPath(recipe.collection, id);
+    if (found) await this.moveFile(found.path, path);
     await this.write(path, atlas.serialize(record));
-    const kept = { ...recipe, tokenId: id, imagePath, collection: record.collection, createdAt: record.createdAt, usedAt: now };
+    const kept = { ...recipe, folder, tokenId: id, imagePath, collection: record.collection, createdAt: record.createdAt, usedAt: now };
     this.recipes = { ...this.recipes, [id]: kept };
     this.folders = tokens.withFolder(this.folders, kept.folder);
     this.lastCollection = record.collection;

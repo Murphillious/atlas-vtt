@@ -19,10 +19,39 @@ function newTokenId(now, random) {
   return `token-${now}-${random.toString(36).slice(2, 8).padEnd(6, '0')}`;
 }
 
-/** A unique path for token art, named as Atlas names what it stores. */
-function artPath(name, extension, now, random) {
+/** A unique file name for token art, as Atlas names what it stores. */
+function artName(name, extension, now, random) {
   const safe = String(name).replace(/[^a-zA-Z0-9]/g, '_') || 'token';
-  return `${ASSETS_FOLDER}/${safe}_${now}_${random.toString(36).slice(2, 8).padEnd(6, '0')}.${extension}`;
+  return `${safe}_${now}_${random.toString(36).slice(2, 8).padEnd(6, '0')}.${extension}`;
+}
+
+function artPath(name, extension, now, random) {
+  return `${ASSETS_FOLDER}/${artName(name, extension, now, random)}`;
+}
+
+/**
+ * Where a token's art lies. Atlas shows a token in the folder of its collection's `tokens` folder
+ * that holds its art, and at the collection's top when the art lies anywhere else: a token in no
+ * folder keeps its art among Atlas' assets.
+ */
+function artIn(collection, folder, fileName) {
+  return folder === '' ? `${ASSETS_FOLDER}/${fileName}` : `${collectionFolder(collection)}/tokens/${folder}/${fileName}`;
+}
+
+/** The folder Atlas shows a token in, read from its art's path; "" at the collection's top. */
+function folderOfArt(imagePath) {
+  const match = /^atlas-vtt\/collections\/[^/]+\/tokens\/(.+)\/[^/]+$/.exec(String(imagePath || ''));
+  return match ? match[1] : '';
+}
+
+/** The collection a file in Atlas' library belongs to, by the folder it lies in; null outside the collections. */
+function collectionOfPath(path) {
+  const match = /^atlas-vtt\/collections\/([^/]+)\//.exec(String(path || ''));
+  return match ? match[1] : null;
+}
+
+function fileNameOf(path) {
+  return path.slice(path.lastIndexOf('/') + 1);
 }
 
 function collectionFolder(collection) {
@@ -110,4 +139,4 @@ function isTokenRecord(record) {
     && typeof record.imagePath === 'string';
 }
 
-module.exports = { ASSETS_FOLDER, COLLECTIONS_FOLDER, RECORD_KEY, newTokenId, artPath, collectionFolder, recordPath, collectionName, tagsOf, tokenRecord, serialize, parse, editedRecord, isTokenRecord };
+module.exports = { ASSETS_FOLDER, COLLECTIONS_FOLDER, RECORD_KEY, newTokenId, artName, artPath, artIn, folderOfArt, collectionOfPath, fileNameOf, collectionFolder, recordPath, collectionName, tagsOf, tokenRecord, serialize, parse, editedRecord, isTokenRecord };

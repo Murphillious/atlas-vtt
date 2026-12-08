@@ -41,4 +41,6 @@ module.exports = async function install(plugin, obsidian, CutoutEditor) {
     menu.addItem((item) => item.setTitle('Make an Atlas token in ATM').setIcon(ICON).onClick(() => plugin.openStudio({ path: file.path })));
   }));
   await plugin.store.load();
+  await plugin.store.reconcile();
+  plugin.registerEvent(plugin.app.vault.on('rename', (file, from) => { plugin.store.followRename(from, file.path); }));
 };

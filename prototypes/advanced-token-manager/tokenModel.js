@@ -1,14 +1,17 @@
 /*
  * The list of tokens made in the studio, as the panel shows it: folders the user files tokens in
- * ("Monsters/Goblins"), a search by name, tag or folder, and the tokens used last. The folders are
- * ATM's own; Atlas knows collections. No Obsidian and no DOM here.
+ * ("Monsters/Goblins"), a search by name, tag or folder, and the tokens used last. A token's folder
+ * is also its folder in Atlas' asset manager (`atlasFiles.js` `artIn`). No Obsidian and no DOM here.
  */
 const DEFAULT_FOLDERS = ['Monsters', 'NPCs', 'Player Characters'];
 const RECENT = 10;
 
+/** Characters a vault folder's name cannot carry; the folders are folders of Atlas' library too. */
+const NOT_IN_A_NAME = /[\\:*?"<>|#^[\]]/g;
+
 /** A folder's path as it is kept: its parts trimmed, joined by "/"; "" is no folder. */
 function folderOf(value) {
-  return String(typeof value === 'string' ? value : '').split('/').map((part) => part.trim()).filter((part) => part !== '').join('/');
+  return String(typeof value === 'string' ? value : '').split('/').map((part) => part.replace(NOT_IN_A_NAME, '').trim().replace(/^\.+|\.+$/g, '')).filter((part) => part !== '').join('/');
 }
 
 /** A folder and every folder above it. */

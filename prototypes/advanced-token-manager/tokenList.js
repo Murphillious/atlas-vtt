@@ -2,7 +2,7 @@
  * The panel's list of tokens: the ten used last and the folders to start with, a folder's tokens once
  * it is opened, and a search by name, tag or folder that looks through everything below where it
  * stands. A token's row opens it in the studio; its "…" files it in a folder or moves it to another
- * of Atlas' collections.
+ * of Atlas' collections, and Atlas' asset manager shows it there.
  */
 const model = require('./tokenModel.js');
 const library = require('./libraryModel.js');
@@ -52,9 +52,9 @@ module.exports = (obsidian) => {
       this.modalEl.addClass('atm-token-dialog');
       this.titleEl.setText(this.recipe.name);
       const { store } = this.plugin;
-      const found = await store.recordOf(this.recipe.tokenId, this.recipe.collection);
-      this.collection = found ? found.collection : this.recipe.collection;
-      this.at = this.collection;
+      this.at = { collection: this.recipe.collection, folder: this.recipe.folder, ...(await store.placeOf(this.recipe)) };
+      this.collection = this.at.collection;
+      this.folder = this.at.folder;
       this.collections = await store.collections();
       this.draw();
     }
@@ -63,7 +63,7 @@ module.exports = (obsidian) => {
       const host = this.contentEl;
       const { store } = this.plugin;
       host.empty();
-      new Setting(host).setName('Folder').setDesc('Where this panel files the token.').addDropdown((dropdown) => {
+      new Setting(host).setName('Folder').setDesc('The token\'s folder here and in Atlas\' asset manager.').addDropdown((dropdown) => {
         dropdown.addOption('', 'No folder');
         for (const path of store.folders) dropdown.addOption(path, path);
         dropdown.addOption(NEW_ONE, 'New folder…');
@@ -86,8 +86,7 @@ module.exports = (obsidian) => {
       const { store } = this.plugin;
       const id = this.recipe.tokenId;
       try {
-        if (this.collection !== this.at) await store.moveToken(id, this.collection);
-        if (this.folder !== this.recipe.folder) await store.setFolder(id, this.folder);
+        if (this.collection !== this.at.collection || this.folder !== this.at.folder) await store.place(id, { collection: this.collection, folder: this.folder });
         this.close();
       } catch (error) {
         console.error('[ATM] Could not move the token', error);

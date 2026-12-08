@@ -149,7 +149,7 @@ function steps(obsidian, parts, studio) {
     }
     const { folders } = studio.store;
     const filed = !studio.namingFolder && (recipe.folder === '' || folders.includes(recipe.folder));
-    new Setting(host).setName('Folder').setDesc('Where ATM\'s panel files the token. Atlas does not see it.').addDropdown((dropdown) => {
+    new Setting(host).setName('Folder').setDesc('The token\'s folder here and in Atlas\' asset manager.').addDropdown((dropdown) => {
       dropdown.addOption('', 'No folder');
       for (const path of folders) dropdown.addOption(path, path);
       dropdown.addOption(NEW_ONE, 'New folder…');

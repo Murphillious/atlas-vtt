@@ -100,7 +100,7 @@ describe('the list of tokens', () => {
   const names = (list: Array<{ name: string }>): string[] => list.map((recipe) => recipe.name);
 
   it('keeps a folder\'s path tidy and reads it back with a recipe', () => {
-    expect(tokens.folderOf(' Monsters // Goblins /')).toBe('Monsters/Goblins');
+    expect(tokens.folderOf(' Monsters // Gob:lins? /')).toBe('Monsters/Goblins');
     expect(made[0]!.folder).toBe('Monsters/Goblins');
     expect(recipes.readRecipe({ source: 'x.png', folder: 7 })!.folder).toBe('');
   });

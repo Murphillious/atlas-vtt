@@ -67,6 +67,7 @@ export class Vault {
     return this.files.has(path) ? new TFile(path) : this.folders.has(path) ? { path } : null;
   }
 
+  on(): object { return {}; }
   getFiles(): TFile[] { return [...this.files.keys()].map((path) => new TFile(path)); }
   async createFolder(path: string): Promise<void> { this.folders.add(path); }
   async create(path: string, data: string): Promise<void> { if (this.files.has(path)) throw new Error(`Exists: ${path}`); this.put(path, data); }
