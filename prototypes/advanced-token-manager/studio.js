@@ -180,7 +180,7 @@ module.exports = (obsidian, parts) => {
       this.contentEl.win.requestAnimationFrame(async () => {
         if (turn !== this.drawn) return;
         this.shown.toggleClass('is-empty', !this.art);
-        if (!this.art) { this.shown.setText('The token shows here once you chose a picture.'); this.note.empty(); return; }
+        if (!this.art) { this.shown.setText('The token shows here once you have chosen a picture.'); this.note.empty(); return; }
         try {
           const made = this.facts.moving && isPlain(this.recipe) ? { canvas: parts.player(this.source), frameShare: 1, side: 1 } : await this.compose(PREVIEW_SIDE);
           if (turn !== this.drawn) return;
