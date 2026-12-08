@@ -52,3 +52,9 @@ ATM works offline. It makes no network request, has no telemetry and needs no ac
 `npm install`, then `npm run build`. The three files of a release are written to `release/`.
 
 A release on GitHub is tagged with the version in `manifest.json` exactly (`0.1.0`, not `v0.1.0`) and carries `main.js`, `manifest.json` and `styles.css` as separate files. `versions.json` names the oldest Obsidian each version runs on.
+
+## Licence
+
+Advanced Token Manager is free software under the GNU Affero General Public License, version 3. See [LICENSE](LICENSE). Copyright (C) 2026 Ryan Carlson (Honest Goblin).
+
+Frames and backdrops you add, and packs you make from them, are yours: the licence of a pack is whatever its maker states in it.
