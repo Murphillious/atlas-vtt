@@ -109,12 +109,21 @@ module.exports = (obsidian) => class Store {
 
   /** Adds a frame or a backdrop: the picture into the vault, its facts into the list. */
   async add(kind, facts, data, extension) {
-    const file = this.unique(facts.name, extension);
-    await this.write(`${FOLDERS[kind]}/${file}`, data);
-    const entry = library.readEntry({ ...facts, id: `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, file }, kind);
-    this[LISTS[kind]] = [...this.list(kind), entry];
+    return (await this.addAll([{ kind, facts, data, extension }]))[0];
+  }
+
+  /** Adds several at once, as a pack brings them, and saves once. */
+  async addAll(items) {
+    const added = [];
+    for (const { kind, facts, data, extension } of items) {
+      const file = this.unique(facts.name, extension);
+      await this.write(`${FOLDERS[kind]}/${file}`, data);
+      const entry = library.readEntry({ ...facts, id: `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, file }, kind);
+      this[LISTS[kind]] = [...this.list(kind), entry];
+      added.push(entry);
+    }
     await this.save();
-    return entry;
+    return added;
   }
 
   async change(kind, id, changes) {

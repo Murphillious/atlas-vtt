@@ -498,3 +498,39 @@
     flex-wrap: wrap;
   }
 }
+
+.atm-panel__packs,
+.atm-pack__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-2);
+  align-items: center;
+  margin-top: var(--size-4-3);
+}
+
+.atm-pack__foot {
+  justify-content: space-between;
+}
+
+.atm-pack__lead,
+.atm-pack__count {
+  color: var(--text-muted);
+}
+
+.atm-pack__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--size-2-2) var(--size-4-3);
+}
+
+.atm-pack__facts dt {
+  color: var(--text-muted);
+}
+
+.atm-pack__facts dd {
+  margin: 0;
+}
+
+.atm-pack .atm-tile.is-there {
+  opacity: 0.45;
+}

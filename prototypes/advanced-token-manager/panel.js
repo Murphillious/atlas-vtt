@@ -1,6 +1,6 @@
 /*
  * ATM's side panel, docked in Obsidian's sidebar: the tokens made in the studio (`tokenList.js`)
- * and the frame and backdrop libraries.
+ * and the frame and backdrop libraries, with the way to share them as a pack (`packs.js`).
  */
 const VIEW = 'atm-panel';
 const TABS = [['tokens', 'Tokens'], ['frame', 'Frames'], ['backdrop', 'Backdrops']];
@@ -29,7 +29,8 @@ module.exports = (obsidian, parts) => {
         const file = event.dataTransfer && event.dataTransfer.files[0];
         if (!file) return;
         event.preventDefault();
-        this.plugin.openStudio({ file });
+        if (parts.isPack(file.name)) file.text().then((text) => parts.openPack(this.app, this.plugin.store, text));
+        else this.plugin.openStudio({ file });
       });
       this.draw();
     }
@@ -49,7 +50,12 @@ module.exports = (obsidian, parts) => {
       }
       const body = host.createDiv({ cls: 'atm-panel__body' });
       if (this.tab === 'tokens') parts.tokenList(this.app, this.plugin, body, this.view);
-      else parts.libraryGrid(this.app, this.plugin.store, body, { kind: this.tab });
+      else {
+        parts.libraryGrid(this.app, this.plugin.store, body, { kind: this.tab });
+        const share = host.createDiv({ cls: 'atm-panel__packs' });
+        share.createEl('button', { text: 'Export a pack…', attr: { type: 'button' } }).addEventListener('click', () => new parts.PackExport(this.app, this.plugin.store).open());
+        share.createEl('button', { text: 'Import a pack…', attr: { type: 'button' } }).addEventListener('click', () => parts.choosePack(this.app, this.plugin.store, share));
+      }
     }
   };
 };

@@ -14,7 +14,7 @@ function tagsOf(value) {
   return tags;
 }
 
-/** One entry of a library from a stored value; null when it names no picture. A frame also has an opening and may take colour. */
+/** One entry of a library from a stored value; null when it names no picture. A frame also has an opening and may take colour; one from a pack names the pack and its maker. */
 function readEntry(value, kind) {
   if (!value || typeof value !== 'object' || typeof value.id !== 'string' || value.id === '' || typeof value.file !== 'string' || value.file === '') return null;
   const entry = {
@@ -25,6 +25,7 @@ function readEntry(value, kind) {
     star: value.star === true,
   };
   if (value.builtIn === true) entry.builtIn = true;
+  if (typeof value.pack === 'string' && value.pack !== '') Object.assign(entry, { pack: value.pack, credit: typeof value.credit === 'string' ? value.credit : '' });
   if (kind === 'frame') {
     entry.opening = clampOpening(value.opening);
     entry.tint = value.tint === true;

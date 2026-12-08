@@ -139,7 +139,7 @@ module.exports = (obsidian) => {
     function tile(entry) {
       const picked = ask.picked ? ask.picked() === entry.id : false;
       const cell = grid.createDiv({ cls: `atm-tile${picked ? ' is-picked' : ''}` });
-      const face = cell.createEl('button', { cls: 'atm-tile__face', attr: { type: 'button', 'aria-pressed': String(picked), 'aria-label': entry.name, title: entry.tags.join(', ') } });
+      const face = cell.createEl('button', { cls: 'atm-tile__face', attr: { type: 'button', 'aria-pressed': String(picked), 'aria-label': entry.name, title: entry.pack ? `From the pack "${entry.pack}"${entry.credit ? `, ${entry.credit}` : ''}` : entry.tags.join(', ') } });
       face.createEl('img', { attr: { src: store.urlOf(ask.kind, entry), alt: '', loading: 'lazy' } });
       face.addEventListener('click', () => { if (ask.pick) ask.pick(entry.id); else new EntryDialog(app, store, ask.kind, entry).open(); });
       face.addEventListener('contextmenu', (event) => menuFor(entry, event));
