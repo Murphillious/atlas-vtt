@@ -264,6 +264,19 @@ async function videoFrameAt(vault: Vault, path: string): Promise<HTMLCanvasEleme
   return canvas;
 }
 
+describe('a new install', () => {
+  it('shows its panel once, and not again when the plugin loads the next time', async () => {
+    const { obsidian } = standInObsidian();
+    const plugin = await standInPlugin(new Vault());
+    const install = loadAtm<(p: unknown, o: unknown, c: unknown) => Promise<void>>('studioPlugin.js');
+    await install(plugin, obsidian, null);
+    await vi.waitFor(() => expect(plugin.panels).toEqual(['atm-panel']));
+    await install(plugin, obsidian, null);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(plugin.panels).toEqual(['atm-panel']);
+  });
+});
+
 describe('a moving picture in the studio', () => {
   it('is kept byte for byte when nothing is laid around it', async () => {
     const { plugin, vault, notices } = await setUp();

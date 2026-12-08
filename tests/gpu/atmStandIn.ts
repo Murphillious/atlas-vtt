@@ -224,8 +224,17 @@ export async function standInPlugin(vault: Vault, carried = false): Promise<Reco
   }
   vault.writes.length = 0;
   let data: unknown = null;
+  /** The views opened in the sidebar, by type. */
+  const panels: string[] = [];
   return {
-    app: { vault, fileManager: { trashFile: async (file: TFile) => { vault.files.delete(file.path); } }, workspace: { on: () => ({}), getLeavesOfType: () => [] } },
+    app: { vault, fileManager: { trashFile: async (file: TFile) => { vault.files.delete(file.path); } }, workspace: {
+      on: () => ({}),
+      getLeavesOfType: () => [],
+      onLayoutReady: (run: () => void) => { run(); },
+      getRightLeaf: () => ({ setViewState: async (state: { type: string }) => { panels.push(state.type); } }),
+      revealLeaf: () => {},
+    } },
+    panels,
     manifest: { dir },
     ...(carried ? { builtInPictures } : {}),
     loadData: async () => (data === null ? null : JSON.parse(JSON.stringify(data))),
