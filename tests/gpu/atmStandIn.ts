@@ -45,6 +45,8 @@ export function installElementHelpers(): void {
     setText(this: HTMLElement, text: string) { this.textContent = text; },
   });
   Object.defineProperty(proto, 'win', { get: () => window });
+  // Obsidian's name for the document of the window in use
+  Object.assign(window, { activeDocument: document });
 }
 
 export class TFile {
