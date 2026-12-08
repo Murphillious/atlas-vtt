@@ -1,4 +1,4 @@
-/* Advanced Token Manager (prototype): the cutout editor. Obsidian's variables only, so it follows the theme. */
+/* Advanced Token Manager. Obsidian's variables only, so it follows the theme. */
 
 .atm-cutout-modal {
   width: min(880px, 92vw);

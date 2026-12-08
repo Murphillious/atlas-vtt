@@ -35,12 +35,12 @@ async function fileOf(canvas: HTMLCanvasElement, name: string, type = 'image/png
   return new File([blob], name, { type });
 }
 
-async function setUp(): Promise<{ plugin: Plugin; vault: Vault; notices: string[]; windows: () => Array<{ contentEl: HTMLElement; titleEl: HTMLElement }> }> {
+async function setUp(carried = false): Promise<{ plugin: Plugin; vault: Vault; notices: string[]; windows: () => Array<{ contentEl: HTMLElement; titleEl: HTMLElement }> }> {
   const { obsidian, notices, open } = standInObsidian();
   const vault = new Vault();
   vault.folders.add('atlas-vtt/collections/Default');
   vault.folders.add('atlas-vtt/collections/QA');
-  const plugin = await standInPlugin(vault);
+  const plugin = await standInPlugin(vault, carried);
   const shapes = loadAtm('cutoutShape.js');
   const CutoutEditor = loadAtm<(o: unknown, s: unknown) => unknown>('cutoutEditor.js')(obsidian, shapes);
   await loadAtm<(p: unknown, o: unknown, c: unknown) => Promise<void>>('studioPlugin.js')(plugin, obsidian, CutoutEditor);
@@ -119,6 +119,26 @@ describe('the token studio', () => {
     expect(recipe).toMatchObject({ imagePath, frame: { id: 'builtin:band', color: '#ff0000' } });
     expect(vault.files.has(recipe.source)).toBe(true);
     expect(recipe.source).toMatch(/^ATM\/sources\//);
+  });
+
+  it('draws the frames it brings from inside its own code, as a release has no folder of them', async () => {
+    const { plugin, vault, notices } = await setUp(true);
+    expect([...vault.files.keys()].filter((path) => path.includes('/rings/'))).toEqual([]);
+    await plugin.openStudio({ file: await fileOf(figure(), 'kobold.png') });
+    goTo('Frame');
+    const band = studio().querySelector<HTMLElement>('button[aria-label="Band"]')!;
+    const face = band.querySelector('img')!;
+    await vi.waitFor(() => expect(face.naturalWidth).toBeGreaterThan(0));
+    band.click();
+    control<HTMLInputElement>('Frame colour', 'input[type=checkbox]').click();
+    type(control<HTMLInputElement>('Frame colour', 'input[type=color]'), '#ff0000');
+    goTo('Finish');
+    byText(studio(), '.atm-studio__foot button', 'Create token').click();
+    await vi.waitFor(() => expect(notices).toHaveLength(1));
+    const recipe = Object.values((await plugin.loadData()).recipes)[0]!;
+    const [r, g, , a] = pixel(await pictureAt(vault, recipe.imagePath), 0.5, 0.04);
+    expect(a).toBeGreaterThan(250);
+    expect(r).toBeGreaterThan(g! + 60);
   });
 
   it('opens a token it made again and writes the change over the same picture and record', async () => {

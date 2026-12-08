@@ -153,7 +153,7 @@ module.exports = (obsidian, parts) => {
       if (!this.pictures.has(key)) {
         const entry = this.store.entry(kind, id);
         if (!entry) return null;
-        this.pictures.set(key, await this.store.bitmap(this.store.pathOf(kind, entry)));
+        this.pictures.set(key, await this.store.bitmap(kind, entry));
       }
       return this.pictures.get(key);
     }

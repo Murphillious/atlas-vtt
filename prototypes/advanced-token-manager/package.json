@@ -1,0 +1,12 @@
+{
+  "name": "advanced-token-manager",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A token studio for Atlas VTT, an Obsidian plugin.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

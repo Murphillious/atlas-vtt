@@ -8,19 +8,11 @@ const atlas = require('./atlasFiles.js');
 const library = require('./libraryModel.js');
 const { readRecipe } = require('./recipe.js');
 const tokens = require('./tokenModel.js');
+const BUILT_IN = require('./builtInFrames.js');
 
 const ROOT = 'ATM';
 const FOLDERS = { frame: `${ROOT}/frames`, backdrop: `${ROOT}/backdrops`, source: `${ROOT}/sources` };
 const LISTS = { frame: 'frames', backdrop: 'backdrops' };
-/** The frames ATM brings, in its own `rings` folder. All are greyscale and take a colour. */
-const BUILT_IN = [
-  { id: 'builtin:band', name: 'Band', file: 'band.webp', opening: 0.84 },
-  { id: 'builtin:metallic', name: 'Metallic', file: 'metallic.webp', opening: 0.84 },
-  { id: 'builtin:wispy', name: 'Wispy', file: 'wispy.webp', opening: 0.84 },
-  { id: 'builtin:smokey', name: 'Smokey', file: 'smokey.webp', opening: 0.89 },
-  { id: 'builtin:stone', name: 'Stone', file: 'stone.webp', opening: 0.84 },
-];
-
 module.exports = (obsidian) => class Store {
   constructor(plugin) {
     this.plugin = plugin;
@@ -31,6 +23,7 @@ module.exports = (obsidian) => class Store {
     this.folders = [];
     this.lastCollection = '';
     this.listeners = new Set();
+    this.urls = new Map();
   }
 
   async load() {
@@ -73,16 +66,24 @@ module.exports = (obsidian) => class Store {
     return entry.builtIn ? `${this.plugin.manifest.dir}/rings/${entry.file}` : `${FOLDERS[kind]}/${entry.file}`;
   }
 
+  /** A frame ATM brings lies inside its code in a release, which is three files and no `rings` folder. */
+  carried(entry) {
+    return (entry.builtIn && this.plugin.builtInPictures && this.plugin.builtInPictures[entry.file]) || null;
+  }
+
   urlOf(kind, entry) {
-    return this.app.vault.adapter.getResourcePath(this.pathOf(kind, entry));
+    const carried = this.carried(entry);
+    if (!carried) return this.app.vault.adapter.getResourcePath(this.pathOf(kind, entry));
+    if (!this.urls.has(entry.file)) this.urls.set(entry.file, URL.createObjectURL(new Blob([carried], { type: 'image/webp' })));
+    return this.urls.get(entry.file);
   }
 
   async bytes(path) {
     return this.app.vault.adapter.readBinary(path);
   }
 
-  async bitmap(path) {
-    return createImageBitmap(new Blob([await this.bytes(path)]));
+  async bitmap(kind, entry) {
+    return createImageBitmap(new Blob([this.carried(entry) || await this.bytes(this.pathOf(kind, entry))]));
   }
 
   async ensureFolder(path) {

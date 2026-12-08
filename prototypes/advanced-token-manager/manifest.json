@@ -1,9 +1,9 @@
 {
   "id": "advanced-token-manager",
-  "name": "Advanced Token Manager (prototype)",
+  "name": "Advanced Token Manager",
   "version": "0.1.0",
   "minAppVersion": "1.8.7",
-  "description": "Prototype: a token studio for Atlas VTT. Takes a picture through background removal, a backdrop, a frame from your own library and an optional cutout to a token in an Atlas collection.",
-  "author": "Ryan Carlson",
+  "description": "A token studio for Atlas VTT. Frame a picture, take its background off, lay a backdrop behind it, cut the figure out over the frame, and save it as a token in one of your collections.",
+  "author": "Ryan Carlson (Honest Goblin)",
   "isDesktopOnly": true
 }

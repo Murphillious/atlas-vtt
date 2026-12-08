@@ -210,17 +210,22 @@ export function standInObsidian(): { obsidian: Record<string, unknown>; notices:
   return { obsidian: { Modal, FuzzySuggestModal, ItemView, Notice, Menu, Setting, TFile }, notices, open: () => opened };
 }
 
-/** A plugin as Obsidian hands one to its code, on a vault in memory that holds the frames ATM brings. */
-export async function standInPlugin(vault: Vault): Promise<Record<string, unknown>> {
+/** A plugin as Obsidian hands one to its code, on a vault in memory. The frames ATM brings lie in the plugin's folder, or with `carried` inside the plugin as in a release. */
+export async function standInPlugin(vault: Vault, carried = false): Promise<Record<string, unknown>> {
   const dir = '.obsidian/plugins/advanced-token-manager';
+  const builtInPictures: Record<string, Uint8Array> = {};
   for (const [path, url] of Object.entries(RINGS)) {
-    vault.files.set(`${dir}/rings/${path.slice(path.lastIndexOf('/') + 1)}`, await (await fetch(url)).arrayBuffer());
+    const name = path.slice(path.lastIndexOf('/') + 1);
+    const data = await (await fetch(url)).arrayBuffer();
+    if (carried) builtInPictures[name] = new Uint8Array(data);
+    else vault.files.set(`${dir}/rings/${name}`, data);
   }
   vault.writes.length = 0;
   let data: unknown = null;
   return {
     app: { vault, fileManager: { trashFile: async (file: TFile) => { vault.files.delete(file.path); } }, workspace: { on: () => ({}), getLeavesOfType: () => [] } },
     manifest: { dir },
+    ...(carried ? { builtInPictures } : {}),
     loadData: async () => (data === null ? null : JSON.parse(JSON.stringify(data))),
     saveData: async (value: unknown) => { data = JSON.parse(JSON.stringify(value)); },
     registerView: () => {},
