@@ -56,6 +56,7 @@ export class Vault {
   files = new Map<string, ArrayBuffer | string>();
   folders = new Set<string>();
   writes: string[] = [];
+  renames: Array<[string, string]> = [];
 
   private put(path: string, data: ArrayBuffer | string): void {
     this.files.set(path, data);
@@ -72,6 +73,13 @@ export class Vault {
   async createBinary(path: string, data: ArrayBuffer): Promise<void> { if (this.files.has(path)) throw new Error(`Exists: ${path}`); this.put(path, data); }
   async modify(file: TFile, data: string): Promise<void> { this.put(file.path, data); }
   async modifyBinary(file: TFile, data: ArrayBuffer): Promise<void> { this.put(file.path, data); }
+  async rename(file: TFile, path: string): Promise<void> {
+    const data = this.files.get(file.path);
+    if (data === undefined || this.files.has(path)) throw new Error(`Cannot move ${file.path} to ${path}`);
+    this.files.delete(file.path);
+    this.files.set(path, data);
+    this.renames.push([file.path, path]);
+  }
 
   adapter = {
     exists: async (path: string): Promise<boolean> => this.files.has(path) || this.folders.has(path) || [...this.files.keys(), ...this.folders].some((other) => other.startsWith(`${path}/`)),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import library from '../../../prototypes/advanced-token-manager/libraryModel.js';
 import recipes from '../../../prototypes/advanced-token-manager/recipe.js';
+import tokens from '../../../prototypes/advanced-token-manager/tokenModel.js';
 
 // The Advanced Token Manager prototype's frame library (tags, stars, search) and a token's recipe.
 
@@ -86,5 +87,50 @@ describe('the finished picture\'s measures', () => {
 
   it('is the disc itself for a token with a backdrop and no frame', () => {
     expect(recipes.layout(null, null)).toEqual({ side: 1, frame: 1, frameShare: 1 });
+  });
+});
+
+describe('the list of tokens', () => {
+  const made = [
+    { name: 'Goblin Spearman', folder: 'Monsters/Goblins', tags: ['goblin', 'swamp'], createdAt: 10, usedAt: 50 },
+    { name: 'Bone Shaman', folder: 'Monsters/Goblins/Casters', tags: ['goblin'], createdAt: 20 },
+    { name: 'Red Dragon', folder: 'Monsters', tags: ['dragon'], createdAt: 30, usedAt: 40 },
+    { name: 'Aura Gemheart', folder: '', tags: ['elf'], createdAt: 5, usedAt: 60 },
+  ].map((value) => recipes.readRecipe({ ...value, source: 'ATM/sources/x.png' })!);
+  const names = (list: Array<{ name: string }>): string[] => list.map((recipe) => recipe.name);
+
+  it('keeps a folder\'s path tidy and reads it back with a recipe', () => {
+    expect(tokens.folderOf(' Monsters // Goblins /')).toBe('Monsters/Goblins');
+    expect(made[0]!.folder).toBe('Monsters/Goblins');
+    expect(recipes.readRecipe({ source: 'x.png', folder: 7 })!.folder).toBe('');
+  });
+
+  it('starts with three folders, and knows a folder\'s parents once one is added', () => {
+    expect(tokens.readFolders(undefined)).toEqual(['Monsters', 'NPCs', 'Player Characters']);
+    expect(tokens.withFolder(['NPCs'], 'Monsters/Goblins/Casters')).toEqual(['Monsters', 'Monsters/Goblins', 'Monsters/Goblins/Casters', 'NPCs']);
+    expect(tokens.readFolders([])).toEqual([]);
+  });
+
+  it('lists the folders inside a folder with the tokens in and below each', () => {
+    expect(tokens.childFolders(['Monsters', 'NPCs'], made, '')).toEqual([
+      { path: 'Monsters', name: 'Monsters', count: 3 },
+      { path: 'NPCs', name: 'NPCs', count: 0 },
+    ]);
+    expect(tokens.childFolders([], made, 'Monsters')).toEqual([{ path: 'Monsters/Goblins', name: 'Goblins', count: 2 }]);
+  });
+
+  it('shows the tokens used last first, and only as many as asked', () => {
+    expect(names(tokens.recent(made))).toEqual(['Aura Gemheart', 'Goblin Spearman', 'Red Dragon', 'Bone Shaman']);
+    expect(names(tokens.recent(made, 2))).toEqual(['Aura Gemheart', 'Goblin Spearman']);
+  });
+
+  it('shows a folder\'s own tokens, and searches through the folders below it by name, tag and folder', () => {
+    expect(names(tokens.tokensIn(made, { folder: 'Monsters' }))).toEqual(['Red Dragon']);
+    expect(names(tokens.tokensIn(made, { folder: '' }))).toEqual(['Aura Gemheart']);
+    expect(names(tokens.tokensIn(made, { folder: 'Monsters', text: 'gob' }))).toEqual(['Bone Shaman', 'Goblin Spearman']);
+    expect(names(tokens.tokensIn(made, { text: 'SHAMAN' }))).toEqual(['Bone Shaman']);
+    expect(names(tokens.tokensIn(made, { text: 'casters' }))).toEqual(['Bone Shaman']);
+    expect(names(tokens.tokensIn(made, { tags: ['goblin', 'swamp'] }))).toEqual(['Goblin Spearman']);
+    expect(names(tokens.tokensIn(made, { folder: 'Monsters/Goblins', text: 'dragon' }))).toEqual([]);
   });
 });

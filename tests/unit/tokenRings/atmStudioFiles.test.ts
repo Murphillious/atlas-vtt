@@ -22,10 +22,10 @@ describe('a studio token\'s record file', () => {
     expect(atlas.isTokenRecord(record)).toBe(true);
   });
 
-  it('keeps on an edit what Atlas added and where Atlas moved the token, and drops the stale thumbnail', () => {
+  it('keeps on an edit what Atlas added, takes the collection the studio states, and drops the stale thumbnail', () => {
     const atAtlas = { ...atlas.tokenRecord(token, 1000), collection: 'Moved', statblockPath: 'Monsters/Goblin.md', thumbnailPath: 'atlas-vtt/thumbs/old.webp' };
-    const edited = atlas.editedRecord(atAtlas, { ...token, name: 'Goblin Captain', playerCharacter: false }, 2000);
-    expect(edited).toMatchObject({ name: 'Goblin Captain', collection: 'Moved', statblockPath: 'Monsters/Goblin.md', createdAt: 1000, modifiedAt: 2000 });
+    const edited = atlas.editedRecord(atAtlas, { ...token, name: 'Goblin Captain', playerCharacter: false, collection: 'Bosses' }, 2000);
+    expect(edited).toMatchObject({ name: 'Goblin Captain', collection: 'Bosses', statblockPath: 'Monsters/Goblin.md', createdAt: 1000, modifiedAt: 2000 });
     expect(edited).not.toHaveProperty('thumbnailPath');
     expect(edited).not.toHaveProperty('playerCharacter');
   });

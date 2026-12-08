@@ -8,6 +8,7 @@
  */
 const { readShape } = require('./cutoutShape.js');
 const { colorOf, tagsOf } = require('./libraryModel.js');
+const { folderOf } = require('./tokenModel.js');
 
 /** The stage's width. Art can show over the frame up to half a disc past the disc on every side. */
 const STAGE = 2;
@@ -41,7 +42,7 @@ function frameOf(value) {
 }
 
 function newRecipe() {
-  return { name: '', tags: [], size: 1, playerCharacter: false, collection: '', source: '', removeBackground: null, art: placementOf(null), backdrop: null, frame: null, cutout: null };
+  return { name: '', tags: [], size: 1, playerCharacter: false, collection: '', folder: '', source: '', removeBackground: null, art: placementOf(null), backdrop: null, frame: null, cutout: null };
 }
 
 /** A recipe from a stored value; null when it names no source picture. */
@@ -54,6 +55,7 @@ function readRecipe(value) {
     size: clamp(value.size, 0.25, 8, 1),
     playerCharacter: value.playerCharacter === true,
     collection: typeof value.collection === 'string' ? value.collection : '',
+    folder: folderOf(value.folder),
     source: value.source,
     removeBackground: value.removeBackground && typeof value.removeBackground === 'object' ? { tolerance: clamp(value.removeBackground.tolerance, 4, 80, 24), enclosed: value.removeBackground.enclosed === true } : null,
     art: placementOf(value.art),
@@ -62,7 +64,7 @@ function readRecipe(value) {
     cutout: readShape(value.cutout),
   };
   for (const key of ['tokenId', 'imagePath']) if (typeof value[key] === 'string' && value[key] !== '') recipe[key] = value[key];
-  if (typeof value.createdAt === 'number') recipe.createdAt = value.createdAt;
+  for (const key of ['createdAt', 'usedAt']) if (typeof value[key] === 'number') recipe[key] = value[key];
   return recipe;
 }
 

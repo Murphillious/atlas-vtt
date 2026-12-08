@@ -7,6 +7,7 @@ const makeStore = require('./store.js');
 const makeGrid = require('./libraryGrid.js');
 const makeStudio = require('./studio.js');
 const makePanel = require('./panel.js');
+const makeTokens = require('./tokenList.js');
 const steps = require('./studioSteps.js');
 const moving = require('./moving.js');
 
@@ -14,7 +15,7 @@ const PICTURE_FILE = /\.(png|jpe?g|webp|gif|webm|mp4)$/i;
 const ICON = 'circle-user-round';
 
 module.exports = async function install(plugin, obsidian, CutoutEditor) {
-  const parts = { ...makeGrid(obsidian), CutoutEditor, steps: steps.steps, noteFor: steps.noteFor, firstFrame: moving.firstFrame, player: moving.player, record: moving.record };
+  const parts = { ...makeGrid(obsidian), ...makeTokens(obsidian), CutoutEditor, steps: steps.steps, noteFor: steps.noteFor, firstFrame: moving.firstFrame, player: moving.player, record: moving.record };
   const Store = makeStore(obsidian);
   const Studio = makeStudio(obsidian, parts);
   const Panel = makePanel(obsidian, parts);

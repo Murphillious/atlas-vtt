@@ -88,12 +88,13 @@ function parse(text) {
 /**
  * A token's record after the studio changed the token: what the studio states replaces the old value,
  * what Atlas added since (a statblock link, say) stays. The thumbnail goes, so that Atlas draws a new one.
+ * The collection is the one the studio states: the caller moves the record's file there.
  */
 function editedRecord(existing, token, now) {
   const fresh = tokenRecord({ ...token, createdAt: existing.createdAt }, now);
   const kept = { ...existing };
   for (const field of [...OWN_FIELDS, 'thumbnailPath']) delete kept[field];
-  return { ...kept, ...fresh, collection: typeof existing.collection === 'string' && existing.collection !== '' ? existing.collection : fresh.collection };
+  return { ...kept, ...fresh };
 }
 
 /** Whether Atlas would take a record file's content in as a token: the conditions its reader sets. */

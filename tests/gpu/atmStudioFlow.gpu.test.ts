@@ -141,7 +141,6 @@ describe('the token studio', () => {
     control<HTMLInputElement>('Colour backdrop', 'input[type=checkbox]').click();
     type(control<HTMLInputElement>('Colour backdrop', 'input[type=color]'), '#00ff00');
     goTo('Finish');
-    expect(control<HTMLSelectElement>('Collection', 'select').disabled).toBe(true);
     type(control<HTMLInputElement>('Name', 'input'), 'Imp Lord');
     byText(studio(), '.atm-studio__foot button', 'Save token').click();
     await vi.waitFor(() => expect(notices).toContain('ATM: "Imp Lord" is updated.'));
@@ -313,5 +312,98 @@ describe('the frame library', () => {
     studio().querySelector<HTMLElement>('button[aria-label="brass cogs: make a favourite"]')!.click();
     await vi.waitFor(async () => expect((await plugin.loadData()).frames.find((frame) => frame.name === 'brass cogs')!.star).toBe(true));
     await vi.waitFor(() => expect(studio().querySelector('.atm-library__grid .atm-tile:nth-child(2) .atm-tile__name')!.textContent).toBe('brass cogs'));
+  });
+});
+
+describe('the panel\'s list of tokens', () => {
+  async function make(plugin: Plugin, notices: string[], name: string, finish: () => void = () => {}): Promise<void> {
+    const before = notices.length;
+    await plugin.openStudio({ file: await fileOf(figure(), `${name}.png`) });
+    goTo('Finish');
+    finish();
+    byText(studio(), '.atm-studio__foot button', 'Create token').click();
+    await vi.waitFor(() => expect(notices).toHaveLength(before + 1));
+  }
+  function list(plugin: Plugin, vault: Vault): { host: HTMLElement; redraw: () => void } {
+    const { obsidian } = standInObsidian();
+    const host = document.body.appendChild(document.createElement('div'));
+    const view = { text: '', tags: [], folder: '' };
+    const { tokenList } = loadAtm<(o: unknown) => { tokenList: (app: unknown, plugin: unknown, host: HTMLElement, view: object) => void }>('tokenList.js')(obsidian);
+    const redraw = (): void => { host.replaceChildren(); tokenList({ vault }, plugin, host, view); };
+    redraw();
+    return { host, redraw };
+  }
+  const titles = (host: HTMLElement): string[] => [...host.querySelectorAll('.atm-tokens__title')].map((title) => title.textContent!);
+  const shown = (host: HTMLElement): string[] => [...host.querySelectorAll('.atm-tokens__row .atm-panel__token > div:last-child > div:first-child')].map((name) => name.textContent!);
+
+  it('files a token in a new folder from the studio, opens that folder, and finds the token by a search from the top', async () => {
+    const { plugin, vault, notices } = await setUp();
+    await make(plugin, notices, 'imp', () => {
+      type(control<HTMLSelectElement>('Folder', 'select'), '\u0000new', 'change');
+      type(control<HTMLInputElement>('New folder\'s name', 'input'), 'Monsters / Fiends');
+      type(control<HTMLInputElement>('Tags', 'input'), 'Fire, small');
+    });
+    await make(plugin, notices, 'guard');
+    const { host } = list(plugin, vault);
+
+    expect(titles(host)).toEqual(['Recent', 'Folders', 'Not in a folder']);
+    expect(shown(host)).toEqual(['guard', 'imp', 'guard']);
+    expect(byText(host, '.atm-tokens__folder', 'Monsters').textContent).toBe('Monsters1');
+
+    byText(host, '.atm-tokens__folder', 'Monsters').click();
+    expect(shown(host)).toEqual([]);
+    byText(host, '.atm-tokens__folder', 'Fiends').click();
+    expect(shown(host)).toEqual(['imp']);
+    byText(host, '.atm-tokens__crumbs button', 'All tokens').click();
+
+    type(host.querySelector<HTMLInputElement>('input[type=search]')!, 'fie');
+    expect(titles(host)).toEqual(['Found']);
+    expect(shown(host)).toEqual(['imp']);
+    type(host.querySelector<HTMLInputElement>('input[type=search]')!, '');
+    byText(host, '.atm-library__tags .atm-chip', 'fire').click();
+    expect(shown(host)).toEqual(['imp']);
+  });
+
+  it('moves a saved token to another collection by moving its record, and Atlas reads it there', async () => {
+    const { plugin, vault, notices } = await setUp();
+    await make(plugin, notices, 'imp', () => type(control<HTMLSelectElement>('Add to collection', 'select'), 'QA', 'change'));
+    const [from] = recordsOf(vault, 'QA');
+    const { host, redraw } = list(plugin, vault);
+
+    host.querySelector<HTMLElement>('button[aria-label="Folder and collection of imp"]')!.click();
+    const dialog = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLElement>('.atm-token-dialog .setting-item[data-name="Collection"] select');
+      expect(found).not.toBeNull();
+      return found!.closest<HTMLElement>('.atm-token-dialog')!;
+    });
+    type(dialog.querySelector<HTMLSelectElement>('.setting-item[data-name="Collection"] select')!, 'Default', 'change');
+    type(dialog.querySelector<HTMLSelectElement>('.setting-item[data-name="Folder"] select')!, 'NPCs', 'change');
+    byText(dialog, 'button', 'Save').click();
+    await vi.waitFor(() => expect(recordsOf(vault, 'Default')).toHaveLength(1));
+
+    const [to] = recordsOf(vault, 'Default');
+    expect(recordsOf(vault, 'QA')).toEqual([]);
+    expect(vault.renames).toEqual([[from, to]]);
+    const read = parseRecordFile(String(vault.files.get(to!)), to!)!;
+    expect(read.record).toMatchObject({ name: 'imp', collection: 'Default' });
+    expect(read.writtenFor).toBe('Default');
+    await vi.waitFor(async () => expect(Object.values((await plugin.loadData()).recipes)[0]).toMatchObject({ collection: 'Default', folder: 'NPCs' }));
+    redraw();
+    byText(host, '.atm-tokens__folder', 'NPCs').click();
+    expect(shown(host)).toEqual(['imp']);
+  });
+
+  it('moves a token\'s collection from the studio when it is saved again', async () => {
+    const { plugin, vault, notices } = await setUp();
+    await make(plugin, notices, 'imp', () => type(control<HTMLSelectElement>('Add to collection', 'select'), 'QA', 'change'));
+    const made = Object.values((await plugin.loadData()).recipes)[0]!;
+    await plugin.openStudio({ recipe: made });
+    goTo('Finish');
+    type(control<HTMLSelectElement>('Collection', 'select'), 'Default', 'change');
+    byText(studio(), '.atm-studio__foot button', 'Save token').click();
+    await vi.waitFor(() => expect(notices).toContain('ATM: "imp" is updated.'));
+    expect(recordsOf(vault, 'QA')).toEqual([]);
+    const [to] = recordsOf(vault, 'Default');
+    expect(parseRecordFile(String(vault.files.get(to!)), to!)!.record).toMatchObject({ id: made.tokenId, collection: 'Default', imagePath: made.imagePath });
   });
 });

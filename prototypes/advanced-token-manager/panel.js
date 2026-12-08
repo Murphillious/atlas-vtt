@@ -1,18 +1,20 @@
 /*
- * ATM's side panel, docked in Obsidian's sidebar: the tokens made in the studio, each a click away
- * from being edited, and the frame and backdrop libraries.
+ * ATM's side panel, docked in Obsidian's sidebar: the tokens made in the studio (`tokenList.js`)
+ * and the frame and backdrop libraries.
  */
 const VIEW = 'atm-panel';
 const TABS = [['tokens', 'Tokens'], ['frame', 'Frames'], ['backdrop', 'Backdrops']];
 
 module.exports = (obsidian, parts) => {
-  const { ItemView, Menu } = obsidian;
+  const { ItemView } = obsidian;
 
   return class Panel extends ItemView {
     constructor(leaf, plugin) {
       super(leaf);
       this.plugin = plugin;
       this.tab = 'tokens';
+      /** What the token list shows: kept here so that it survives a redraw. */
+      this.view = { text: '', tags: [], folder: '' };
     }
 
     getViewType() { return VIEW; }
@@ -46,34 +48,8 @@ module.exports = (obsidian, parts) => {
         tab.addEventListener('click', () => { this.tab = id; this.draw(); });
       }
       const body = host.createDiv({ cls: 'atm-panel__body' });
-      if (this.tab === 'tokens') this.drawTokens(body);
+      if (this.tab === 'tokens') parts.tokenList(this.app, this.plugin, body, this.view);
       else parts.libraryGrid(this.app, this.plugin.store, body, { kind: this.tab });
-    }
-
-    drawTokens(host) {
-      const store = this.plugin.store;
-      const recipes = Object.values(store.recipes).sort((a, b) => a.name.localeCompare(b.name));
-      if (recipes.length === 0) {
-        host.createEl('p', { text: 'Tokens you make in the studio are listed here, to edit them later. Drop a picture on this panel to start one.', cls: 'atm-studio__hint' });
-        return;
-      }
-      const list = host.createDiv({ cls: 'atm-panel__tokens' });
-      for (const recipe of recipes) {
-        const row = list.createEl('button', { cls: 'atm-panel__token', attr: { type: 'button', 'aria-label': `Edit ${recipe.name}` } });
-        const stamp = this.plugin.app.vault.getAbstractFileByPath(recipe.imagePath);
-        if (/\.(webm|mp4)$/.test(recipe.imagePath)) row.createDiv({ text: '▶', cls: 'atm-panel__moving' });
-        else row.createEl('img', { attr: { src: `${this.app.vault.adapter.getResourcePath(recipe.imagePath)}&atm=${stamp && stamp.stat ? stamp.stat.mtime : 0}`, alt: '', loading: 'lazy' } });
-        const words = row.createDiv();
-        words.createDiv({ text: recipe.name });
-        words.createDiv({ text: recipe.collection, cls: 'atm-studio__state' });
-        row.addEventListener('click', () => this.plugin.openStudio({ recipe }));
-        row.addEventListener('contextmenu', (event) => {
-          const menu = new Menu();
-          menu.addItem((item) => item.setTitle('Edit in the studio').setIcon('pencil').onClick(() => this.plugin.openStudio({ recipe })));
-          menu.addItem((item) => item.setTitle('Forget (the token stays in Atlas)').setIcon('eraser').onClick(() => store.forget(recipe.tokenId)));
-          menu.showAtMouseEvent(event);
-        });
-      }
     }
   };
 };

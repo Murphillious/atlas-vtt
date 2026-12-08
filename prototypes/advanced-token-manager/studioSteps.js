@@ -5,12 +5,13 @@
 const { isPlain, MIN_ZOOM, MAX_ZOOM } = require('./recipe.js');
 const atlas = require('./atlasFiles.js');
 const library = require('./libraryModel.js');
+const { folderOf } = require('./tokenModel.js');
 
 /** Atlas' token sizes, as the size multiplier a record stores. */
 const SIZES = [['0.75', 'Tiny'], ['0.875', 'Small'], ['1', 'Medium'], ['1.5', 'Large'], ['2', 'Huge'], ['2.5', 'Gargantuan']];
 const PICTURES = 'image/png,image/jpeg,image/webp,image/gif,video/webm,video/mp4';
 const PICTURE_FILE = /\.(png|jpe?g|webp|gif|webm|mp4)$/i;
-const NEW_COLLECTION = '\u0000new';
+const NEW_ONE = '\u0000new';
 const DEFAULT_TOLERANCE = 24;
 const DEFAULT_COLOR = '#3b4a5a';
 const SMALL_FRAME = 0.999;
@@ -137,14 +138,25 @@ function steps(obsidian, parts, studio) {
     new Setting(host).setName('Tags').setDesc('Atlas\' tags for the token, with commas between them.').addText((text) => text.setValue(recipe.tags.join(', ')).onChange((value) => { studio.recipe.tags = library.tagsOf(value); }));
     const known = studio.collections.includes(recipe.collection);
     const collection = new Setting(host).setName(studio.editing ? 'Collection' : 'Add to collection');
-    if (studio.editing) collection.setDesc('Move a token to another collection in Atlas\' asset manager.');
+    if (studio.editing) collection.setDesc('Choosing another moves the token there in Atlas\' asset manager.');
     collection.addDropdown((dropdown) => {
       for (const name of studio.collections) dropdown.addOption(name, name);
-      if (!studio.editing) dropdown.addOption(NEW_COLLECTION, 'New collection…');
-      dropdown.setValue(known ? recipe.collection : NEW_COLLECTION).setDisabled(studio.editing).onChange((value) => { studio.recipe.collection = value === NEW_COLLECTION ? '' : value; studio.go(studio.step); });
+      dropdown.addOption(NEW_ONE, 'New collection…');
+      dropdown.setValue(known ? recipe.collection : NEW_ONE).onChange((value) => { studio.recipe.collection = value === NEW_ONE ? '' : value; studio.go(studio.step); });
     });
-    if (!known && !studio.editing) {
+    if (!known) {
       new Setting(host).setName('New collection\'s name').addText((text) => text.setValue(recipe.collection).onChange((value) => { studio.recipe.collection = atlas.collectionName(value) || ''; }));
+    }
+    const { folders } = studio.store;
+    const filed = !studio.namingFolder && (recipe.folder === '' || folders.includes(recipe.folder));
+    new Setting(host).setName('Folder').setDesc('Where ATM\'s panel files the token. Atlas does not see it.').addDropdown((dropdown) => {
+      dropdown.addOption('', 'No folder');
+      for (const path of folders) dropdown.addOption(path, path);
+      dropdown.addOption(NEW_ONE, 'New folder…');
+      dropdown.setValue(filed ? recipe.folder : NEW_ONE).onChange((value) => { studio.namingFolder = value === NEW_ONE; studio.recipe.folder = value === NEW_ONE ? '' : value; studio.go(studio.step); });
+    });
+    if (!filed) {
+      new Setting(host).setName('New folder\'s name').setDesc('A "/" makes a folder inside another: Monsters/Goblins.').addText((text) => text.setValue(recipe.folder).onChange((value) => { studio.recipe.folder = folderOf(value); }));
     }
     new Setting(host).setName('Make player character').setDesc('Puts the token on the Players tab of Atlas\' asset manager.').addToggle((toggle) => toggle.setValue(recipe.playerCharacter).onChange((on) => { studio.recipe.playerCharacter = on; }));
   }

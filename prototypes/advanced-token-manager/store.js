@@ -7,6 +7,7 @@
 const atlas = require('./atlasFiles.js');
 const library = require('./libraryModel.js');
 const { readRecipe } = require('./recipe.js');
+const tokens = require('./tokenModel.js');
 
 const ROOT = 'ATM';
 const FOLDERS = { frame: `${ROOT}/frames`, backdrop: `${ROOT}/backdrops`, source: `${ROOT}/sources` };
@@ -27,6 +28,7 @@ module.exports = (obsidian) => class Store {
     this.frames = [];
     this.backdrops = [];
     this.recipes = {};
+    this.folders = [];
     this.lastCollection = '';
     this.listeners = new Set();
   }
@@ -43,13 +45,14 @@ module.exports = (obsidian) => class Store {
       const recipe = readRecipe(value);
       if (recipe) this.recipes[id] = recipe;
     }
+    this.folders = tokens.readFolders(data.folders);
     this.lastCollection = typeof data.lastCollection === 'string' ? data.lastCollection : '';
   }
 
   /** Other keys in the plugin's data (the prototype's cutouts) stay as they are. */
   async save() {
     const data = (await this.plugin.loadData()) || {};
-    await this.plugin.saveData({ ...data, frames: this.frames, backdrops: this.backdrops, recipes: this.recipes, lastCollection: this.lastCollection });
+    await this.plugin.saveData({ ...data, frames: this.frames, backdrops: this.backdrops, recipes: this.recipes, folders: this.folders, lastCollection: this.lastCollection });
     for (const listener of this.listeners) listener();
   }
 
@@ -149,15 +152,63 @@ module.exports = (obsidian) => class Store {
     const adapter = this.app.vault.adapter;
     for (const collection of [expected, ...(await this.collections())]) {
       const path = collection ? atlas.recordPath(collection, id) : null;
-      if (path && (await adapter.exists(path))) return { path, record: atlas.parse(await adapter.read(path)) };
+      if (path && (await adapter.exists(path))) return { path, collection, record: atlas.parse(await adapter.read(path)) };
     }
     return null;
   }
 
   /**
+   * Moves a token's record file into another collection's folder and answers its new path. Atlas files
+   * a token under the collection whose folder holds its record, and follows a rename the vault reports.
+   */
+  async moveRecord(from, collection, id) {
+    const to = atlas.recordPath(collection, id);
+    await this.ensureFolder(to.slice(0, to.lastIndexOf('/')));
+    const file = this.app.vault.getAbstractFileByPath(from);
+    if (file instanceof obsidian.TFile) await this.app.vault.rename(file, to);
+    else await this.app.vault.adapter.rename(from, to);
+    return to;
+  }
+
+  async keepRecipe(id, changes) {
+    if (!this.recipes[id]) return;
+    this.recipes = { ...this.recipes, [id]: { ...this.recipes[id], ...changes } };
+    await this.save();
+  }
+
+  /** Moves a token made here to another of Atlas' collections. Tokens of it on maps are not touched. */
+  async moveToken(id, collection) {
+    const recipe = this.recipes[id];
+    const found = recipe ? await this.recordOf(id, recipe.collection) : null;
+    if (!found || !found.record) throw new Error(`No record for token ${id}`);
+    if (found.collection !== collection) {
+      const path = await this.moveRecord(found.path, collection, id);
+      await this.write(path, atlas.serialize({ ...found.record, collection, modifiedAt: Date.now() }));
+    }
+    await this.keepRecipe(id, { collection });
+  }
+
+  async addFolder(path) {
+    this.folders = tokens.withFolder(this.folders, path);
+    await this.save();
+  }
+
+  /** Files a token in one of ATM's folders ("" takes it out of them). */
+  async setFolder(id, folder) {
+    this.folders = tokens.withFolder(this.folders, folder);
+    await this.keepRecipe(id, { folder: tokens.folderOf(folder) });
+  }
+
+  /** Marks a token as used now: the panel lists the tokens used last first. */
+  async touch(id) {
+    await this.keepRecipe(id, { usedAt: Date.now() });
+  }
+
+  /**
    * Writes a token into Atlas' library: its picture, then its record, which is what Atlas takes in.
    * A token made before keeps its id and, where the picture's kind is the same, its picture's path, so
-   * that the tokens of it already on maps show the new picture. Answers the recipe as kept.
+   * that the tokens of it already on maps show the new picture. A token whose recipe names another
+   * collection than the one its record lies in is moved there. Answers the recipe as kept.
    */
   async saveToken(recipe, data, extension) {
     const now = Date.now();
@@ -168,9 +219,12 @@ module.exports = (obsidian) => class Store {
     await this.write(imagePath, data);
     const token = { id, name: recipe.name, tags: recipe.tags, collection: recipe.collection, imagePath, size: recipe.size, playerCharacter: recipe.playerCharacter, createdAt: recipe.createdAt };
     const record = found && found.record ? atlas.editedRecord(found.record, token, now) : atlas.tokenRecord(token, now);
-    await this.write(found ? found.path : atlas.recordPath(recipe.collection, id), atlas.serialize(record));
-    const kept = { ...recipe, tokenId: id, imagePath, collection: record.collection, createdAt: record.createdAt };
+    const moved = found && found.collection !== recipe.collection;
+    const path = moved ? await this.moveRecord(found.path, recipe.collection, id) : found ? found.path : atlas.recordPath(recipe.collection, id);
+    await this.write(path, atlas.serialize(record));
+    const kept = { ...recipe, tokenId: id, imagePath, collection: record.collection, createdAt: record.createdAt, usedAt: now };
     this.recipes = { ...this.recipes, [id]: kept };
+    this.folders = tokens.withFolder(this.folders, kept.folder);
     this.lastCollection = record.collection;
     await this.save();
     return kept;

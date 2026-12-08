@@ -446,6 +446,48 @@
   object-fit: contain;
 }
 
+.atm-tokens__title {
+  margin: var(--size-4-3) 0 var(--size-2-2);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.atm-tokens__row {
+  display: flex;
+  align-items: center;
+}
+
+.atm-tokens__row .atm-panel__token {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.atm-tokens__more {
+  flex: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+}
+
+.atm-tokens__folder {
+  justify-content: space-between;
+}
+
+.atm-tokens__add {
+  color: var(--text-muted);
+}
+
+.atm-tokens__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-2-2);
+  align-items: center;
+  color: var(--text-muted);
+}
+
 @media (max-width: 900px) {
   .atm-studio__layout {
     grid-template-columns: 1fr;

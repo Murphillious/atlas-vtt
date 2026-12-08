@@ -72,6 +72,11 @@ module.exports = (obsidian, parts) => {
       try {
         this.collections = await this.store.collections();
         if (this.recipe.collection === '') this.recipe.collection = this.collections.includes(this.store.lastCollection) ? this.store.lastCollection : this.collections[0] || 'Default';
+        if (this.editing) {
+          // The token may have been moved in Atlas since: the collection shown is the one its record lies in
+          const found = await this.store.recordOf(this.recipe.tokenId, this.recipe.collection);
+          if (found) this.recipe.collection = found.collection;
+        }
         if (this.editing) await this.takeBytes(await this.store.bytes(this.recipe.source), this.recipe.source, false);
         else if (this.start.file) await this.takeFile(this.start.file);
         else if (this.start.path) await this.takePath(this.start.path);
@@ -113,7 +118,7 @@ module.exports = (obsidian, parts) => {
       this.source = { bytes, extension, name, isNew, type };
       this.facts = { moving, transparent: removal.hasTransparency(pixels.data), plain: !moving && removal.looksPlain(pixels.data, pixels.width, pixels.height) };
       if (isNew) {
-        const kept = { name: this.recipe.name, tags: this.recipe.tags, size: this.recipe.size, playerCharacter: this.recipe.playerCharacter, collection: this.recipe.collection };
+        const kept = { name: this.recipe.name, tags: this.recipe.tags, size: this.recipe.size, playerCharacter: this.recipe.playerCharacter, collection: this.recipe.collection, folder: this.recipe.folder };
         this.recipe = { ...newRecipe(), ...kept };
         if (this.recipe.name === '') this.recipe.name = name.replace(/\.[^.]+$/, '').replace(/_\d{10,}_[a-z0-9]{1,8}$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
       }
