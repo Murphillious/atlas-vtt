@@ -1,9 +1,9 @@
 {
   "id": "advanced-token-manager",
-  "name": "Advanced Token Manager",
+  "name": "Advanced Token Manager (first prototype)",
   "version": "0.1.1",
   "minAppVersion": "1.8.7",
-  "description": "A token studio for Atlas VTT. Frame a picture, take its background off, lay a backdrop behind it, cut the figure out over the frame, and save it as a token in one of your collections.",
+  "description": "The first prototype: frames tokens through Atlas VTT's per-token layers, which only this fork has. The plugin itself is at github.com/honestgoblin/advanced-token-manager.",
   "author": "Ryan Carlson (Honest Goblin)",
   "isDesktopOnly": true
 }

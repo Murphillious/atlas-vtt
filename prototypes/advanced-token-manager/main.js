@@ -126,10 +126,6 @@ module.exports = class AdvancedTokenManager extends Plugin {
       const load = (name) => window.require(path.join(folder, name));
       const shapes = load('cutoutShape.js');
       const CutoutEditor = load('cutoutEditor.js')(obsidian, shapes);
-      load('studioPlugin.js')(this, obsidian, CutoutEditor).catch((error) => {
-        console.error('[ATM] Could not start the studio', error);
-        new Notice('ATM: the token studio could not start, see the console.');
-      });
       return { shapes, CutoutEditor };
     } catch (error) {
       console.error('[ATM] Could not load the cutout editor', error);
