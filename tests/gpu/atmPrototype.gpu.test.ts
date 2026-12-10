@@ -96,6 +96,69 @@ function scenery(): HTMLCanvasElement {
   return canvas;
 }
 
+async function loaded(url: string): Promise<HTMLImageElement> {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  return image;
+}
+
+/** The ring with each pixel multiplied by `color`, as Atlas tints a ring. */
+function tintedRing(ring: HTMLImageElement, color: string | null): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = ring.naturalWidth;
+  canvas.height = ring.naturalHeight;
+  const c = canvas.getContext('2d')!;
+  c.drawImage(ring, 0, 0);
+  if (!color) return canvas;
+  const tint = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16) / 255);
+  const pixels = c.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < pixels.data.length; i += 4) for (let k = 0; k < 3; k++) pixels.data[i + k] = pixels.data[i + k]! * tint[k]!;
+  c.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
+/**
+ * What the plugin's bake command does: the whole token as one picture, backdrop and art in the ring's opening,
+ * the tinted ring, and a pop-out's upper part over it. The art keeps its own pixels and the ring is sized to it.
+ * `span` is the picture's width in ring diameters.
+ */
+function bakedToken(art: HTMLCanvasElement, ring: HTMLCanvasElement, artShare: number, popOut: { bleed: number; reach: number } | undefined, backdrop: ((c: CanvasRenderingContext2D, side: number) => void) | null): { canvas: HTMLCanvasElement; span: number } {
+  const artSide = art.width;
+  const disc = popOut ? artSide / popOut.bleed : artSide;
+  const ringSide = disc / artShare;
+  // The art lies on whole pixels: the margin around it is even
+  const side = artSide + 2 * Math.ceil(Math.max(0, ringSide - artSide) / 2);
+  const canvas = document.createElement('canvas');
+  canvas.width = side;
+  canvas.height = side;
+  const c = canvas.getContext('2d')!;
+  c.imageSmoothingQuality = 'high';
+  const middle = side / 2;
+  const drawArt = (): void => c.drawImage(art, middle - artSide / 2, middle - artSide / 2, artSide, artSide);
+  c.save();
+  c.beginPath();
+  c.arc(middle, middle, disc / 2, 0, Math.PI * 2);
+  c.clip();
+  if (backdrop) {
+    c.translate(middle - disc / 2, middle - disc / 2);
+    backdrop(c, disc);
+    c.translate(disc / 2 - middle, disc / 2 - middle);
+  }
+  drawArt();
+  c.restore();
+  c.drawImage(ring, middle - ringSide / 2, middle - ringSide / 2, ringSide, ringSide);
+  if (popOut) {
+    c.save();
+    c.beginPath();
+    c.rect(0, 0, side, middle - artSide / 2 + artSide * popOut.reach);
+    c.clip();
+    drawArt();
+    c.restore();
+  }
+  return { canvas, span: side / ringSide };
+}
+
 type BackdropCase = 'none' | 'color' | 'gradient' | 'image';
 interface Case { name: string; cells: number; zoom: number; turn: number; reach: number; ring: string; popOut: boolean; backdrop: BackdropCase }
 
@@ -114,7 +177,7 @@ describe('a token framed by a plugin through per-token layers', () => {
     setBackdropImages(new Map());
   });
 
-  async function draw(how: 'native' | 'layer', each: Case): Promise<Shot> {
+  async function draw(how: 'native' | 'layer' | 'baked', each: Case): Promise<Shot> {
     const { cells, zoom, turn, reach } = each;
     const size = computeTokenPixelSize(GRID, cells);
     const stroke = computeTokenStrokeWidth(GRID);
@@ -136,22 +199,28 @@ describe('a token framed by a plugin through per-token layers', () => {
     const native = how === 'native';
     if (native && each.backdrop === 'image') setBackdropImages(new Map([['scene.png', sceneUrl]]));
     const backdrop = { none: undefined, color: '#4b598b', gradient: 'gradient:teal-sage', image: 'image:scene.png' }[each.backdrop];
-    const entity = {
-      id: 't', kind: 'token', x: 0, y: 0, imagePath: 'figure', ringColor: '#c9a227',
+    const RING_COLOR = '#c9a227';
+    // A baked token is ring-less to Atlas: one picture, and how wide it is drawn
+    const bake = how === 'baked' ? bakedToken(
+      art, tintedRing(await loaded(style.image), style.kind === 'tint' ? RING_COLOR : null), ringArtShare(style) ?? size / (size + 2 * stroke), popOut && { bleed: popOut.bleed, reach },
+      { none: null, color: (c: CanvasRenderingContext2D, d: number) => { c.fillStyle = '#4b598b'; c.fillRect(0, 0, d, d); }, gradient: (c: CanvasRenderingContext2D, d: number) => { const fill = c.createLinearGradient(0, 0, 0, d); fill.addColorStop(0, GRADIENT.from); fill.addColorStop(1, GRADIENT.to); c.fillStyle = fill; c.fillRect(0, 0, d, d); }, image: (c: CanvasRenderingContext2D, d: number) => c.drawImage(scene, 0, 0, d, d) }[each.backdrop],
+    ) : null;
+    const entity = (bake ? { id: 't', kind: 'token', x: 0, y: 0, imagePath: 'baked', showRing: false, artSpan: bake.span } : {
+      id: 't', kind: 'token', x: 0, y: 0, imagePath: 'figure', ringColor: RING_COLOR,
       ...(popOut && { popOut }),
       ...(native && { ringStyleId: each.ring }),
       ...(native && backdrop && { backdrop }),
-    } as TokenEntity;
+    }) as TokenEntity;
     await loadTokenRingTexture(ringStyleOf(entity.ringStyleId));
     const group = Object.assign(new Container({ sortableChildren: true }), { tokenId: 't', tokenData: entity, tokenSize: size, artPath: '', strokeWidth: stroke }) as TokenGroupContainer;
-    const texture = Texture.from(art);
+    const texture = Texture.from(bake?.canvas ?? art);
     texture.source.autoGenerateMipmaps = true;
     texture.source.updateMipmaps();
     group.addChild(new Sprite({ texture, anchor: 0.5, label: 'tokenSprite', zIndex: 0 }));
     world.addChild(group);
     const factory = new SpriteFactory({ getOptions: () => ({ size: GRID }) } as unknown as GridSystem);
     const layers: { image: string; span: number; of?: 'ring' | 'art'; tint?: boolean; under?: boolean }[] = [];
-    if (!native) {
+    if (how === 'layer') {
       layers.push({ image: style.image, span: 1, tint: style.kind === 'tint' });
       if (popOut) layers.push({ image: baked(art, reach), span: popOut.bleed, of: 'art' });
       if (each.backdrop === 'color') layers.push({ image: backdropDisc((c) => { c.fillStyle = '#4b598b'; c.fillRect(0, 0, DISC_SIDE, DISC_SIDE); }), span: 1, of: 'art', under: true });
@@ -162,7 +231,9 @@ describe('a token framed by a plugin through per-token layers', () => {
     }
     factory.createTokenRing(group, entity.ringColor ?? '#ffffff');
     fitTokenArtwork(group);
-    if (native) {
+    if (how === 'baked') {
+      expect(group.getChildByLabel('tokenRing')?.visible ?? false).toBe(false);
+    } else if (native) {
       if (each.backdrop === 'image') await vi.waitFor(() => expect(group.getChildByLabel(TOKEN_BACKDROP_LABEL)?.visible).toBe(true));
     } else {
       const overlays = new TokenOverlays(() => overlays.update(group));
@@ -203,10 +274,10 @@ describe('a token framed by a plugin through per-token layers', () => {
     { ...base, name: 'backdrop-image-classic', backdrop: 'image', ring: 'builtin:classic', popOut: false },
   ];
 
-  for (const each of cases) {
-    it(`matches what Atlas draws: ${each.name}`, async () => {
+  for (const [how, each] of cases.flatMap((each) => [['layer', each], ['baked', each]] as const)) {
+    it(`matches what Atlas draws, ${how}: ${each.name}`, async () => {
       const native = await draw('native', each);
-      const layer = await draw('layer', each);
+      const layer = await draw(how, each);
       let differing = 0;
       let worst = 0;
       for (let i = 0; i < native.pixels.length; i += 4) {
@@ -215,7 +286,7 @@ describe('a token framed by a plugin through per-token layers', () => {
         if (d > 24) differing++;
       }
       const total = native.pixels.length / 4;
-      console.log(`[atm] ${each.name}: ${native.side}px, ${differing} of ${total} pixels differ by more than 24 (${(100 * differing / total).toFixed(3)} %), worst ${worst}`);
+      console.log(`[atm] ${how} ${each.name}: ${native.side}px, ${differing} of ${total} pixels differ by more than 24 (${(100 * differing / total).toFixed(3)} %), worst ${worst}`);
       expect(differing / total).toBeLessThan(0.005);
     });
   }

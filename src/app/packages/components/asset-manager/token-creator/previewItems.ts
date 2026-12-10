@@ -1,8 +1,9 @@
 import { t } from '../../../../i18n';
 import { assetNameFromFileName } from '../../../../services/assetImageFiles';
+import { portraitOf, splitArtSpan } from '../../../../tokenRings/popOut';
 import { readRingColor } from '../../../../tokenRings/ringColors';
 import { cropReset } from './cropMath';
-import type { EditTokenInput, TokenPreview } from './types';
+import type { EditTokenInput, PreviewImage, TokenPreview } from './types';
 
 export function revokeIfBlob(url: string): void {
   if (url.startsWith('blob:')) URL.revokeObjectURL(url);
@@ -10,12 +11,15 @@ export function revokeIfBlob(url: string): void {
 
 /** Cards show the converted image once it is ready, never the upload itself, which may be far too large to paint cheaply. */
 export function previewFromFile(file: File): TokenPreview {
-  const baseName = assetNameFromFileName(file.name);
+  const { fileName, artSpan } = splitArtSpan(file.name);
+  const baseName = assetNameFromFileName(fileName);
   return {
     id: `token-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
     file,
     previewUrl: '',
     name: baseName || t('creator.untitled'),
+    // A picture that says how wide it is drawn brings its own ring
+    ...(artSpan !== null && { showRing: false, artSpan }),
     ...cropReset({ file }),
     isSelected: true,
     isOptimizing: true,
@@ -49,5 +53,15 @@ export function withQueuedPatches(previews: readonly TokenPreview[], patches: Re
     if (!patch) return preview;
     if (patch.previewUrl) revokeIfBlob(preview.previewUrl);
     return { ...preview, ...patch };
+  });
+}
+
+/** Prototype: `images` without the portrait files among them (`portraitOf`), each handed to the image it is named after. */
+export function withPortraits(images: readonly PreviewImage[]): PreviewImage[] {
+  const portraits = new Map(images.flatMap(({ file }) => { const name = portraitOf(file.name); return name === null ? [] : [[name, file] as const]; }));
+  if (portraits.size === 0) return [...images];
+  return images.filter(({ file }) => portraitOf(file.name) === null).map((image) => {
+    const portraitFile = portraits.get(splitArtSpan(image.file.name).fileName);
+    return portraitFile ? { ...image, portraitFile } : image;
   });
 }

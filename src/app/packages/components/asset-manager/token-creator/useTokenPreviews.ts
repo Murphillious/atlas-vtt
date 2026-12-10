@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ProcessedImage } from '../../../../imageProcessing/imageProcessing';
 import { ImageTooLargeError, ImageUnsupportedError } from '../../../../imageProcessing/imageProcessing';
 import { VideoMapRefusedError } from '../../../../import/videoMaps/videoMapConversion';
+import { splitArtSpan } from '../../../../tokenRings/popOut';
 import { isVideoMapPath } from '../../../../pixi/mosaicCanvas/video/videoMapFiles';
 import { convertForPreview } from './tokenImages';
 import type { CreatorMode, EditTokenInput, PreviewImage, RingStyleDefaults, TokenPreview, TokenPreviewPatch } from './types';
 import { cropReset } from './cropMath';
-import { previewFromEdit, previewFromFile, revokeIfBlob, withQueuedPatches } from './previewItems';
+import { previewFromEdit, previewFromFile, revokeIfBlob, withPortraits, withQueuedPatches } from './previewItems';
 import { useBatchProgress } from './useBatchProgress';
 import type { ProgressCount } from '../../primitives/useLingeringTask';
 import { creatorDraft, forgetCreatorDraft, keepCreatorDraft, type KeptConversion, type PreviewConversionKind } from './creatorDraft';
@@ -192,13 +193,13 @@ export function useTokenPreviews(mode: CreatorMode, keepsDraft = false): TokenPr
     // A statblock or a vault image is added once; the same key never names both.
     const sourceOf = (image: Pick<PreviewImage, 'statblockPath' | 'vaultPath'>): string | undefined => image.statblockPath ?? image.vaultPath;
     const paths = new Set(previewsRef.current.flatMap(p => sourceOf(p) ?? []));
-    const fresh = images.filter(image => {
+    const fresh = withPortraits(images).filter(image => {
       const source = sourceOf(image);
       const takes = image.file.type.startsWith('image/') || (mode === 'map' && isVideoMapPath(image.file.name));
       if (!takes || (source && paths.has(source))) return false;
       if (source) paths.add(source);
       return true;
-    }).map(image => ({ ...previewFromFile(image.file), ...image, tags: image.tags ?? [], showRing: image.showRing ?? defaultRing, ringStyleId: image.ringStyleId ?? defaultRingStyle }));
+        }).map(image => ({ ...previewFromFile(image.file), ...image, tags: image.tags ?? [], showRing: image.showRing ?? (splitArtSpan(image.file.name).artSpan === null && defaultRing), ringStyleId: image.ringStyleId ?? defaultRingStyle }));
     if (fresh.length === 0) return;
     changePreviews((prev) => [...prev, ...fresh]);
     startConversions(fresh);

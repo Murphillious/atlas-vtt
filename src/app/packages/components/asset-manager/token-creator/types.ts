@@ -36,6 +36,8 @@ export interface PreviewImage {
   statblockPath?: string;
   /** The vault image the preview was read from. */
   vaultPath?: string;
+  /** Prototype: the ring-less picture cards show for it (`portraitOf`). */
+  portraitFile?: File | undefined;
 }
 
 /** Where the creator takes images from: uploads, statblock art or images already in the vault. */
@@ -59,6 +61,9 @@ export interface TokenPreview {
   backdrop?: string | undefined;
   /** Default footprint saved on the asset; undefined keeps 1×1. */
   size?: number | undefined;
+  /** Prototype: how wide the ring-less picture is drawn, read from the upload's name (`splitArtSpan`). */
+  artSpan?: number | undefined;
+  portraitFile?: File | undefined;
   id: string;
   /** Original upload; null when editing an existing asset without replacing its image. */
   file: File | null;

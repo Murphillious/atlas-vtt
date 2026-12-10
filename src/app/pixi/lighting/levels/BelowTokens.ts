@@ -2,7 +2,7 @@ import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { TokenEntity } from '../../../types';
 import type { TokenPerception } from '../../../vision/tokenPerception';
 import { HIDDEN_TOKEN_ALPHA } from '../../playerSafeFrame';
-import { readPopOut } from '../../../tokenRings/popOut';
+import { readArtSpan, readPopOut } from '../../../tokenRings/popOut';
 import { ringStyleOf } from '../../../tokenRings/ringStyleRegistry';
 import { ringArtShare } from '../../../tokenRings/ringStyles';
 import { syncBackdropDisc } from '../../token-renderer/backdropDisc';
@@ -132,7 +132,7 @@ export class BelowTokens {
     const framed = token.showRing !== false;
     const size = computeTokenPixelSize(this.cellSize, token.size || 1);
     const artShare = framed ? ringArtShare(ringStyleOf(token.ringStyleId)) : null;
-    const box = tokenArtBox(size, computeTokenStrokeWidth(this.cellSize), framed, art.texture.width, art.texture.height, artShare);
+    const box = tokenArtBox(size, computeTokenStrokeWidth(this.cellSize), framed, art.texture.width, art.texture.height, artShare, readArtSpan(token.artSpan));
     // A pop-out token's image is wider than its disc, which shows its middle; the level below draws no art over the ring
     const bleed = framed ? readPopOut(token.popOut)?.bleed ?? 1 : 1;
     art.width = box.width * bleed;

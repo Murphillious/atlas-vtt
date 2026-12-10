@@ -29,6 +29,28 @@ export interface TokenFraming {
   popOut?: PopOut;
   /** What fills the disc behind transparent art (`backdrop.ts`); unset is nothing. */
   backdrop?: string;
+  /** Prototype: how wide a ring-less picture is drawn (`readArtSpan`). */
+  artSpan?: number;
+  /** Prototype: the ring-less picture cards show for art that has its ring baked in. */
+  portraitPath?: string;
+}
+
+const MAX_ART_SPAN = 3;
+
+/**
+ * Prototype: how many times its token's width a ring-less picture's longest side spans. A picture that brings its
+ * own ring, with art rising over it, is wider than the ring, and its ring should still fill the cell. 1 where unset.
+ */
+export function readArtSpan(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 1 ? Math.min(MAX_ART_SPAN, value) : 1;
+}
+
+const ART_SPAN_MARK = /\.span(\d{4})(?=\.[^.]+$)/;
+
+/** Prototype: the span a picture's maker wrote before its file's extension (`.span1389` is 1.389; null for none), and the name without it. */
+export function splitArtSpan(fileName: string): { fileName: string; artSpan: number | null } {
+  const mark = ART_SPAN_MARK.exec(fileName);
+  return mark ? { fileName: fileName.replace(ART_SPAN_MARK, ''), artSpan: readArtSpan(Number(mark[1]) / 1000) } : { fileName, artSpan: null };
 }
 
 /**
@@ -64,4 +86,11 @@ export function readPopOut(value: unknown): PopOut | undefined {
 /** Whether two pop-outs are drawn alike. */
 export function samePopOut(a: PopOut | undefined, b: PopOut | undefined): boolean {
   return a?.zone === b?.zone && a?.bleed === b?.bleed && a?.reach === b?.reach;
+}
+
+const PORTRAIT_MARK = /\.portrait(?=\.[^.]+$)/;
+
+/** Prototype: a file named `Name.portrait.png` is the ring-less picture cards show for the token made from `Name.spanNNNN.png`; its name without the mark, or null. */
+export function portraitOf(fileName: string): string | null {
+  return PORTRAIT_MARK.test(fileName) ? fileName.replace(PORTRAIT_MARK, '') : null;
 }

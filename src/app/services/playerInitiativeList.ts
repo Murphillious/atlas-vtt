@@ -23,6 +23,10 @@ export interface EntryToken {
   hp: ResourceValue | null;
   /** The map frames a token unless its ring is switched off. */
   showRing: boolean;
+  /** Prototype: the token's picture brings its own ring (`artSpan`); art rising past that ring ('popOut') is shown whole, untrimmed. */
+  ownRing?: 'ring' | 'popOut';
+  /** Prototype: the ring-less picture its card shows instead of the entry's (`BaseToken.portraitPath`). */
+  portraitPath?: string;
   ringColor?: string | undefined;
   /** What fills the art's transparent parts, as on the map (`tokenRings/backdrop.ts`). */
   backdrop?: string | undefined;
@@ -196,6 +200,8 @@ function entryTokenOf(
   return {
     hp: (token && visibleResources(token, definitions, 'player').find(({ definition }) => definition.key === 'hp')?.value) ?? null,
     showRing: token?.showRing !== false,
+    ...(token?.showRing === false && token.artSpan !== undefined ? { ownRing: token.artSpan > 1 ? 'popOut' as const : 'ring' as const } : {}),
+    ...(token?.portraitPath ? { portraitPath: token.portraitPath } : {}),
     ringColor: token?.ringColor,
     ...(token?.backdrop !== undefined && token.showRing !== false ? { backdrop: token.backdrop } : {}),
     side: sideOf(token, sides),

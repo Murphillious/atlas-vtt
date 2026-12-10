@@ -1,7 +1,8 @@
 import type { Container } from 'pixi.js';
 import { annotationBounds, stampBox, textBox, type TextMeasure, type TurnedBox } from '../../annotations/annotationBounds';
 import type { Annotation } from '../../annotations/annotationTypes';
-import { getTokenRingOuterDiameter } from '../token-renderer/tokenRingMetrics';
+import { readArtSpan } from '../../tokenRings/popOut';
+import { getTokenRingOuterDiameter, unframedArtDiameter } from '../token-renderer/tokenRingMetrics';
 import { TOKEN_HANDLE_LABEL } from '../token-renderer/tokenSizing';
 import type { BarsSpan, TokenGroupContainer } from '../token-renderer/types';
 import { boxOutline, tokenOutline, type Box } from './selectionGeometry';
@@ -44,9 +45,11 @@ function tokenTarget(id: string, group: Partial<TokenGroupContainer> & Container
   const framed = group.tokenData?.showRing !== false;
   // The ring as drawn, which the scene's ring size may have scaled
   const ring = group.getChildByLabel('tokenRing');
+  // Ring-less art wider than its token brings its own ring, which lies where Atlas' would
+  const ownRing = !framed && readArtSpan(group.tokenData?.artSpan) > 1 ? unframedArtDiameter(tokenSize, group.strokeWidth ?? 4) : null;
   const outline = tokenOutline({
     tokenSize,
-    ringDiameter: framed ? (ring?.width || getTokenRingOuterDiameter(tokenSize, group.strokeWidth)) : null,
+    ringDiameter: framed ? (ring?.width || getTokenRingOuterDiameter(tokenSize, group.strokeWidth)) : ownRing,
     art: { width: art.width, height: art.height, rotation: art.rotation },
   });
   const { x, y } = group.position;

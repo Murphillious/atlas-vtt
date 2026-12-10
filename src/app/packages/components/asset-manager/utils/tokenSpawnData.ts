@@ -32,6 +32,8 @@ export interface TokenSpawnData extends Omit<StatblockOverrides, 'hitDice'> {
   ringColor?: string;
   popOut?: PopOut;
   backdrop?: string;
+  artSpan?: number;
+  portraitPath?: string;
   vision?: TokenVision;
   overriddenMax?: string[];
 }
@@ -49,6 +51,8 @@ export interface TokenSource {
   ringColor?: string | undefined;
   popOut?: PopOut | undefined;
   backdrop?: string | undefined;
+  artSpan?: number | undefined;
+  portraitPath?: string | undefined;
   /** Placed from one of the players' characters (`isPlayerCharacter`): its token sees by default. */
   playerCharacter: boolean;
 }
@@ -96,6 +100,8 @@ export async function resolveTokenSource(ctx: SpawnContext, ref: TokenSourceRef)
     ringColor: readRingColor(record ? record.ringColor : ref.ringColor),
     popOut: readPopOut(record ? record.popOut : ref.popOut),
     backdrop: record ? record.backdrop : ref.backdrop,
+    artSpan: record?.artSpan,
+    portraitPath: record?.portraitPath,
     playerCharacter: record !== null && isPlayerCharacter(record),
   };
 }
@@ -132,7 +138,7 @@ export interface BuiltToken {
 export async function buildTokenData(
   app: ObsidianApp,
   pos: { x: number; y: number },
-  { assetId, imagePath, name, statblockPath, size, showRing, ringStyleId, ringColor, popOut, backdrop, playerCharacter }: TokenSource,
+  { assetId, imagePath, name, statblockPath, size, showRing, ringStyleId, ringColor, popOut, backdrop, artSpan, portraitPath, playerCharacter }: TokenSource,
   rules: SpawnRules,
 ): Promise<BuiltToken> {
   const data: TokenSpawnData = {
@@ -151,6 +157,8 @@ export async function buildTokenData(
   if (storedRingColor !== undefined) data.ringColor = storedRingColor;
   if (popOut !== undefined) data.popOut = popOut;
   if (backdrop !== undefined) data.backdrop = backdrop;
+  if (artSpan !== undefined) data.artSpan = artSpan;
+  if (portraitPath !== undefined) data.portraitPath = portraitPath;
 
   let hitDice: string | undefined;
   if (statblockPath) {

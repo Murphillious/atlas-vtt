@@ -54,14 +54,15 @@ export interface TokenArtBox {
 
 /**
  * Framed art fills the disc inside its ring; unframed art keeps its proportions and fits the
- * ring's outer diameter, so the two look alike in size.
+ * ring's outer diameter, so the two look alike in size. `artSpan` widens unframed art that brings
+ * a ring of its own, which then lies where Atlas' ring would.
  */
-export function tokenArtBox(size: number, strokeWidth: number, framed: boolean, artWidth: number, artHeight: number, artShare: number | null = null): TokenArtBox {
+export function tokenArtBox(size: number, strokeWidth: number, framed: boolean, artWidth: number, artHeight: number, artShare: number | null = null, artSpan: number = 1): TokenArtBox {
   if (framed) {
     const diameter = framedArtDiameter(size, strokeWidth, artShare);
     return { width: diameter, height: diameter };
   }
-  const diameter = unframedArtDiameter(size, strokeWidth);
+  const diameter = unframedArtDiameter(size, strokeWidth) * artSpan;
   const width = artWidth || 1;
   const height = artHeight || 1;
   const longest = Math.max(width, height);

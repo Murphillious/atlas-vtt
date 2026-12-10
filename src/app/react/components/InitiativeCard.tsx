@@ -132,11 +132,16 @@ export const InitiativeCard: React.FC<InitiativeCardProps> = ({
   const playerSide = entry.partyMemberId !== undefined || (token !== undefined && sideOf(token) === 'players');
 
   // The art without the transparent margins its image may have (a token cropped zoomed out), so it fills the card
-  const artViewBox = useArtViewBox(app, entry.imagePath);
-  const artStyle = artViewBox ? ({ '--atlas-art-view-box': artViewBox } as React.CSSProperties) : undefined;
+  // Prototype: a token whose picture has its ring baked in shows its ring-less portrait
+  const artPath = token?.portraitPath ?? entry.imagePath;
+  const artViewBox = useArtViewBox(app, artPath);
+  // Prototype: a picture whose art rises past its own ring stays whole, or the trim to the ring's inside cuts its figure's head
+  const artStyle = artViewBox && !(token?.showRing === false && !token.portraitPath && (token.artSpan ?? 1) > 1) ? ({ '--atlas-art-view-box': artViewBox } as React.CSSProperties) : undefined;
   // Its token's backdrop behind transparent art, as the map draws it; an image of the vault may arrive after the card
   useBackdropImages();
   const backdrop = token?.showRing === false ? undefined : backdropCss(token?.backdrop);
+  // Prototype: ring-less art is shown larger, but a picture with a ring of its own (`artSpan`) whole, or the zoom cuts its figure's head
+  const zoomed = token?.showRing === false && token.artSpan === undefined;
   const backdropStyle = backdrop ? ({ [BACKDROP_VARIABLE]: backdrop } as React.CSSProperties) : undefined;
 
   // Get image URL from vault path
@@ -230,10 +235,10 @@ export const InitiativeCard: React.FC<InitiativeCardProps> = ({
         {/* The token's art filling the card, with its badge and marks in the top left; the compact list shows the marks alone, beside the name */}
         {compact ? (
           <>
-            {entry.imagePath && (
+            {artPath && (
               // The token's art faded in behind the line, from its right end
-              <div className={`atlas-initiative-card__backdrop${token?.showRing === false ? ' atlas-initiative-card__backdrop--framed' : ''}`} style={backdropStyle} aria-hidden="true">
-                <img src={getImageUrl(entry.imagePath)} alt="" draggable={false} decoding="async" style={artStyle} />
+              <div className={`atlas-initiative-card__backdrop${zoomed ? ' atlas-initiative-card__backdrop--framed' : ''}`} style={backdropStyle} aria-hidden="true">
+                <img src={getImageUrl(artPath)} alt="" draggable={false} decoding="async" style={artStyle} />
                 {woundFill}
               </div>
             )}
@@ -241,10 +246,10 @@ export const InitiativeCard: React.FC<InitiativeCardProps> = ({
           </>
         ) : (
           <>
-            {entry.imagePath ? (
+            {artPath ? (
               // The card names the combatant (`aria-label`): its art is a picture no one needs read again
-              <div className={`atlas-initiative-card__art${token?.showRing === false ? ' atlas-initiative-card__art--framed' : ''}`} style={backdropStyle} aria-hidden="true">
-                <img src={getImageUrl(entry.imagePath)} alt="" draggable={false} decoding="async" style={artStyle} />
+              <div className={`atlas-initiative-card__art${zoomed ? ' atlas-initiative-card__art--framed' : ''}`} style={backdropStyle} aria-hidden="true">
+                <img src={getImageUrl(artPath)} alt="" draggable={false} decoding="async" style={artStyle} />
                 {woundFill}
               </div>
             ) : (

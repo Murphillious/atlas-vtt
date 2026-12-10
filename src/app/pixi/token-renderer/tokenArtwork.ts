@@ -1,7 +1,7 @@
 import { Mesh, type MeshGeometry, Sprite } from 'pixi.js';
 import { ringStyleOf } from '../../tokenRings/ringStyleRegistry';
 import { ringArtShare } from '../../tokenRings/ringStyles';
-import { readPopOut } from '../../tokenRings/popOut';
+import { readArtSpan, readPopOut } from '../../tokenRings/popOut';
 import { discGeometry } from './discGeometry';
 import { syncBackdropDisc } from './backdropDisc';
 import { syncTokenPopOut } from './tokenPopOut';
@@ -48,7 +48,7 @@ export function syncTokenArtwork(container: TokenGroupContainer, size: number): 
   // Prototype: a plugin that draws the ring, the backdrop or the pop-out itself says so, and Atlas leaves its own out
   const look = tokenLookOf(container.tokenData);
   const artShare = framed ? look.artShare ?? ringArtShare(ringStyleOf(container.tokenData?.ringStyleId)) : null;
-  const box = tokenArtBox(size, container.strokeWidth, framed, sprite.texture.width, sprite.texture.height, artShare);
+  const box = tokenArtBox(size, container.strokeWidth, framed, sprite.texture.width, sprite.texture.height, artShare, readArtSpan(container.tokenData?.artSpan));
   sprite.width = box.width;
   sprite.height = box.height;
   // Art over the ring is a framed token's alone; the glass would end at the pop-out's lower edge, so such a token has none

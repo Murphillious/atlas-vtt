@@ -78,6 +78,10 @@ export interface BaseToken extends OnOneLevel {
   popOut?: PopOut;
   /** What fills the disc behind transparent art (`tokenRings/backdrop.ts`); undefined is nothing. */
   backdrop?: string;
+  /** Prototype: how wide a ring-less picture is drawn (`readArtSpan`); undefined fits it to the cell. */
+  artSpan?: number;
+  /** Prototype: the picture cards show instead of `imagePath`, for art that has its ring baked in. */
+  portraitPath?: string;
   /** Active condition IDs referencing ConditionDefinition.id from collection settings */
   conditions?: string[];
   /** Numbers of active valued conditions, by condition id; a valued condition without one has 1. */

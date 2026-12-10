@@ -40,7 +40,8 @@ export function renderPlayerCard(parent: HTMLElement, { entry, token }: Combatan
   // Its turn flashes in its token's ring colour
   const flash = turnColor(token);
   if (flash) card.style.setProperty('--atlas-turn-color', flash);
-  const src = entry.imagePath ? look.portraitSrc(entry.imagePath) : null;
+  const artPath = token.portraitPath ?? entry.imagePath;
+  const src = artPath ? look.portraitSrc(artPath) : null;
   // A combatant the GM's map leaves unnamed shows a placeholder for its name
   const name = nameShownToPlayers(entry.name, token, look.mapShowsNameplates, look.showNames);
   // Players read hit points as the GM's card shows them: red rising in the art (`woundShare`), where they may see them
@@ -48,7 +49,7 @@ export function renderPlayerCard(parent: HTMLElement, { entry, token }: Combatan
   const art = src ? renderArt(card, src, name === entry.name ? name : '', token, wound) : null;
   // Its art alone, where the image has transparent margins (a token cropped zoomed out), as the GM's card shows it
   const img = art?.querySelector('img');
-  if (img) look.artViewBox?.(entry.imagePath, (viewBox) => img.style.setProperty('--atlas-art-view-box', viewBox));
+  if (img && (token.portraitPath || token.ownRing !== 'popOut')) look.artViewBox?.(artPath, (viewBox) => img.style.setProperty('--atlas-art-view-box', viewBox));
   // The art says who it is; a card without art (an enemy added by name, a player without a picture) has nothing but
   // its name to tell it apart, where the GM shows it, else the GM's stand-in. Resources show on the tokens
   const shownName = art ? null : name ?? (entry.tokenId === undefined ? entry.name : null);
@@ -76,9 +77,9 @@ function renderConditions(card: HTMLElement, conditions: readonly ActiveConditio
 }
 
 /** The token's art filling the card and the red of the life it lost rising in it. */
-function renderArt(card: HTMLElement, src: string, alt: string, token: Pick<EntryToken, 'showRing' | 'backdrop'>, wound: number | null): HTMLElement {
+function renderArt(card: HTMLElement, src: string, alt: string, token: Pick<EntryToken, 'showRing' | 'ownRing' | 'backdrop'>, wound: number | null): HTMLElement {
   const art = card.createDiv({ cls: 'atlas-initiative-card__art' });
-  if (!token.showRing) art.addClass('atlas-initiative-card__art--framed');
+  if (!token.showRing && !token.ownRing) art.addClass('atlas-initiative-card__art--framed');
   const backdrop = backdropCss(token.backdrop);
   if (backdrop) art.style.setProperty(BACKDROP_VARIABLE, backdrop);
   art.createEl('img', { attr: { src, alt, draggable: 'false', decoding: 'async' } });

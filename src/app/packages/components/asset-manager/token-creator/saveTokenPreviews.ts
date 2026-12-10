@@ -112,14 +112,16 @@ async function savePreviews(options: SaveTokenPreviewsOptions): Promise<number> 
   const write = async (preview: TokenPreview, pending: Promise<ProcessedImage>): Promise<WrittenPreview | null> => {
     let imagePath: string | undefined;
     let thumbnailPath: string | undefined;
+    let portraitPath: string | undefined;
     const video = mode === 'map' && preview.file !== null && isVideoMapPath(preview.file.name) ? preview.file : null;
-    const written = (): (string | undefined)[] => (mode === 'token' || video ? [imagePath, thumbnailPath] : [thumbnailPath]);
+    const written = (): (string | undefined)[] => (mode === 'token' || video ? [imagePath, thumbnailPath, portraitPath] : [thumbnailPath]);
     try {
       await checkStatblock(app, preview, lookup);
       const { image, thumbnail } = await pending;
       if (options.signal?.aborted) return null;
       const bytes = await image.arrayBuffer();
       imagePath = video ? await writeAssetFile(app, preview.name, bytes, videoMapExtension(video.name)) : await writeAssetImage(app, preview.name, bytes);
+      if (preview.portraitFile && preview.showRing === false) portraitPath = await writeAssetImage(app, `${preview.name} portrait`, await preview.portraitFile.arrayBuffer());
       // A video without one is left to the background pass: reading it again now would only wait.
       if (thumbnail || !video) thumbnailPath = await thumbnails.tryThumbnailForImage(imagePath, thumbnail);
       const metadata = { collection: destination.id, tags: preview.tags ?? tags, ...(thumbnailPath && { thumbnailPath }) };
@@ -128,6 +130,8 @@ async function savePreviews(options: SaveTokenPreviewsOptions): Promise<number> 
         : {
           type: 'token', showRing: preview.showRing !== false, name: preview.name, imagePath,
           ...(preview.size !== undefined && { size: preview.size }),
+          ...(preview.artSpan !== undefined && preview.showRing === false && { artSpan: preview.artSpan }),
+          ...(portraitPath !== undefined && { portraitPath }),
           ...(preview.ringStyleId !== undefined && { ringStyleId: preview.ringStyleId }),
           ...popOutField(preview),
           ...(preview.statblockPath ? { statblockPath: preview.statblockPath } : {}),
