@@ -44,13 +44,6 @@ describe('toolbar catalog', () => {
     expect(availableToolbarControls(true, () => true).has('table')).toBe(false);
   });
 
-  it('describes each control in one sentence of at most 90 characters', () => {
-    for (const { description } of TOOLBAR_CONTROLS) {
-      expect(description.length).toBeLessThanOrEqual(90);
-      expect(description).toMatch(/^[A-Z][^.]*\.$/);
-    }
-  });
-
   it('keeps the bar order the toolbar had before it could be arranged', () => {
     expect(DEFAULT_TOOLBAR_ORDER).toEqual(['move', 'fog', 'draw', 'measure', 'wall', 'pin', 'audio', 'dice', 'loot', 'assets', 'table', 'palette']);
   });

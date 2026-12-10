@@ -1,8 +1,0 @@
-import type { Translation } from '../../types';
-
-export const experimental = {
-  'experimental.onlinePlay': 'Gioco online',
-  'experimental.tableStream': 'Streaming al tavolo',
-  'experimental.tableStreamHint': 'Invia l’immagine della finestra giocatori in 4K a una pagina web che una lavagna touch apre da questo computer, per le lavagne il cui ingresso HDMI accetta meno. Quando la funzione è disattivata, Atlas non resta in ascolto di alcuna lavagna.',
-  'experimental.onlinePlayHint': 'Ospita una sessione a cui i giocatori si collegano dal browser: abilita il controllo online in basso a sinistra nella mappa e le impostazioni dell’account. Quando la funzione è disattivata, Atlas non si connette a nessun servizio.',
-} satisfies Translation;

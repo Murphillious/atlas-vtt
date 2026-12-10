@@ -1,4 +1,6 @@
 export const tableStream = {
+  'tableStream.experimental': 'Table stream',
+  'tableStream.experimentalHint': 'Sends the player window\'s picture at 4K to a web page a touch board opens from this computer, for boards whose HDMI input takes less. While off, Atlas listens for no board.',
   'tableStream.portTaken': 'Atlas could not listen for the table: port {port} is in use by another program.',
   'tableStream.cannotEncode': 'This computer cannot encode the table stream (no H.265 video encoder).',
   'tableStream.heading': 'Table stream',
