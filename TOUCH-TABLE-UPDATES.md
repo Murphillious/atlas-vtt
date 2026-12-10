@@ -92,5 +92,6 @@ is the check that Atlas still reads ATM's token files.
 ## Housekeeping
 
 - Keep the two newest `atlas-vtt-backup-touch-*` folders; older ones can go (16 MB each).
-- Proposed, not yet done: tag each installed build on the fork (`touch-0.23.0`), so any
-  build that ran in the vault can be rebuilt exactly.
+- Each build that goes into the Campaign Vault gets a tag on the merge commit it was built
+  from: `touch-<Atlas version>` (first one: `touch-0.23.0`). `git checkout touch-0.23.0`
+  followed by `npm ci` and `npm run build:ci` rebuilds that build exactly.
