@@ -1,6 +1,6 @@
 {
   "id": "atlas-vtt",
-  "name": "Atlas VTT",
+  "name": "Atlas VTT (Vibe)",
   "version": "0.23.0",
   "minAppVersion": "1.8.7",
   "description": "Run tabletop RPG battle maps with tokens, fog of war, grids, dice and a separate player view.",

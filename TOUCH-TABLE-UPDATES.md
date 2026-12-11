@@ -1,13 +1,25 @@
-# Campaign Vault: version plan for Atlas (touch build) and ATM
+# Atlas VTT (Vibe): version plan for the Campaign Vault
 
-How the Campaign Vault's two custom pieces are kept current, and how to get back when an
-update goes wrong. Written 2026-12-10, at Atlas 0.23.0 (touch build) and ATM 0.1.1.
+**Atlas VTT (Vibe)**, short Atlas Vibe, is a personal fork of Atlas VTT that adds support for a
+Vibe touch board at the table. It is kept for one GM's own campaigns and is not offered to
+anyone else. This file says how it and the Advanced Token Manager (ATM) plugin are kept
+current in the Campaign Vault, and how to get back when an update goes wrong.
+
+## How to tell Atlas Vibe from Atlas
+
+- Obsidian's plugin list shows it as **Atlas VTT (Vibe)**. If the list shows plain
+  "Atlas VTT", the official build has replaced it.
+- Its version number is always that of the Atlas release it contains: Atlas Vibe 0.23.0 is
+  Atlas 0.23.0 plus the touch table. A higher number on Atlas' release page means Atlas Vibe
+  is behind.
+- Its plugin id stays `atlas-vtt`. The vault's maps, settings and ATM all find Atlas by that
+  id, so it must never change.
 
 ## What runs in the vault
 
 | Piece | Where its code lives | How it reaches the vault | Who updates it |
 | --- | --- | --- | --- |
-| Atlas with touch table | fork `Murphillious/atlas-vtt`, branch `feature/player-window-touch` | built here, three files copied by hand | Claude, when you ask |
+| Atlas Vibe | fork `Murphillious/atlas-vtt`, branch `feature/player-window-touch` | built here, three files copied by hand | Claude, when you ask |
 | Advanced Token Manager | `honestgoblin/advanced-token-manager`, releases | BRAT, checks at every Obsidian start | BRAT, by itself |
 | Maps, tokens, settings | the vault (`atlas-vtt/`, about 930 MB) | Obsidian Sync and File recovery | you |
 
@@ -70,6 +82,10 @@ You then:
    (USB)", drag a token with a finger, draw with the pencil, roll a die. Then open ATM's
    panel, save one token and place it.
 4. Say "push it" once it works; the fork on GitHub is the off-computer copy.
+
+Atlas Vibe is copied in by hand and not installed through BRAT: BRAT would not stop
+Obsidian from offering the official Atlas, makes no backup of the build it replaces, and
+would need a release on the fork for every version.
 
 ## Updating ATM
 
