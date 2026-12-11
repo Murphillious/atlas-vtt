@@ -19,7 +19,7 @@ current in the Campaign Vault, and how to get back when an update goes wrong.
 
 | Piece | Where its code lives | How it reaches the vault | Who updates it |
 | --- | --- | --- | --- |
-| Atlas Vibe | fork `Murphillious/atlas-vtt`, branch `feature/player-window-touch` | built here, three files copied by hand | Claude, when you ask |
+| Atlas Vibe | fork `Murphillious/atlas-vtt-vibe`, branch `feature/player-window-touch` | built here, three files copied by hand | Claude, when you ask |
 | Advanced Token Manager | `honestgoblin/advanced-token-manager`, releases | BRAT, checks at every Obsidian start | BRAT, by itself |
 | Maps, tokens, settings | the vault (`atlas-vtt/`, about 930 MB) | Obsidian Sync and File recovery | you |
 
